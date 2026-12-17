@@ -16,6 +16,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Inbox changes now expose their summaries as navigable headings, and each preview link announces which change it opens.
 - Inbox order, status filter, and auto-refresh controls now live together on the Settings page, leaving the main inbox focused on search and review actions.
 - A dedicated Settings page can choose inbox order, auto-refresh, confirmation, immediate row deletion, or automatic removal when marking a row reviewed; bulk cleanup always keeps its confirmation.
+- Settings now resets all browser preferences to their defaults with one action.
 - The inbox toolbar, refresh state, filters, and change list now share one continuous surface.
 - The empty inbox guides first-time setup with a copyable agent prompt and a preview for manual copying.
 - The bundled Agent Skill now asks for actionable test steps on every QA entry.

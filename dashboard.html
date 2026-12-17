@@ -71,6 +71,8 @@
     .settings-fields .field { display: grid; justify-items: start; gap: 7px; }
     .settings-fields select { width: 100%; min-width: 0; }
     .settings-saved { min-height: 24px; margin: 16px 0 0; color: var(--green); font-size: .8rem; }
+    .settings-footer { max-width: 1080px; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+    .settings-footer p { margin: 0; color: var(--muted); font-size: .82rem; }
     body.on-settings-page #count { display: none; }
     .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
     .button:hover:not(:disabled) { border-color: #b6c8bc; background: #f9fcfa; }
@@ -233,6 +235,10 @@
           <p class="settings-saved" id="settings-saved" role="status" aria-live="polite"></p>
         </section>
       </div>
+      <div class="settings-footer">
+        <p>Preferences are saved in this browser.</p>
+        <button type="button" class="button" id="reset-settings">Reset to defaults</button>
+      </div>
     </main>
   </div>
   <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description confirm-context">
@@ -287,12 +293,14 @@
     const inboxPage = document.querySelector('#inbox-page');
     const settingsPage = document.querySelector('#settings-page');
     const settingsSaved = document.querySelector('#settings-saved');
+    const resetSettingsButton = document.querySelector('#reset-settings');
     const deleteModeControls = [...document.querySelectorAll('input[name="delete-mode"]')];
-    const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], 'newest');
-    const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], 'all');
-    const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '5', '15', '30', '60', '120', '300'], '30');
-    const savedSearch = readSetting('ai-qa-inbox.search', null, '');
-    const savedDeleteMode = readSetting('ai-qa-inbox.delete-mode', ['confirm', 'immediate', 'reviewed'], 'confirm');
+    const defaults = { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm' };
+    const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], defaults.order);
+    const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], defaults.filter);
+    const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '5', '15', '30', '60', '120', '300'], defaults.autoRefresh);
+    const savedSearch = readSetting('ai-qa-inbox.search', null, defaults.search);
+    const savedDeleteMode = readSetting('ai-qa-inbox.delete-mode', ['confirm', 'immediate', 'reviewed'], defaults.deleteMode);
     orderControl.value = savedOrder;
     filterControl.value = savedFilter;
     autoRefreshControl.value = savedInterval;
@@ -343,6 +351,20 @@
       try { localStorage.setItem('ai-qa-inbox.auto-refresh', autoRefreshControl.value); } catch {}
       scheduleRefresh();
       settingsSaved.textContent = 'Auto refresh saved';
+    });
+
+    resetSettingsButton.addEventListener('click', () => {
+      for (const key of ['order', 'filter', 'auto-refresh', 'search', 'delete-mode']) {
+        try { localStorage.removeItem(`ai-qa-inbox.${key}`); } catch {}
+      }
+      orderControl.value = defaults.order;
+      filterControl.value = defaults.filter;
+      autoRefreshControl.value = defaults.autoRefresh;
+      searchControl.value = defaults.search;
+      for (const control of deleteModeControls) control.checked = control.value === defaults.deleteMode;
+      renderedSignature = null;
+      scheduleRefresh();
+      settingsSaved.textContent = 'All preferences reset to defaults';
     });
 
     function readSetting(key, allowed, fallback) {

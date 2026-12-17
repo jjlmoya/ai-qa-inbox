@@ -46,7 +46,7 @@ The command records a link; it does not start your app's preview server. Keep th
 2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search the inbox, then set the default status view and order in **Settings**.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** can restore the most recent removed row for 30 seconds, including its screenshot and review mark.
 
-Open the standalone **Settings** page to choose which changes appear by default (**All changes**, **To review**, or **Reviewed**), newest-first or oldest-first order, an auto-refresh interval, and how individual rows are deleted: ask first, delete immediately, or remove automatically when marked reviewed. Settings stay in this browser. Review marks and queued changes are stored locally in the project and survive reloads and restarts. **Clear reviewed** always asks before deleting.
+Open the standalone **Settings** page to choose which changes appear by default (**All changes**, **To review**, or **Reviewed**), newest-first or oldest-first order, an auto-refresh interval, and how individual rows are deleted: ask first, delete immediately, or remove automatically when marked reviewed. **Reset to defaults** restores all these preferences and clears the saved search. Settings stay in this browser. Review marks and queued changes are stored locally in the project and survive reloads and restarts. **Clear reviewed** always asks before deleting.
 
 ## Connect your agent
 
