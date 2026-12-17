@@ -47,9 +47,7 @@ function main() {
   }
 
   if (command === 'clear') {
-    const count = values['dry-run']
-      ? db.prepare('SELECT count(*) AS count FROM entries WHERE reviewed = 1').get().count
-      : db.prepare('DELETE FROM entries WHERE reviewed = 1').run().changes;
+    const count = clearReviewed(db, values['dry-run']);
     console.log(`${values['dry-run'] ? 'Would remove' : 'Removed'} ${count} reviewed entries.`);
   }
 
@@ -60,6 +58,12 @@ function main() {
   } else {
     db.close();
   }
+}
+
+function clearReviewed(db, dryRun = false) {
+  return dryRun
+    ? db.prepare('SELECT count(*) AS count FROM entries WHERE reviewed = 1').get().count
+    : db.prepare('DELETE FROM entries WHERE reviewed = 1').run().changes;
 }
 
 function serve(db, port) {
@@ -87,6 +91,13 @@ function serve(db, port) {
         }
         const result = db.prepare('UPDATE entries SET reviewed = ? WHERE id = ?').run(Number(review[2]), review[1]);
         return response.writeHead(result.changes ? 204 : 404).end();
+      }
+      if (request.method === 'POST' && request.url === '/clear-reviewed') {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'clear-reviewed') {
+          return response.writeHead(403).end();
+        }
+        const count = clearReviewed(db);
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ removed: count }));
       }
       response.writeHead(404).end();
     } catch (error) {
