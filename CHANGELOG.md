@@ -11,7 +11,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ### Fixed
 
 - The comparison viewer now fully hides the inactive image when switching between single-image and reveal modes.
-- The Reveal canvas follows the screenshot's aspect ratio so mobile reviews use the available space more naturally.
+- The Reveal canvas follows the screenshot's aspect ratio and fits the viewer height more naturally on smaller screens.
 
 ## [0.7.0] - 2026-12-17
 
