@@ -2,6 +2,15 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.6.0] - 2026-12-17
+
+### Added
+
+- Inbox search matches summaries, test notes, commit references, and preview or commit URLs; matching ignores letter accents, combines with the review status filter, and persists in the browser.
+- Empty search results explain how to adjust the current view.
+- Search can be focused with `/` and cleared with `Escape`; auto-refresh now offers 5-second through 5-minute intervals.
+- The dashboard shows the last successful refresh time and keeps loaded entries visible if a later refresh fails.
+
 ## [0.5.0] - 2026-12-17
 
 ### Added

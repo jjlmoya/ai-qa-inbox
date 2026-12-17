@@ -42,6 +42,10 @@
     }
     .field select:hover { border-color: #b6c8bc; }
     .field select:focus-visible { outline: 3px solid #d38b27; outline-offset: 3px; border-color: var(--green); }
+    .search { min-height: 40px; width: min(250px, 100%); padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .81rem; box-shadow: 0 1px 2px rgb(23 35 30 / .04); }
+    .search::placeholder { color: #8a9890; }
+    .search:hover { border-color: #b6c8bc; }
+    .search:focus-visible { outline: 3px solid #d38b27; outline-offset: 3px; border-color: var(--green); }
     .actions { display: flex; gap: 9px; }
     .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
     .button:hover:not(:disabled) { border-color: #b6c8bc; background: #f9fcfa; }
@@ -71,6 +75,7 @@
     code { border: 1px solid #e8ede9; border-radius: 5px; padding: 2px 6px; background: #f7f9f7; color: #68776e; font: .73rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
     .state { margin: 0 0 15px; color: var(--muted); font-size: .86rem; }
     .state.error { color: #a4372e; }
+    .last-updated { margin: 0 0 12px; color: var(--muted); font-size: .75rem; }
     .empty { padding: 48px 24px; text-align: center; }
     .empty-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 auto 17px; border-radius: 16px; background: var(--mint); color: var(--green); }
     .empty-icon svg { width: 25px; height: 25px; }
@@ -87,6 +92,7 @@
       .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
       .field { min-width: 0; display: grid; gap: 5px; }
       .field select { width: 100%; min-width: 0; }
+      .search { width: 100%; grid-column: 1 / -1; }
       .actions { justify-content: flex-end; }
       .actions { gap: 7px; }
       .button { min-height: 38px; padding: 0 10px; font-size: .79rem; }
@@ -127,10 +133,16 @@
           <label class="field">Auto refresh
             <select id="auto-refresh" aria-label="Auto refresh interval">
               <option value="0">Off</option>
+              <option value="5">Every 5 seconds</option>
               <option value="15">Every 15 seconds</option>
               <option value="30" selected>Every 30 seconds</option>
               <option value="60">Every minute</option>
+              <option value="120">Every 2 minutes</option>
+              <option value="300">Every 5 minutes</option>
             </select>
+          </label>
+          <label class="field" for="search">Search
+            <input id="search" class="search" type="search" placeholder="Summary, notes, commit or URL" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Escape">
           </label>
         </div>
         <div class="actions">
@@ -138,6 +150,7 @@
           <button type="button" class="button" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.7-2L4 7.5M4 4v3.5h3.5M4 12a6 6 0 0 0 10.7 2l1.3-1.5M16 16v-3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
         </div>
       </div>
+      <p class="last-updated" id="last-updated">Waiting for the first update…</p>
       <p class="state" id="status" role="status" aria-live="polite">Loading your inbox…</p>
       <ul class="list" id="entries" aria-label="QA changes"><li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li></ul>
     </main>
@@ -148,36 +161,49 @@
     const refresh = document.querySelector('#refresh');
     const clearButton = document.querySelector('#clear');
     const count = document.querySelector('#count');
+    const lastUpdated = document.querySelector('#last-updated');
     const orderControl = document.querySelector('#order');
     const filterControl = document.querySelector('#filter');
     const autoRefreshControl = document.querySelector('#auto-refresh');
+    const searchControl = document.querySelector('#search');
     const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], 'newest');
     const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], 'all');
-    const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '15', '30', '60'], '30');
+    const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '5', '15', '30', '60', '120', '300'], '30');
+    const savedSearch = readSetting('ai-qa-inbox.search', null, '');
     orderControl.value = savedOrder;
     filterControl.value = savedFilter;
     autoRefreshControl.value = savedInterval;
+    searchControl.value = savedSearch;
     let updates = 0;
     let loading = false;
     let refreshTimer;
     let currentEntries = [];
+    let hasLoaded = false;
     let renderedSignature = null;
 
     function readSetting(key, allowed, fallback) {
       try {
         const value = localStorage.getItem(key);
-        return allowed.includes(value) ? value : fallback;
+        return value !== null && (allowed === null || allowed.includes(value)) ? value : fallback;
       } catch { return fallback; }
     }
 
     function signature(entries) {
-      return JSON.stringify(entries) + orderControl.value + filterControl.value;
+      return JSON.stringify(entries) + orderControl.value + filterControl.value + normalizeSearch(searchControl.value);
+    }
+
+    function normalizeSearch(value) {
+      return value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
     }
 
     function filteredEntries(entries) {
-      if (filterControl.value === 'pending') return entries.filter(entry => !entry.reviewed);
-      if (filterControl.value === 'reviewed') return entries.filter(entry => entry.reviewed);
-      return entries;
+      const query = normalizeSearch(searchControl.value);
+      return entries.filter(entry => {
+        const matchesStatus = filterControl.value === 'pending' ? !entry.reviewed
+          : filterControl.value === 'reviewed' ? entry.reviewed : true;
+        const searchable = normalizeSearch([entry.summary, entry.details, entry.commit_ref, entry.url, entry.commit_url].filter(Boolean).join('\n'));
+        return matchesStatus && (!query || searchable.includes(query));
+      });
     }
 
     function renderEntries(entries) {
@@ -221,15 +247,23 @@
         if (!response.ok) throw new Error('Inbox request failed');
         const entries = await response.json();
         if (updates !== startUpdates) return;
+        hasLoaded = true;
+        const updatedAt = new Date();
+        lastUpdated.textContent = `Updated at ${updatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        lastUpdated.title = updatedAt.toLocaleString();
         status.classList.remove('error');
         renderEntries(entries);
       } catch {
         status.classList.add('error');
-        status.textContent = 'Could not load the inbox. Check that the local server is running, then try again.';
-        list.replaceChildren();
-        currentEntries = [];
-        renderedSignature = null;
-        count.textContent = '—';
+        status.textContent = hasLoaded
+          ? 'Could not refresh the inbox. Showing the last loaded changes; try again shortly.'
+          : 'Could not load the inbox. Check that the local server is running, then try again.';
+        if (!hasLoaded) {
+          list.replaceChildren();
+          currentEntries = [];
+          renderedSignature = null;
+          count.textContent = '—';
+        }
       } finally {
         loading = false;
         refresh.disabled = updates > 0;
@@ -256,6 +290,22 @@
       renderedSignature = null;
       renderEntries(currentEntries);
     });
+    searchControl.addEventListener('input', () => {
+      try { localStorage.setItem('ai-qa-inbox.search', searchControl.value); } catch {}
+      renderedSignature = null;
+      renderEntries(currentEntries);
+    });
+    document.addEventListener('keydown', event => {
+      const target = event.target;
+      const typing = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
+      if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        searchControl.focus();
+      } else if (event.key === 'Escape' && document.activeElement === searchControl && searchControl.value) {
+        searchControl.value = '';
+        searchControl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
     autoRefreshControl.addEventListener('change', () => {
       try { localStorage.setItem('ai-qa-inbox.auto-refresh', autoRefreshControl.value); } catch {}
       scheduleRefresh();
@@ -270,10 +320,10 @@
       row.className = 'empty';
       const icon = document.createElement('div'); icon.className = 'empty-icon'; icon.setAttribute('aria-hidden', 'true');
       icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-      const heading = document.createElement('h3'); heading.textContent = filtered ? 'No changes match this filter.' : 'You’re all caught up.';
+      const heading = document.createElement('h3'); heading.textContent = filtered ? 'No changes match this view.' : 'You’re all caught up.';
       const hint = document.createElement('p');
       if (filtered) {
-        hint.textContent = 'Choose “All changes” to see the rest of your inbox.';
+        hint.textContent = searchControl.value.trim() ? 'Adjust your search or review filter to see other changes.' : 'Choose “All changes” to see the rest of your inbox.';
       } else {
         hint.append('When your agent finishes a change, ask it to run ');
         const command = document.createElement('code'); command.textContent = 'npx ai-qa-inbox add';

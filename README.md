@@ -28,7 +28,7 @@ npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhos
 npx ai-qa-inbox serve
 ```
 
-`init` adds `.ai-qa-inbox/` to `.gitignore` and installs the agent skill at `.agents/skills/ai-qa-inbox/`. It keeps an existing skill untouched. Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Open the preview, expand **Details** for test notes or a screenshot, then check the change when you are done. Screenshots are optional PNG, JPEG, or WebP files up to 3 MB and are stored in the local queue. The inbox starts newest-first, shows all changes, and refreshes every 30 seconds; you can filter by review status and change those preferences. They stay in this browser. Review marks survive reloads and restarts. The queue stays on this machine.
+`init` adds `.ai-qa-inbox/` to `.gitignore` and installs the agent skill at `.agents/skills/ai-qa-inbox/`. It keeps an existing skill untouched. Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Open the preview, expand **Details** for test notes or a screenshot, then check the change when you are done. Screenshots are optional PNG, JPEG, or WebP files up to 3 MB and are stored in the local queue. The inbox starts newest-first, shows all changes, and refreshes every 30 seconds; you can filter by review status, search summaries, notes, commits and URLs with `/` and `Escape`, and change those preferences. Auto-refresh intervals range from 5 seconds to 5 minutes or can be turned off. The last successful update time stays visible, and entries remain on screen if a refresh fails. Preferences stay in this browser. Review marks survive reloads and restarts. The queue stays on this machine.
 
 ## How it works
 
