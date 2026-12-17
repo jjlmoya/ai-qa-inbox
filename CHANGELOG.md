@@ -8,6 +8,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 - Responsive dashboard with persistent review marks and a reviewed-only **Clear reviewed** action.
 - Automatic queue loading when the dashboard opens.
+- Agent skill explicitly treats pending reviews as a non-blocking handoff.
 - Product screenshot, short review walkthrough, command reference, troubleshooting, and contribution guide.
 - npm discovery metadata and OIDC publishing with npm provenance from GitHub Actions.
 
