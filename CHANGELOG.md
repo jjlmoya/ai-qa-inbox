@@ -30,6 +30,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ### Changed
 
 - README product screenshots now sit side by side with captions that explain the Inbox and Settings at a glance.
+- Settings and setup docs now distinguish the 30-second undo for single-row removals, including auto-removal on review, from permanent bulk clearing.
 - README dashboard and Settings screenshots now link to their full-size images instead of the repository homepage.
 - The README now clarifies that AI QA Inbox records preview links but does not manage the app's preview server; agents should keep it running or include its exact restart command.
 - The README now shows the clean inbox and standalone Settings page; setup, filtering, and export guidance match the new control locations.
