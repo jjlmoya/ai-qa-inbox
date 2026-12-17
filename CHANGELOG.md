@@ -16,7 +16,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Individual rows can be deleted after confirmation; **Clear reviewed** now also confirms before removing rows.
 - Inbox entries can be edited in place, preserving review marks and screenshots; URL validation and duplicate commit references are handled inline.
 - The edit dialog cannot be dismissed mid-save and shows clear progress while the update is in flight.
-- `npm test` exercises local route authorization, editing, individual deletion, reviewed cleanup, and dashboard controls without adding dependencies.
+- The last individually deleted entry can be restored for 30 seconds, including its review state and screenshot.
+- `npm test` exercises local route authorization, editing, undo and expiry, screenshot/review preservation, reviewed cleanup, and dashboard controls without adding dependencies.
 
 ## [0.5.0] - 2026-12-17
 

@@ -171,6 +171,7 @@
         </div>
         <div class="actions">
           <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
+          <button type="button" class="button" id="undo-delete" hidden aria-describedby="status">Undo delete</button>
           <button type="button" class="button" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.7-2L4 7.5M4 4v3.5h3.5M4 12a6 6 0 0 0 10.7 2l1.3-1.5M16 16v-3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
         </div>
       </div>
@@ -181,7 +182,7 @@
   </div>
   <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description confirm-context">
     <h2 id="confirm-title">Delete this change?</h2>
-    <p id="confirm-description">This permanently removes the change from your local inbox.</p>
+    <p id="confirm-description">This removes the change from your inbox. You can undo the last deletion for 30 seconds.</p>
     <p class="confirm-context" id="confirm-context" hidden></p>
     <div class="dialog-actions">
       <button type="button" class="button" id="confirm-cancel">Cancel</button>
@@ -209,6 +210,7 @@
     const status = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
     const clearButton = document.querySelector('#clear');
+    const undoDeleteButton = document.querySelector('#undo-delete');
     const count = document.querySelector('#count');
     const lastUpdated = document.querySelector('#last-updated');
     const confirmDialog = document.querySelector('#confirm-dialog');
@@ -242,6 +244,9 @@
     let pendingConfirmation = null;
     let focusAfterClose = null;
     let editingId = null;
+    let undoToken = null;
+    let undoEntry = null;
+    let undoTimer;
     let renderedSignature = null;
 
     function readSetting(key, allowed, fallback) {
@@ -505,7 +510,7 @@
       if (!entry) return;
       askForConfirmation({
         title: 'Delete this change?',
-        description: 'This permanently removes the change from your local inbox.',
+        description: 'This removes the change from your inbox. Undo is available for 30 seconds.',
         context: entry.summary,
         actionLabel: 'Delete change',
         action: () => deleteEntry(entry.id),
@@ -565,15 +570,54 @@
       try {
         const response = await fetch('/entries/' + id, { method: 'DELETE', headers: { 'X-QA-Action': 'delete' } });
         if (!response.ok) throw new Error('Delete failed');
+        const result = await response.json();
+        undoToken = result.token;
+        undoEntry = currentEntries.find(entry => entry.id === id);
+        undoDeleteButton.hidden = !undoToken;
+        window.clearTimeout(undoTimer);
+        undoTimer = window.setTimeout(() => {
+          undoDeleteButton.hidden = true;
+          undoToken = null;
+          undoEntry = null;
+          if (document.activeElement === undoDeleteButton) refresh.focus({ preventScroll: true });
+        }, 30_000);
         currentEntries = currentEntries.filter(entry => entry.id !== id);
         renderedSignature = null;
         renderEntries(currentEntries);
-        focusAfterClose = list.querySelector('.entry-delete') || searchControl;
-        status.textContent = 'Deleted one change';
+        focusAfterClose = undoToken ? undoDeleteButton : list.querySelector('.entry-delete') || searchControl;
+        status.textContent = 'Deleted one change · Undo available for 30 seconds';
       } catch {
         status.classList.add('error'); status.textContent = 'The change could not be deleted. Refresh and try again.';
       } finally {
         updates--; refresh.disabled = updates > 0; clearButton.disabled = updates > 0;
+      }
+    }
+
+    async function undoLastDelete() {
+      if (!undoToken || updates > 0) return;
+      updates++; undoDeleteButton.disabled = true; refresh.disabled = true;
+      try {
+        const response = await fetch('/undo-delete/' + undoToken, { method: 'POST', headers: { 'X-QA-Action': 'undo-delete' } });
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({}));
+          throw new Error(result.error || 'Undo is no longer available.');
+        }
+        const restoredId = undoEntry?.id;
+        undoDeleteButton.hidden = true;
+        undoToken = null; undoEntry = null;
+        window.clearTimeout(undoTimer);
+        const inboxResponse = await fetch('/entries');
+        if (!inboxResponse.ok) throw new Error('The change was restored, but the inbox could not refresh.');
+        currentEntries = await inboxResponse.json();
+        renderedSignature = null;
+        renderEntries(currentEntries);
+        status.textContent = 'Restored one change';
+        const restoredCheckbox = restoredId ? list.querySelector(`[data-id="${restoredId}"] .check`) : null;
+        (restoredCheckbox || searchControl).focus({ preventScroll: true });
+      } catch (error) {
+        status.classList.add('error'); status.textContent = error.message;
+      } finally {
+        updates--; undoDeleteButton.disabled = false; refresh.disabled = updates > 0;
       }
     }
 
@@ -606,6 +650,7 @@
         action: clearReviewedEntries,
       });
     });
+    undoDeleteButton.addEventListener('click', undoLastDelete);
     confirmCancel.addEventListener('click', () => confirmDialog.close());
     confirmAction.addEventListener('click', async () => {
       if (!pendingConfirmation || updates > 0) return;

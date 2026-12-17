@@ -34,7 +34,7 @@ npx ai-qa-inbox serve
 
 1. Your agent finishes a change and records its summary, local test URL, optional test notes, and commit.
 2. The inbox links straight to the running change. Expand **Details** for context or test steps, use **Edit** to correct an entry without losing its review mark or screenshot, then review it now or later.
-3. Check reviewed rows. Delete a single row from its **Delete** button, or use **Clear reviewed** in the dashboard to remove the reviewed rows together. Both dashboard actions ask for confirmation. `npx ai-qa-inbox clear` also removes only reviewed rows.
+3. Check reviewed rows. Delete a single row from its **Delete** button; after confirmation, **Undo delete** can restore the last removed row for 30 seconds, including its screenshot and review mark. **Clear reviewed** removes reviewed rows together after confirmation. `npx ai-qa-inbox clear` also removes only reviewed rows.
 
 ```sh
 npx ai-qa-inbox add --summary "Show a clear count of changes waiting for review" --url http://localhost:4317/ --details "Add a pending change, confirm the count increments, then mark it reviewed and confirm the pending count decreases." --commit a9149a1

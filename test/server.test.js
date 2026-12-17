@@ -4,6 +4,7 @@ import { once } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
@@ -73,6 +74,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.equal(page.status, 200);
   const html = await page.text();
   assert.match(html, /id="confirm-dialog"/);
+  assert.match(html, /id="undo-delete"/);
   assert.match(html, /entry-delete/);
 
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
@@ -94,8 +96,33 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
     method: 'DELETE',
     headers: { Origin: origin, 'X-QA-Action': 'delete' },
   });
-  assert.equal(deleted.status, 204);
+  assert.equal(deleted.status, 200, await deleted.clone().text());
+  const { token } = await deleted.json();
+  assert.match(token, /^[a-f0-9-]{36}$/);
   assert.deepEqual(await list(), []);
+  const forbiddenUndo = await fetch(`${origin}/undo-delete/${token}`, { method: 'POST' });
+  assert.equal(forbiddenUndo.status, 403);
+  const restored = await fetch(`${origin}/undo-delete/${token}`, {
+    method: 'POST',
+    headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
+  });
+  assert.equal(restored.status, 204);
+  assert.equal((await list())[0].summary, 'Individual delete fixture');
+  assert.equal((await fetch(`${origin}/undo-delete/${token}`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
+  })).status, 404);
+  const removedAgain = await fetch(`${origin}/entries/${entry.id}`, {
+    method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' },
+  });
+  assert.equal(removedAgain.status, 200);
+  const expiringUndo = await removedAgain.json();
+  const db = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+  db.prepare('UPDATE undo_entry SET deleted_at = ? WHERE slot = 1').run(Date.now() - 31_000);
+  db.close();
+  const expired = await fetch(`${origin}/undo-delete/${expiringUndo.token}`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
+  });
+  assert.equal(expired.status, 404);
   const missing = await fetch(`${origin}/entries/${entry.id}`, {
     method: 'DELETE',
     headers: { Origin: origin, 'X-QA-Action': 'delete' },
@@ -182,6 +209,20 @@ test('editing validates fields, protects the route, and preserves review state',
   });
   assert.equal(duplicateCommit.status, 409);
   assert.match((await duplicateCommit.json()).error, /already belongs/);
+  const deleted = await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' },
+  });
+  assert.equal(deleted.status, 200, await deleted.clone().text());
+  const undoToken = (await deleted.json()).token;
+  assert.deepEqual(await list(), [conflict]);
+  const restored = await fetch(`${origin}/undo-delete/${undoToken}`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
+  });
+  assert.equal(restored.status, 204);
+  const restoredEntry = (await list()).find(entry => entry.id === editable.id);
+  assert.equal(restoredEntry.reviewed, 1);
+  assert.equal(restoredEntry.image_url, saved.image_url);
+  assert.equal((await fetch(`${origin}${saved.image_url}`)).status, 200);
   assert.equal((await fetch(`${origin}/entries/00000000-0000-0000-0000-000000000000`, {
     method: 'PATCH', headers, body: JSON.stringify(payload),
   })).status, 404);

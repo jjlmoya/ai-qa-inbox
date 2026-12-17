@@ -34,6 +34,12 @@ function main() {
       commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
       details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB
     );
+    CREATE TABLE IF NOT EXISTS undo_entry (
+      slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
+      id TEXT NOT NULL, summary TEXT NOT NULL, url TEXT NOT NULL, commit_ref TEXT,
+      commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
+      image_mime TEXT NOT NULL, image_data BLOB
+    );
   `);
   let columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
   if (!columns.includes('details')) {
@@ -158,11 +164,27 @@ function parseHttpUrl(value, label) {
   throw Object.assign(new Error(`${label} must be an absolute HTTP or HTTPS URL.`), { status: 400 });
 }
 
+function transaction(db, action) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    const result = action();
+    db.exec('COMMIT');
+    return result;
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
+}
+
 function serve(db, port, { fallback = false } = {}) {
   let host = '';
   let origin = '';
   let activePort = port;
   const html = readFileSync(new URL('./dashboard.html', import.meta.url));
+  const purgeExpiredUndo = () => db.prepare('DELETE FROM undo_entry WHERE deleted_at < ?').run(Date.now() - 30_000);
+  purgeExpiredUndo();
+  const undoCleanupTimer = setInterval(purgeExpiredUndo, 5_000);
+  undoCleanupTimer.unref();
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
@@ -174,6 +196,7 @@ function serve(db, port, { fallback = false } = {}) {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
       }
       if (request.method === 'GET' && request.url === '/entries') {
+        purgeExpiredUndo();
         const entries = db.prepare(`
           SELECT id, summary, url, commit_ref, commit_url, reviewed, details,
             CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url
@@ -229,8 +252,39 @@ function serve(db, port, { fallback = false } = {}) {
         if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'delete') {
           return response.writeHead(403).end();
         }
-        const result = db.prepare('DELETE FROM entries WHERE id = ?').run(remove[1]);
-        return response.writeHead(result.changes ? 204 : 404).end();
+        purgeExpiredUndo();
+        const entry = db.prepare('SELECT * FROM entries WHERE id = ?').get(remove[1]);
+        if (!entry) return response.writeHead(404).end();
+        const token = randomUUID();
+        transaction(db, () => {
+          db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
+          db.prepare(`INSERT INTO undo_entry
+            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(token, Date.now(), entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data);
+          db.prepare('DELETE FROM entries WHERE id = ?').run(remove[1]);
+        });
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ token }));
+      }
+      const undo = /^\/undo-delete\/([a-f0-9-]{36})$/.exec(request.url);
+      if (request.method === 'POST' && undo) {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'undo-delete') {
+          return response.writeHead(403).end();
+        }
+        purgeExpiredUndo();
+        const entry = db.prepare('SELECT * FROM undo_entry WHERE slot = 1 AND token = ?').get(undo[1]);
+        if (!entry) return response.writeHead(404).end();
+        if (entry.commit_ref && db.prepare('SELECT 1 FROM entries WHERE commit_ref = ?').get(entry.commit_ref)) {
+          return response.writeHead(409, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'This commit is already in the inbox, so the change could not be restored.' }));
+        }
+        transaction(db, () => {
+          db.prepare(`INSERT INTO entries
+            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data);
+          db.prepare('DELETE FROM undo_entry WHERE slot = 1 AND token = ?').run(undo[1]);
+        });
+        return response.writeHead(204).end();
       }
       const review = /^\/entries\/([a-f0-9-]{36})\/([01])$/.exec(request.url);
       if (request.method === 'POST' && review) {
