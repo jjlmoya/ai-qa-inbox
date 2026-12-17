@@ -48,7 +48,8 @@ function main() {
 
   if (command === 'clear') {
     const count = clearReviewed(db, values['dry-run']);
-    console.log(`${values['dry-run'] ? 'Would remove' : 'Removed'} ${count} reviewed entries.`);
+    const entry = count === 1 ? 'entry' : 'entries';
+    console.log(`${values['dry-run'] ? 'Would remove' : 'Removed'} ${count} reviewed ${entry}.`);
   }
 
   if (command === 'serve') {

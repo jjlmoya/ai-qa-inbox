@@ -137,7 +137,7 @@
     function updateSummary(entries) {
       const pending = entries.filter(entry => !entry.reviewed).length;
       count.textContent = `${pending} to review`;
-      count.setAttribute('aria-label', `${pending} changes pending review`);
+      count.setAttribute('aria-label', `${pending} ${pending === 1 ? 'change' : 'changes'} pending review`);
       clearButton.hidden = !entries.some(entry => entry.reviewed);
       status.textContent = entries.length ? `${pending} pending · ${entries.length} total` : 'Nothing waiting for review';
     }
@@ -166,7 +166,7 @@
         checkbox.closest('.row').classList.toggle('reviewed', checkbox.checked);
         const rows = [...list.querySelectorAll('.row')];
         const pending = rows.filter(row => !row.querySelector('input').checked).length;
-        count.textContent = `${pending} to review`; count.setAttribute('aria-label', `${pending} changes pending review`);
+        count.textContent = `${pending} to review`; count.setAttribute('aria-label', `${pending} ${pending === 1 ? 'change' : 'changes'} pending review`);
         clearButton.hidden = !rows.some(row => row.querySelector('input').checked);
         status.textContent = `${pending} pending · ${rows.length} total`;
       } catch {
@@ -182,7 +182,8 @@
         const response = await fetch('/clear-reviewed', { method: 'POST', headers: { 'X-QA-Action': 'clear-reviewed' } });
         if (!response.ok) throw new Error('Cleanup failed');
         await load();
-        status.textContent = `Removed ${((await response.json()).removed)} reviewed changes`;
+        const removed = (await response.json()).removed;
+        status.textContent = `Removed ${removed} reviewed ${removed === 1 ? 'change' : 'changes'}`;
       } catch {
         status.classList.add('error'); status.textContent = 'Reviewed changes could not be cleared. Refresh and try again.';
       } finally { clearButton.disabled = false; }
