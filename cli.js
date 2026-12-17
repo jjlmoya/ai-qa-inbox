@@ -52,6 +52,7 @@ function main() {
   if (command === 'add') {
     const summary = values.summary?.trim();
     if (!summary) throw new Error('Provide a summary with --summary.');
+    if (summary.length > 500) throw new Error('Keep the summary under 500 characters.');
     if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
     const details = values['details-file'] ? readFileSync(values['details-file'], 'utf8').trim() : values.details?.trim() || '';
     if (values['details-file'] && !details) throw new Error('The details file is empty.');

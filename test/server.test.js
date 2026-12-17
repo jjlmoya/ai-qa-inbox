@@ -157,6 +157,26 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.deepEqual(await list(), []);
 });
 
+test('add enforces the dashboard summary limit', async () => {
+  const maximumSummary = 'x'.repeat(500);
+  addEntry(maximumSummary, 'test-max-summary');
+  const entries = await fetch(`${origin}/entries`).then(response => response.json());
+  const accepted = entries.find(entry => entry.commit_ref === 'test-max-summary');
+  assert.equal(accepted.summary.length, 500);
+  const removed = await fetch(`${origin}/entries/${accepted.id}`, {
+    method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' },
+  });
+  assert.equal(removed.status, 200);
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'x'.repeat(501), '--url', 'http://127.0.0.1:4317/',
+  ], { cwd: project, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /Keep the summary under 500 characters/);
+    return true;
+  });
+});
+
 test('editing validates fields, protects the route, and preserves review state', async () => {
   const screenshot = join(project, 'screenshot.png');
   writeFileSync(screenshot, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64'));

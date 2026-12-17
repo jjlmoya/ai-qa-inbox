@@ -19,6 +19,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - The last individually deleted entry can be restored for 30 seconds, including its review state and screenshot.
 - Undo remains available after refreshing the dashboard while the 30-second recovery window is open.
 - The dashboard title and header show the current project folder name to distinguish parallel inboxes.
+- The CLI enforces the same 500-character summary limit as the dashboard editor.
 - `npm test` exercises local route authorization, editing, undo availability across reloads, expiry, screenshot/review preservation, reviewed cleanup, and dashboard controls without adding dependencies.
 
 ## [0.5.0] - 2026-12-17

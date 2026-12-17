@@ -18,7 +18,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 
 | Option | Required | Details |
 | --- | --- | --- |
-| `--summary` | Yes | Short description shown in the inbox |
+| `--summary` | Yes | Short description shown in the inbox (up to 500 characters) |
 | `--url` | Yes | Absolute `http:` or `https:` URL for the running change |
 | `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in a collapsed disclosure |
 | `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
