@@ -24,6 +24,8 @@ function main() {
   };
   if (!Object.hasOwn(commands, command)) throw new Error(help);
   const { values, tokens } = parseArgs({ args, options: commands[command], tokens: true });
+  const entry = command === 'add' ? parseAdd(values) : null;
+  const port = command === 'serve' ? parsePort(values.port) : null;
 
   mkdirSync('.ai-qa-inbox', { recursive: true });
   const db = new DatabaseSync('.ai-qa-inbox/queue.sqlite');
@@ -50,32 +52,10 @@ function main() {
   if (!columns.includes('image_data')) db.exec('ALTER TABLE entries ADD COLUMN image_data BLOB');
 
   if (command === 'add') {
-    const summary = values.summary?.trim();
-    if (!summary) throw new Error('Provide a summary with --summary.');
-    if (summary.length > 500) throw new Error('Keep the summary under 500 characters.');
-    if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
-    const details = values['details-file'] ? readFileSync(values['details-file'], 'utf8').trim() : values.details?.trim() || '';
-    if (values['details-file'] && !details) throw new Error('The details file is empty.');
-    if (details.length > 1000) throw new Error('Keep details under 1,000 characters.');
-    const url = URL.parse(values.url ?? '');
-    if (!url || !['http:', 'https:'].includes(url.protocol)) {
-      throw new Error('Provide an absolute HTTP or HTTPS test URL with --url.');
-    }
-    const commit = values.commit?.trim() || null;
-    const commitUrl = values['commit-url']?.trim() || '';
-    if (commitUrl && !commit) throw new Error('Provide --commit when using --commit-url.');
-    const parsedCommitUrl = URL.parse(commitUrl);
-    if (commitUrl && (!parsedCommitUrl || !['http:', 'https:'].includes(parsedCommitUrl.protocol))) {
-      throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url.');
-    }
-    if (values.image && statSync(values.image).size > 3 * 1024 * 1024) throw new Error('Keep screenshots under 3 MB.');
-    const imageData = values.image ? readFileSync(values.image) : null;
-    const imageMime = imageData ? getImageMime(imageData) : '';
-    if (imageData && !imageMime) throw new Error('Use a PNG, JPEG, or WebP screenshot.');
     const result = db.prepare(`
       INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(commit_ref) DO NOTHING
-    `).run(randomUUID(), summary, url.href, commit, parsedCommitUrl?.href || '', details, imageMime, imageData);
+    `).run(randomUUID(), entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData);
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
   }
 
@@ -88,13 +68,43 @@ function main() {
   }
 
   if (command === 'serve') {
-    const port = Number(values.port);
-    if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.');
     const portWasProvided = tokens.some(token => token.kind === 'option' && token.name === 'port');
     serve(db, port, { fallback: !portWasProvided });
   } else {
     db.close();
   }
+}
+
+function parsePort(value) {
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.');
+  return port;
+}
+
+function parseAdd(values) {
+  const summary = values.summary?.trim();
+  if (!summary) throw new Error('Provide a summary with --summary.');
+  if (summary.length > 500) throw new Error('Keep the summary under 500 characters.');
+  if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
+  const details = values['details-file'] ? readFileSync(values['details-file'], 'utf8').trim() : values.details?.trim() || '';
+  if (values['details-file'] && !details) throw new Error('The details file is empty.');
+  if (details.length > 1000) throw new Error('Keep details under 1,000 characters.');
+  const url = URL.parse(values.url ?? '');
+  if (!url || !['http:', 'https:'].includes(url.protocol)) {
+    throw new Error('Provide an absolute HTTP or HTTPS test URL with --url.');
+  }
+  const commit = values.commit?.trim() || null;
+  const commitUrl = values['commit-url']?.trim() || '';
+  if (commitUrl && !commit) throw new Error('Provide --commit when using --commit-url.');
+  const parsedCommitUrl = URL.parse(commitUrl);
+  if (commitUrl && (!parsedCommitUrl || !['http:', 'https:'].includes(parsedCommitUrl.protocol))) {
+    throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url.');
+  }
+  if (values.image && statSync(values.image).size > 3 * 1024 * 1024) throw new Error('Keep screenshots under 3 MB.');
+  const imageData = values.image ? readFileSync(values.image) : null;
+  const imageMime = imageData ? getImageMime(imageData) : '';
+  if (imageData && !imageMime) throw new Error('Use a PNG, JPEG, or WebP screenshot.');
+  return { summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageMime, imageData };
 }
 
 function getImageMime(data) {

@@ -20,6 +20,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Undo remains available after refreshing the dashboard while the 30-second recovery window is open.
 - The dashboard title and header show the current project folder name to distinguish parallel inboxes.
 - The CLI enforces the same 500-character summary limit as the dashboard editor.
+- Invalid `add` values and `serve` ports are rejected before creating or opening the inbox database.
 - The current inbox view can be exported as a Markdown QA report with review status, links, notes, and screenshot availability.
 - `npm test` exercises local route authorization, editing, undo availability across reloads, expiry, screenshot/review preservation, reviewed cleanup, and dashboard controls without adding dependencies.
 

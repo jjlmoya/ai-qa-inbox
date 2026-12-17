@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -177,6 +177,31 @@ test('add enforces the dashboard summary limit', async () => {
     assert.match(error.stderr.toString(), /Keep the summary under 500 characters/);
     return true;
   });
+});
+
+test('invalid add data and serve ports do not create an inbox', () => {
+  const invalidAddProject = join(project, 'invalid-add');
+  const invalidServeProject = join(project, 'invalid-serve');
+  mkdirSync(invalidAddProject);
+  mkdirSync(invalidServeProject);
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'A change', '--url', 'javascript:alert(1)',
+  ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /absolute HTTP or HTTPS/);
+    return true;
+  });
+  assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'serve', '--port', 'not-a-port',
+  ], { cwd: invalidServeProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /Invalid port/);
+    return true;
+  });
+  assert.equal(existsSync(join(invalidServeProject, '.ai-qa-inbox')), false);
 });
 
 test('editing validates fields, protects the route, and preserves review state', async () => {
