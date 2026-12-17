@@ -36,7 +36,7 @@ Serves the dashboard on `127.0.0.1`. The default port is `4317`; if it is occupi
 
 ## Dashboard actions
 
-Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. Editing keeps the review mark and screenshot. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. The dashboard’s **Delete** button removes one row after confirmation; **Undo delete** can restore the last removed row for 30 seconds, including its screenshot and review mark. **Clear reviewed** removes only rows whose checkbox is checked and asks for confirmation.
+Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. Editing keeps the review mark and screenshot. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. The dashboard’s **Delete** button removes one row after confirmation; **Undo delete** can restore the last removed row for 30 seconds, including its screenshot and review mark, even after reloading the page. **Clear reviewed** removes only rows whose checkbox is checked and asks for confirmation.
 
 ## `clear`
 

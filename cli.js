@@ -259,15 +259,27 @@ function serve(db, port, { fallback = false } = {}) {
         const entry = db.prepare('SELECT * FROM entries WHERE id = ?').get(remove[1]);
         if (!entry) return response.writeHead(404).end();
         const token = randomUUID();
+        const deletedAt = Date.now();
         transaction(db, () => {
           db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
           db.prepare(`INSERT INTO undo_entry
             (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data)
             VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(token, Date.now(), entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data);
+            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data);
           db.prepare('DELETE FROM entries WHERE id = ?').run(remove[1]);
         });
-        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ token }));
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ token, id: entry.id, summary: entry.summary, expires_at: deletedAt + 30_000 }));
+      }
+      if (request.method === 'GET' && request.url === '/undo-delete') {
+        purgeExpiredUndo();
+        const entry = db.prepare('SELECT token, deleted_at, id, summary FROM undo_entry WHERE slot = 1').get();
+        if (!entry) return response.writeHead(404).end();
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          token: entry.token,
+          id: entry.id,
+          summary: entry.summary,
+          expires_at: entry.deleted_at + 30_000,
+        }));
       }
       const undo = /^\/undo-delete\/([a-f0-9-]{36})$/.exec(request.url);
       if (request.method === 'POST' && undo) {

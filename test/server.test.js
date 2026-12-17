@@ -102,6 +102,9 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   const { token } = await deleted.json();
   assert.match(token, /^[a-f0-9-]{36}$/);
   assert.deepEqual(await list(), []);
+  const undoAvailability = await fetch(`${origin}/undo-delete`);
+  assert.equal(undoAvailability.status, 200);
+  assert.equal((await undoAvailability.json()).token, token);
   const forbiddenUndo = await fetch(`${origin}/undo-delete/${token}`, { method: 'POST' });
   assert.equal(forbiddenUndo.status, 403);
   const restored = await fetch(`${origin}/undo-delete/${token}`, {
@@ -110,6 +113,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   });
   assert.equal(restored.status, 204);
   assert.equal((await list())[0].summary, 'Individual delete fixture');
+  assert.equal((await fetch(`${origin}/undo-delete`)).status, 404);
   assert.equal((await fetch(`${origin}/undo-delete/${token}`, {
     method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
   })).status, 404);
@@ -125,6 +129,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
     method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
   });
   assert.equal(expired.status, 404);
+  assert.equal((await fetch(`${origin}/undo-delete`)).status, 404);
   const missing = await fetch(`${origin}/entries/${entry.id}`, {
     method: 'DELETE',
     headers: { Origin: origin, 'X-QA-Action': 'delete' },

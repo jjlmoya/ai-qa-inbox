@@ -361,6 +361,33 @@
       }
     }
 
+    function clearUndo({ restoreFocus = true } = {}) {
+      window.clearTimeout(undoTimer);
+      undoDeleteButton.hidden = true;
+      undoToken = null;
+      undoEntry = null;
+      if (restoreFocus && document.activeElement === undoDeleteButton) refresh.focus({ preventScroll: true });
+    }
+
+    function activateUndo(result) {
+      const remaining = Math.max(0, result.expires_at - Date.now());
+      if (!remaining) return clearUndo({ restoreFocus: false });
+      window.clearTimeout(undoTimer);
+      undoToken = result.token;
+      undoEntry = { id: result.id, summary: result.summary };
+      undoDeleteButton.hidden = false;
+      undoTimer = window.setTimeout(() => clearUndo(), remaining);
+    }
+
+    async function loadUndoAvailability() {
+      try {
+        const response = await fetch('/undo-delete');
+        if (response.status === 404) return clearUndo({ restoreFocus: false });
+        if (!response.ok) return;
+        activateUndo(await response.json());
+      } catch {}
+    }
+
     orderControl.addEventListener('change', () => {
       try { localStorage.setItem('ai-qa-inbox.order', orderControl.value); } catch {}
       renderedSignature = null;
@@ -573,16 +600,7 @@
         const response = await fetch('/entries/' + id, { method: 'DELETE', headers: { 'X-QA-Action': 'delete' } });
         if (!response.ok) throw new Error('Delete failed');
         const result = await response.json();
-        undoToken = result.token;
-        undoEntry = currentEntries.find(entry => entry.id === id);
-        undoDeleteButton.hidden = !undoToken;
-        window.clearTimeout(undoTimer);
-        undoTimer = window.setTimeout(() => {
-          undoDeleteButton.hidden = true;
-          undoToken = null;
-          undoEntry = null;
-          if (document.activeElement === undoDeleteButton) refresh.focus({ preventScroll: true });
-        }, 30_000);
+        activateUndo(result);
         currentEntries = currentEntries.filter(entry => entry.id !== id);
         renderedSignature = null;
         renderEntries(currentEntries);
@@ -605,9 +623,7 @@
           throw new Error(result.error || 'Undo is no longer available.');
         }
         const restoredId = undoEntry?.id;
-        undoDeleteButton.hidden = true;
-        undoToken = null; undoEntry = null;
-        window.clearTimeout(undoTimer);
+        clearUndo({ restoreFocus: false });
         const inboxResponse = await fetch('/entries');
         if (!inboxResponse.ok) throw new Error('The change was restored, but the inbox could not refresh.');
         currentEntries = await inboxResponse.json();
@@ -667,6 +683,7 @@
     });
     refresh.addEventListener('click', load);
     load();
+    loadUndoAvailability();
 
   </script>
 </body>

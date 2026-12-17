@@ -17,8 +17,9 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Inbox entries can be edited in place, preserving review marks and screenshots; URL validation and duplicate commit references are handled inline.
 - The edit dialog cannot be dismissed mid-save and shows clear progress while the update is in flight.
 - The last individually deleted entry can be restored for 30 seconds, including its review state and screenshot.
+- Undo remains available after refreshing the dashboard while the 30-second recovery window is open.
 - The dashboard title and header show the current project folder name to distinguish parallel inboxes.
-- `npm test` exercises local route authorization, editing, undo and expiry, screenshot/review preservation, reviewed cleanup, and dashboard controls without adding dependencies.
+- `npm test` exercises local route authorization, editing, undo availability across reloads, expiry, screenshot/review preservation, reviewed cleanup, and dashboard controls without adding dependencies.
 
 ## [0.5.0] - 2026-12-17
 
