@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
   ai-qa-inbox init [--update-skill]
-  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--image screenshot.png] [--commit abc123] [--commit-url https://github.com/...]
+  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png] [--image after.png] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
 
@@ -28,7 +28,8 @@ Required:
 Options:
 --details <text>       Test notes (up to 1,000 characters)
 --details-file <path>  Read test notes from a file instead
---image <path>         PNG, JPEG, or WebP screenshot (up to 3 MB)
+--image <path>         Final PNG, JPEG, or WebP screenshot (up to 3 MB)
+--before-image <path>  Baseline of the same changed area (pair with --image; up to 3 MB)
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit`,
   serve: `Usage: ai-qa-inbox serve [--port <port>]
@@ -49,7 +50,7 @@ async function main() {
 
   const commands = {
     init: { 'update-skill': { type: 'boolean' } },
-    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
+    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
   };
@@ -68,13 +69,15 @@ async function main() {
     CREATE TABLE IF NOT EXISTS entries (
       id TEXT PRIMARY KEY, summary TEXT NOT NULL, url TEXT NOT NULL,
       commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
-      details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB
+      details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB,
+      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB
     );
     CREATE TABLE IF NOT EXISTS undo_entry (
       slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
       id TEXT NOT NULL, summary TEXT NOT NULL, url TEXT NOT NULL, commit_ref TEXT,
       commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
-      image_mime TEXT NOT NULL, image_data BLOB
+      image_mime TEXT NOT NULL, image_data BLOB,
+      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB
     );
   `);
   let columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
@@ -84,12 +87,17 @@ async function main() {
   if (!columns.includes('commit_url')) db.exec("ALTER TABLE entries ADD COLUMN commit_url TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('image_mime')) db.exec("ALTER TABLE entries ADD COLUMN image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('image_data')) db.exec('ALTER TABLE entries ADD COLUMN image_data BLOB');
+  if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE entries ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('before_image_data')) db.exec('ALTER TABLE entries ADD COLUMN before_image_data BLOB');
+  columns = db.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
+  if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE undo_entry ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('before_image_data')) db.exec('ALTER TABLE undo_entry ADD COLUMN before_image_data BLOB');
 
   if (command === 'add') {
     const result = db.prepare(`
-      INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(commit_ref) DO NOTHING
-    `).run(randomUUID(), entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData);
+    `).run(randomUUID(), entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData);
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
   }
 
@@ -134,11 +142,19 @@ function parseAdd(values) {
     throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url.');
   }
   if (parsedCommitUrl?.username || parsedCommitUrl?.password) throw new Error('Remove embedded username or password from the commit URL.');
-  if (values.image && statSync(values.image).size > 3 * 1024 * 1024) throw new Error('Keep screenshots under 3 MB.');
-  const imageData = values.image ? readFileSync(values.image) : null;
-  const imageMime = imageData ? getImageMime(imageData) : '';
-  if (imageData && !imageMime) throw new Error('Use a PNG, JPEG, or WebP screenshot.');
-  return { summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageMime, imageData };
+  if (values['before-image'] && !values.image) throw new Error('Provide --image with --before-image to complete the visual comparison.');
+  const { mime: imageMime, data: imageData } = readImage(values.image);
+  const { mime: beforeImageMime, data: beforeImageData } = readImage(values['before-image']);
+  return { summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageMime, imageData, beforeImageMime, beforeImageData };
+}
+
+function readImage(path) {
+  if (!path) return { mime: '', data: null };
+  if (statSync(path).size > 3 * 1024 * 1024) throw new Error('Keep each screenshot under 3 MB.');
+  const data = readFileSync(path);
+  const mime = getImageMime(data);
+  if (!mime) throw new Error('Use PNG, JPEG, or WebP screenshots.');
+  return { mime, data };
 }
 
 function getImageMime(data) {
@@ -251,14 +267,16 @@ function serve(db, port, { fallback = false } = {}) {
         purgeExpiredUndo();
         const entries = db.prepare(`
           SELECT id, summary, url, commit_ref, commit_url, reviewed, details,
-            CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url
+            CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url,
+            CASE WHEN length(before_image_data) > 0 THEN '/entries/' || id || '/before-image' ELSE NULL END AS before_image_url
           FROM entries ORDER BY rowid DESC
         `).all();
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(entries));
       }
-      const image = /^\/entries\/([a-f0-9-]{36})\/image$/.exec(request.url);
+      const image = /^\/entries\/([a-f0-9-]{36})\/(image|before-image)$/.exec(request.url);
       if (request.method === 'GET' && image) {
-        const entry = db.prepare('SELECT image_mime, image_data FROM entries WHERE id = ?').get(image[1]);
+        const before = image[2] === 'before-image';
+        const entry = db.prepare(`SELECT ${before ? 'before_image_mime AS image_mime, before_image_data AS image_data' : 'image_mime, image_data'} FROM entries WHERE id = ?`).get(image[1]);
         if (!entry?.image_data?.length || !['image/png', 'image/jpeg', 'image/webp'].includes(entry.image_mime)) return response.writeHead(404).end();
         return response.writeHead(200, {
           'Content-Type': entry.image_mime,
@@ -312,9 +330,9 @@ function serve(db, port, { fallback = false } = {}) {
         transaction(db, () => {
           db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
           db.prepare(`INSERT INTO undo_entry
-            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data)
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data);
+            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data);
           db.prepare('DELETE FROM entries WHERE id = ?').run(remove[1]);
         });
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ token, id: entry.id, summary: entry.summary, expires_at: deletedAt + 30_000 }));
@@ -343,9 +361,9 @@ function serve(db, port, { fallback = false } = {}) {
         }
         transaction(db, () => {
           db.prepare(`INSERT INTO entries
-            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data);
+            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data);
           db.prepare('DELETE FROM undo_entry WHERE slot = 1 AND token = ?').run(undo[1]);
         });
         return response.writeHead(204).end();

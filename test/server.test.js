@@ -15,9 +15,10 @@ const temporaryRoot = resolve(tmpdir()).toLowerCase() + '\\';
 let server;
 let origin;
 
-function addEntry(summary, commit, image) {
+function addEntry(summary, commit, image, beforeImage) {
   const args = [cli, 'add', '--summary', summary, '--url', 'http://127.0.0.1:4317/', '--commit', commit];
   if (image) args.push('--image', image);
+  if (beforeImage) args.push('--before-image', beforeImage);
   execFileSync(process.execPath, args, {
     cwd: project,
     stdio: 'pipe',
@@ -82,6 +83,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /Usage: ai-qa-inbox add/);
   assert.match(output, /--details-file <path>/);
   assert.match(output, /--image <path>/);
+  assert.match(output, /--before-image <path>/);
   assert.match(output, /--commit-url <url>/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
@@ -110,6 +112,13 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /entry-delete/);
   assert.match(html, /href="\/settings"/);
   assert.match(html, /Copy agent setup prompt/);
+  assert.match(html, /visual-comparison/);
+  assert.match(html, /Visual comparison for/);
+  assert.match(html, /id="comparison-dialog"/);
+  assert.match(html, /id="comparison-before"/);
+  assert.match(html, /id="comparison-after"/);
+  assert.match(html, /Compare before and after for/);
+  assert.match(html, /ArrowLeft/);
   assert.doesNotMatch(html, /id="order"|id="filter"|id="auto-refresh"/);
   const settingsPage = await fetch(`${origin}/settings`);
   assert.equal(settingsPage.status, 200);
@@ -234,6 +243,28 @@ test('invalid add data and serve ports do not create an inbox', () => {
   assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
 
   assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'A change', '--url', 'https://example.test/preview', '--before-image', 'before.png',
+  ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /Provide --image with --before-image/);
+    return true;
+  });
+  assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
+
+  const oversizedBefore = join(invalidAddProject, 'oversized-before.png');
+  const afterImage = join(invalidAddProject, 'after.png');
+  writeFileSync(oversizedBefore, Buffer.alloc(3 * 1024 * 1024 + 1));
+  writeFileSync(afterImage, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64'));
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'A change', '--url', 'https://example.test/preview', '--before-image', oversizedBefore, '--image', afterImage,
+  ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /Keep each screenshot under 3 MB/);
+    return true;
+  });
+  assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
+
+  assert.throws(() => execFileSync(process.execPath, [
     cli, 'add', '--summary', 'A change', '--url', 'https://reviewer:secret@example.test/preview',
   ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
     assert.equal(error.status, 1);
@@ -260,10 +291,62 @@ test('invalid add data and serve ports do not create an inbox', () => {
   assert.equal(existsSync(join(invalidServeProject, '.ai-qa-inbox')), false);
 });
 
+test('upgrades an existing queue schema without losing entries', () => {
+  const legacyProject = join(project, 'legacy-schema');
+  const queueDirectory = join(legacyProject, '.ai-qa-inbox');
+  mkdirSync(queueDirectory, { recursive: true });
+  const database = new DatabaseSync(join(queueDirectory, 'queue.sqlite'));
+  database.exec(`
+    CREATE TABLE entries (
+      id TEXT PRIMARY KEY, summary TEXT NOT NULL, url TEXT NOT NULL,
+      commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
+      details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB
+    );
+    CREATE TABLE undo_entry (
+      slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
+      id TEXT NOT NULL, summary TEXT NOT NULL, url TEXT NOT NULL, commit_ref TEXT,
+      commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
+      image_mime TEXT NOT NULL, image_data BLOB
+    );
+    INSERT INTO entries (id, summary, url, commit_ref, commit_url, reviewed, details)
+    VALUES ('legacy-entry', 'Existing queued change', 'http://127.0.0.1:4317/', 'legacy-commit', '', 0, 'Keep this note.');
+  `);
+  database.close();
+
+  const beforePath = join(legacyProject, 'before.png');
+  const afterPath = join(legacyProject, 'after.png');
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64');
+  writeFileSync(beforePath, image);
+  writeFileSync(afterPath, image);
+  execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'New visual change', '--url', 'http://127.0.0.1:4317/',
+    '--before-image', beforePath, '--image', afterPath, '--commit', 'new-visual-commit',
+  ], { cwd: legacyProject, stdio: 'pipe' });
+
+  const upgraded = new DatabaseSync(join(queueDirectory, 'queue.sqlite'));
+  try {
+    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data FROM entries ORDER BY rowid').all();
+    const undoColumns = upgraded.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
+    assert.equal(entries.length, 2);
+    assert.equal(entries[0].summary, 'Existing queued change');
+    assert.equal(entries[0].details, 'Keep this note.');
+    assert.deepEqual(Buffer.from(entries[1].before_image_data), image);
+    assert.deepEqual(Buffer.from(entries[1].image_data), image);
+    assert.ok(undoColumns.includes('before_image_mime'));
+    assert.ok(undoColumns.includes('before_image_data'));
+  } finally {
+    upgraded.close();
+  }
+});
+
 test('editing validates fields, protects the route, and preserves review state', async () => {
   const screenshot = join(project, 'screenshot.png');
-  writeFileSync(screenshot, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64'));
-  addEntry('Editable change', 'test-edit-fixture', screenshot);
+  const screenshotData = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64');
+  const beforeScreenshot = join(project, 'before-screenshot.png');
+  const beforeScreenshotData = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64');
+  writeFileSync(screenshot, screenshotData);
+  writeFileSync(beforeScreenshot, beforeScreenshotData);
+  addEntry('Editable change', 'test-edit-fixture', screenshot, beforeScreenshot);
   addEntry('Commit conflict change', 'test-conflict-fixture');
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
   const entries = await list();
@@ -302,9 +385,14 @@ test('editing validates fields, protects the route, and preserves review state',
   assert.equal(saved.commit_url, payload.commit_url);
   assert.equal(saved.reviewed, 1);
   assert.equal(saved.image_url, `/entries/${editable.id}/image`);
+  assert.equal(saved.before_image_url, `/entries/${editable.id}/before-image`);
   const preservedScreenshot = await fetch(`${origin}${saved.image_url}`);
   assert.equal(preservedScreenshot.status, 200);
   assert.equal(preservedScreenshot.headers.get('content-type'), 'image/png');
+  assert.deepEqual(Buffer.from(await preservedScreenshot.arrayBuffer()), screenshotData);
+  const preservedBeforeScreenshot = await fetch(`${origin}${saved.before_image_url}`);
+  assert.equal(preservedBeforeScreenshot.status, 200);
+  assert.deepEqual(Buffer.from(await preservedBeforeScreenshot.arrayBuffer()), beforeScreenshotData);
 
   const invalidUrl = await fetch(`${origin}/entries/${editable.id}`, {
     method: 'PATCH', headers, body: JSON.stringify({ ...payload, url: 'javascript:alert(1)' }),
@@ -337,7 +425,9 @@ test('editing validates fields, protects the route, and preserves review state',
   const restoredEntry = (await list()).find(entry => entry.id === editable.id);
   assert.equal(restoredEntry.reviewed, 1);
   assert.equal(restoredEntry.image_url, saved.image_url);
+  assert.equal(restoredEntry.before_image_url, saved.before_image_url);
   assert.equal((await fetch(`${origin}${saved.image_url}`)).status, 200);
+  assert.equal((await fetch(`${origin}${saved.before_image_url}`)).status, 200);
   assert.equal((await fetch(`${origin}/entries/00000000-0000-0000-0000-000000000000`, {
     method: 'PATCH', headers, body: JSON.stringify(payload),
   })).status, 404);

@@ -4,8 +4,13 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.7.0] - 2026-12-17
+
 ### Added
 
+- Agents can attach before and after screenshots of the same changed frontend area; the inbox presents a focused, responsive visual comparison and preserves both images through undo.
+- Paired screenshots can be opened from a visible row action or either inline image, with instant Before/After switching and arrow-key support in a responsive viewer.
+- The Agent Skill and README now explain how to capture comparable visual baselines without inventing a before state.
 - Preview and commit URLs are rejected if they contain embedded usernames or passwords, preventing credentials from appearing in the dashboard or exported QA reports.
 - `init` now configures `.gitignore` and the Agent Skill without importing SQLite or creating an empty queue; the database is created when an entry is added or the dashboard starts.
 - The CLI now provides focused `--help` / `-h` output for each command, including required `add` fields and supported screenshot and notes options.

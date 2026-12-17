@@ -26,7 +26,7 @@ Let your coding agent keep working while finished changes wait in one place for 
 
 </div>
 
-When an AI coding agent finishes a change, AI QA Inbox gives it a place to leave a review handoff: a summary, a link to the running preview, and steps to try. Open the change whenever you're ready, follow the notes, and mark it reviewed. Your agent can keep working while finished changes wait in the local queue.
+When an AI coding agent finishes a change, AI QA Inbox gives it a place to leave a review handoff: a summary, a link to the running preview, and steps to try. For frontend work, the agent can also attach before and after shots of the affected area so you can see exactly what changed. Open the change whenever you're ready, follow the notes, and mark it reviewed. Your agent can keep working while finished changes wait in the local queue.
 
 **Agent finishes a change → inbox entry appears → you open the preview and test notes → you mark it reviewed or export a QA report.**
 
@@ -52,8 +52,8 @@ The command records a link; it does not start your app's preview server. Keep th
 
 ## Your review loop
 
-1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if the server cannot stay running, the test notes should include the exact command to start it again.
-2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search the inbox, then set the default status view and order in **Settings**.
+1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if the server cannot stay running, the test notes should include the exact command to start it again.
+2. **You review when it suits you.** Open the preview, expand **Details** or **Before / after**, and follow the test notes. A visible **Compare** button opens a large viewer for paired screenshots; switch with the **Before / After** buttons or the left and right arrow keys. Clicking either side of the inline comparison opens the viewer on that image.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. **Clear reviewed** is a separate, permanent bulk delete and always asks for confirmation.
 
 ## Make the inbox yours
@@ -66,6 +66,16 @@ The standalone **Settings** page keeps your review preferences together:
 - **Single-row behavior:** ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.
 
 **Clear reviewed** is a separate bulk action: it always asks first and permanently removes checked rows. **Reset to defaults** restores the preferences above and clears the saved search. Preferences stay in this browser; review marks and queued changes stay in the project and survive reloads and restarts.
+
+## Review visual changes at a glance
+
+For a frontend change, the agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under **Before / after**. Every paired entry also gets a visible **Compare** action, so you can open a larger viewer without expanding the details; switch images with the buttons or arrow keys. Matching the route, viewport, and UI state makes the change easy to judge; a focused crop keeps the comparison about the changed area.
+
+```sh
+npx ai-qa-inbox add --summary "Tighten the profile card layout" --url http://localhost:3000/profile/ --before-image ./artifacts/profile-before.png --image ./artifacts/profile-after.png --details "Open the profile page and check the card spacing at desktop and mobile widths."
+```
+
+Each screenshot must be PNG, JPEG, or WebP and under 3 MB. `--before-image` requires `--image`; if a trustworthy baseline is unavailable, send the finished screenshot alone.
 
 ## Connect your agent
 
@@ -85,7 +95,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | Command | What it does |
 | --- | --- |
 | `ai-qa-inbox init [--update-skill]` | Ignore the local database and install the Agent Skill; replace an existing copy only with `--update-skill` |
-| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--image <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, PNG/JPEG/WebP screenshot (up to 3 MB), and clickable commit |
+| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or focused before/after comparison (each image up to 3 MB), and clickable commit |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |

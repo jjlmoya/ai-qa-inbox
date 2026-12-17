@@ -23,7 +23,7 @@ If the inbox is empty, use **Copy agent setup prompt** and paste it into your co
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--image ./artifacts/screenshot.png] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>]
+npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--before-image ./artifacts/before.png --image ./artifacts/after.png] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>]
 ```
 
 | Option | Required | Details |
@@ -33,6 +33,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in a collapsed disclosure |
 | `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
 | `--image` | No | PNG, JPEG, or WebP screenshot (up to 3 MB), copied into the local queue and shown in the disclosure |
+| `--before-image` | No | Baseline PNG, JPEG, or WebP screenshot (up to 3 MB each); requires `--image` and is shown side by side with it |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
 
@@ -46,7 +47,7 @@ Serves the dashboard on `127.0.0.1`. The default port is `4317`; if it is occupi
 
 ## Dashboard actions
 
-Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. Editing keeps the review mark and screenshot. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. **Export view** downloads the currently visible changes as a Markdown QA report with review status, preview and commit links, test notes, and the active order, status view, and search. Set the default order and status view in **Settings**, then search to narrow the report. Screenshots remain in the local inbox and are listed in the report without embedding image data. **Settings** also controls the auto-refresh interval and row deletion behavior: ask before deleting (default), delete immediately, or auto-remove a row when it is marked reviewed. **Reset to defaults** restores all browser preferences and clears the saved search. Auto-removed rows keep their review mark if restored. **Undo delete** restores the latest single-row removal for 30 seconds, including a row auto-removed when marked reviewed, its screenshot, and its review mark; undo availability survives reloading the page. **Clear reviewed** always asks before permanently deleting checked rows; this bulk action cannot be undone.
+Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. Editing keeps the review mark and screenshots. A paired entry shows a **Compare** button even while details are collapsed; clicking it opens a large viewer with **Before / After** controls and left/right arrow-key switching. Clicking an inline screenshot opens the same viewer on that side. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. **Export view** downloads the currently visible changes as a Markdown QA report with review status, preview and commit links, test notes, and the active order, status view, and search. Set the default order and status view in **Settings**, then search to narrow the report. Screenshots remain in the local inbox and are listed in the report without embedding image data. **Settings** also controls the auto-refresh interval and row deletion behavior: ask before deleting (default), delete immediately, or auto-remove a row when it is marked reviewed. **Reset to defaults** restores all browser preferences and clears the saved search. Auto-removed rows keep their review mark if restored. **Undo delete** restores the latest single-row removal for 30 seconds, including a row auto-removed when marked reviewed, its screenshots, and its review mark; undo availability survives reloading the page. **Clear reviewed** always asks before permanently deleting checked rows; this bulk action cannot be undone.
 
 ## `clear`
 
