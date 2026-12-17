@@ -107,7 +107,7 @@
     .row.reviewed .summary { color: var(--muted); text-decoration: line-through; text-decoration-color: #bac6be; }
     .check-target { width: 24px; min-height: 24px; display: grid; place-items: start center; cursor: pointer; }
     .check { width: 19px; height: 19px; margin: 3px 0 0; accent-color: var(--green); cursor: pointer; }
-    .summary { display: block; color: var(--ink); font-size: .98rem; line-height: 1.4; font-weight: 640; overflow-wrap: anywhere; }
+    .summary { display: block; margin: 0; color: var(--ink); font-size: .98rem; line-height: 1.4; font-weight: 640; overflow-wrap: anywhere; }
     .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 13px; margin-top: 10px; color: var(--muted); font-size: .78rem; }
     .meta a { display: inline-flex; align-items: center; gap: 5px; font-weight: 680; text-decoration: none; }
     .meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -126,7 +126,7 @@
     .empty { padding: 48px 24px; text-align: center; }
     .empty-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 auto 17px; border-radius: 16px; background: var(--mint); color: var(--green); }
     .empty-icon svg { width: 25px; height: 25px; }
-    .empty h3 { margin: 0; font-size: 1.1rem; letter-spacing: -.02em; }
+    .empty h2 { margin: 0; font-size: 1.1rem; letter-spacing: -.02em; }
     .empty p { max-width: 385px; margin: 8px auto 0; color: var(--muted); font-size: .9rem; }
     .empty-actions { display: grid; justify-items: center; gap: 12px; margin-top: 16px; }
     .empty-prompt { width: min(520px, 100%); margin: 0 auto; text-align: left; }
@@ -599,7 +599,7 @@
       row.className = 'empty';
       const icon = document.createElement('div'); icon.className = 'empty-icon'; icon.setAttribute('aria-hidden', 'true');
       icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-      const heading = document.createElement('h3'); heading.textContent = filtered ? 'No changes match this view.' : 'You’re all caught up.';
+      const heading = document.createElement('h2'); heading.textContent = filtered ? 'No changes match this view.' : 'You’re all caught up.';
       const hint = document.createElement('p');
       if (filtered) {
         hint.textContent = searchControl.value.trim() ? 'Adjust your search or review filter to see other changes.' : 'Choose “All changes” to see the rest of your inbox.';
@@ -649,9 +649,9 @@
       const checkbox = document.createElement('input'); checkbox.className = 'check'; checkbox.type = 'checkbox'; checkbox.checked = Boolean(entry.reviewed); checkbox.setAttribute('aria-label', `Mark “${entry.summary}” reviewed`);
       const checkTarget = document.createElement('label'); checkTarget.className = 'check-target'; checkTarget.append(checkbox);
       const content = document.createElement('div');
-      const summary = document.createElement('span'); summary.className = 'summary'; summary.textContent = entry.summary;
+      const summary = document.createElement('h2'); summary.className = 'summary'; summary.textContent = entry.summary;
       const meta = document.createElement('div'); meta.className = 'meta';
-      const link = document.createElement('a'); link.className = 'open'; link.textContent = 'Open preview'; link.href = entry.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      const link = document.createElement('a'); link.className = 'open'; link.textContent = 'Open preview'; link.href = entry.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.setAttribute('aria-label', `Open preview for “${entry.summary}”`);
       link.innerHTML += ' <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5h6.5V10M12.2 3.8 6.5 9.5M11 9.5v3H3.5V5H7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       meta.append(link);
       if (entry.commit_ref) {
