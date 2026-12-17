@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Added
 
+- The CLI now provides focused `--help` / `-h` output for each command, including required `add` fields and supported screenshot and notes options.
 - `init --update-skill` refreshes an existing project copy of the bundled Agent Skill after package upgrades while keeping ordinary `init` runs non-destructive.
 - Inbox changes now expose their summaries as navigable headings, and each preview link announces which change it opens.
 - Inbox order, status filter, and auto-refresh controls now live together on the Settings page, leaving the main inbox focused on search and review actions.

@@ -75,6 +75,15 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   assert.equal(readFileSync(skillPath, 'utf8'), bundledSkill);
 });
 
+test('CLI subcommand help shows relevant options without parsing them as arguments', () => {
+  const output = execFileSync(process.execPath, [cli, 'add', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(output, /Usage: ai-qa-inbox add/);
+  assert.match(output, /--details-file <path>/);
+  assert.match(output, /--image <path>/);
+  assert.match(output, /--commit-url <url>/);
+  assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
+});
+
 after(async () => {
   if (server && server.exitCode === null) {
     const exited = once(server, 'exit');

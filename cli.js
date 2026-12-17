@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname } from 'node:path';
@@ -10,9 +9,39 @@ const help = `AI QA Inbox
   ai-qa-inbox init [--update-skill]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--image screenshot.png] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox serve [--port <port>]
-  ai-qa-inbox clear [--dry-run]`;
+  ai-qa-inbox clear [--dry-run]
 
-function main() {
+Run "ai-qa-inbox <command> --help" for command options.`;
+
+const commandHelp = {
+  init: `Usage: ai-qa-inbox init [--update-skill]
+
+Ignore the local queue and install the bundled Agent Skill.
+--update-skill  Replace an existing project copy of the skill.`,
+  add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
+
+Required:
+--summary <text>       Short change summary (up to 500 characters)
+--url <url>            Reachable HTTP or HTTPS preview URL
+
+Options:
+--details <text>       Test notes (up to 1,000 characters)
+--details-file <path>  Read test notes from a file instead
+--image <path>         PNG, JPEG, or WebP screenshot (up to 3 MB)
+--commit <sha>         Commit identifier
+--commit-url <url>     HTTP or HTTPS link for that commit`,
+  serve: `Usage: ai-qa-inbox serve [--port <port>]
+
+Serve this project's local inbox on 127.0.0.1. The default port is 4317;
+if occupied, the CLI tries the next available port.
+--port <port>  Use an exact port; 0 asks the operating system for one.`,
+  clear: `Usage: ai-qa-inbox clear [--dry-run]
+
+Remove reviewed entries; pending entries stay.
+--dry-run  Count reviewed entries without removing them.`,
+};
+
+async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (!command || command === '--help') return console.log(help);
 
@@ -23,10 +52,12 @@ function main() {
     clear: { 'dry-run': { type: 'boolean' } },
   };
   if (!Object.hasOwn(commands, command)) throw new Error(help);
+  if (args.includes('--help') || args.includes('-h')) return console.log(commandHelp[command]);
   const { values, tokens } = parseArgs({ args, options: commands[command], tokens: true });
   const entry = command === 'add' ? parseAdd(values) : null;
   const port = command === 'serve' ? parsePort(values.port) : null;
 
+  const { DatabaseSync } = await import('node:sqlite');
   mkdirSync('.ai-qa-inbox', { recursive: true });
   const db = new DatabaseSync('.ai-qa-inbox/queue.sqlite');
   db.exec(`
@@ -353,9 +384,7 @@ function serve(db, port, { fallback = false } = {}) {
   });
 }
 
-try {
-  main();
-} catch (error) {
+main().catch(error => {
   console.error(error.message);
   process.exitCode = 1;
-}
+});
