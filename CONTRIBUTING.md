@@ -15,4 +15,4 @@ Keep changes focused. Use short conventional commit messages in English. Include
 
 Update `package.json` and `CHANGELOG.md` to the same version, merge to `main`, and push a matching `vX.Y.Z` tag. The **Publish to npm** GitHub Actions workflow publishes the package, installs that exact version in a clean project, and creates the GitHub release. Do not publish from a local machine.
 
-The repository needs an Actions secret named `NPM_TOKEN` with npm publish access. To recheck the current registry package without publishing, run the **Verify npm installation** workflow.
+Configure npm Trusted Publishing for GitHub Actions with owner `jjlmoya`, repository `ai-qa-inbox`, workflow `publish.yml`, and permission to run `npm publish`. The workflow requests `id-token: write` and uses Node.js 24 for npm's OIDC support; no long-lived npm publish token is needed. To recheck the current registry package without publishing, run the **Verify npm installation** workflow.
