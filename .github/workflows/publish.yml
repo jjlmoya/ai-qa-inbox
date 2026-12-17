@@ -21,7 +21,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-          package-manager-cache: false
       - name: Check CLI and package contents
         run: |
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
