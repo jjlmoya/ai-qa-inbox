@@ -42,7 +42,7 @@ The command records a link; it does not start your app's preview server. Keep th
 
 ## Your review loop
 
-1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. The preview server stays available for your later review. If you need to start it yourself, the test notes include the command.
+1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if the server cannot stay running, the test notes should include the exact command to start it again.
 2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search the inbox, then set the default status view and order in **Settings**.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** can restore the most recent removed row for 30 seconds, including its screenshot and review mark.
 
