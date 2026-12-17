@@ -136,7 +136,7 @@
 
     function updateSummary(entries) {
       const pending = entries.filter(entry => !entry.reviewed).length;
-      count.textContent = String(pending);
+      count.textContent = `${pending} to review`;
       count.setAttribute('aria-label', `${pending} changes pending review`);
       clearButton.hidden = !entries.some(entry => entry.reviewed);
       status.textContent = entries.length ? `${pending} pending · ${entries.length} total` : 'Nothing waiting for review';
@@ -166,7 +166,7 @@
         checkbox.closest('.row').classList.toggle('reviewed', checkbox.checked);
         const rows = [...list.querySelectorAll('.row')];
         const pending = rows.filter(row => !row.querySelector('input').checked).length;
-        count.textContent = String(pending); count.setAttribute('aria-label', `${pending} changes pending review`);
+        count.textContent = `${pending} to review`; count.setAttribute('aria-label', `${pending} changes pending review`);
         clearButton.hidden = !rows.some(row => row.querySelector('input').checked);
         status.textContent = `${pending} pending · ${rows.length} total`;
       } catch {
