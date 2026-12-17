@@ -17,7 +17,9 @@ Let your coding agent keep working while finished changes wait in one place for 
 
 ![Demo: agent changes arrive, you review one, then clear reviewed rows](docs/images/demo.gif)
 
-AI QA Inbox does not run your coding agent or host its previews. It gives you a lightweight place to collect finished work, open each change where it runs, follow the agent's test notes, and mark it reviewed when you're ready. Your agent can continue to the next task while the review queue stays available. The agent should leave any preview server it started running for later QA; if you need to start it yourself, the entry's **Details** should include the command.
+When an AI coding agent finishes a change, AI QA Inbox gives it a place to leave a review handoff: a summary, a link to the running preview, and steps to try. Open the change whenever you're ready, follow the notes, and mark it reviewed. Your agent can keep working while finished changes wait in the local queue.
+
+**Agent finishes a change → inbox entry appears → you open the preview and test notes → you mark it reviewed or export a QA report.**
 
 ## Get started
 
@@ -29,19 +31,19 @@ npx ai-qa-inbox init
 npx ai-qa-inbox serve
 ```
 
-Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). `init` keeps the inbox database out of Git and installs the bundled Agent Skill. The skill tells compatible coding agents how to add a queue entry after a finished change.
+Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). `init` keeps the inbox database out of Git and installs the bundled Agent Skill, which teaches compatible coding agents how to leave review handoffs in this project.
 
-For a quick manual check, add one sample entry from a second terminal:
+To try the review flow manually, first start your app's preview server. Then add an entry from a second terminal, replacing the example URL with the actual page you want to review:
 
 ```sh
 npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
 ```
 
-The entry appears in the open inbox. Follow its preview link and test notes, then mark it reviewed. In your coding agent, ask it to use the **ai-qa-inbox** skill in this project and include short, actionable test steps with every entry. You can also use **Copy agent setup prompt** in an empty inbox to copy ready-to-use instructions.
+The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. In your coding agent, ask it to use the **ai-qa-inbox** skill in this project and include short, actionable test steps with every entry. You can also use **Copy agent setup prompt** in an empty inbox to copy ready-to-use instructions.
 
 ## Your review loop
 
-1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. If you need to start the preview server yourself, the test notes include the command.
+1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. The preview server stays available for your later review. If you need to start it yourself, the test notes include the command.
 2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search, filter by review status, or sort the list to find a change.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** can restore the most recent removed row for 30 seconds, including its screenshot and review mark.
 
