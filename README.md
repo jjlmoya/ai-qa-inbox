@@ -37,11 +37,11 @@ For a quick manual check, add one sample entry from a second terminal:
 npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
 ```
 
-The entry appears in the open inbox. Follow its preview link and test notes, then mark it reviewed. In your coding agent, ask it to use the **ai-qa-inbox** skill in this project. You can also use **Copy agent setup prompt** in an empty inbox to copy ready-to-use instructions.
+The entry appears in the open inbox. Follow its preview link and test notes, then mark it reviewed. In your coding agent, ask it to use the **ai-qa-inbox** skill in this project and include short, actionable test steps with every entry. You can also use **Copy agent setup prompt** in an empty inbox to copy ready-to-use instructions.
 
 ## Your review loop
 
-1. **The agent records finished work.** Each entry can include a short summary, working preview URL, test steps, screenshot, and commit reference.
+1. **The agent records finished work.** Each entry includes a short summary, working preview URL, and clear test steps; screenshots and commit references are optional.
 2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search, filter by review status, or sort the list to find a change.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** can restore the most recent removed row for 30 seconds, including its screenshot and review mark.
 
