@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.1.4] - 2026-12-17
+
+### Fixed
+
+- Cleanup feedback uses singular wording when one reviewed change is removed, including its accessible pending-count label.
+
 ## [0.1.3] - 2026-12-17
 
 ### Changed
