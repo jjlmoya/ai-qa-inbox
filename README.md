@@ -47,3 +47,8 @@ the workflow on `main`.
 For subsequent releases, update the version in `package.json`, merge the
 change, and push a matching tag such as `v0.2.0`. The workflow checks the tag
 against the package version and publishes from the GitHub runner.
+
+If npm stages the version, approve it with 2FA in the Staged Packages tab on
+npmjs.com. Rerun the same GitHub workflow if its installation check has already
+timed out. The workflow verifies a clean npm installation before creating a
+GitHub release for a tagged run.
