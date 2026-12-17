@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
-  ai-qa-inbox init
+  ai-qa-inbox init [--update-skill]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--image screenshot.png] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]`;
@@ -17,7 +17,7 @@ function main() {
   if (!command || command === '--help') return console.log(help);
 
   const commands = {
-    init: {},
+    init: { 'update-skill': { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
@@ -59,7 +59,7 @@ function main() {
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
   }
 
-  if (command === 'init') initializeProject();
+  if (command === 'init') initializeProject({ updateSkill: values['update-skill'] });
 
   if (command === 'clear') {
     const count = clearReviewed(db, values['dry-run']);
@@ -114,7 +114,7 @@ function getImageMime(data) {
   return '';
 }
 
-function initializeProject() {
+function initializeProject({ updateSkill = false } = {}) {
   const ignorePath = '.gitignore';
   let ignoreContent = '';
   try {
@@ -133,14 +133,14 @@ function initializeProject() {
 
   const skillPath = '.agents/skills/ai-qa-inbox/SKILL.md';
   const skillAlreadyPresent = existsSync(skillPath);
-  if (!skillAlreadyPresent) {
+  if (!skillAlreadyPresent || updateSkill) {
     mkdirSync(dirname(skillPath), { recursive: true });
     copyFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), skillPath);
   }
 
   console.log('Initialized AI QA Inbox.');
   console.log(`- ${alreadyIgnored ? 'Already ignored' : 'Added'} .ai-qa-inbox/ in .gitignore.`);
-  console.log(`- ${skillAlreadyPresent ? 'Kept existing' : 'Installed'} agent skill at ${skillPath}.`);
+  console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill at ${skillPath}.`);
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 

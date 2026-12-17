@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -57,6 +57,22 @@ function startServer() {
 before(async () => {
   addEntry('Individual delete fixture', 'test-delete-fixture');
   origin = await startServer();
+});
+
+test('init refreshes the bundled skill only when explicitly requested', () => {
+  const initProject = join(project, 'init-fixture');
+  mkdirSync(initProject);
+  const runInit = (...args) => execFileSync(process.execPath, [cli, 'init', ...args], { cwd: initProject, encoding: 'utf8' });
+  const skillPath = join(initProject, '.agents', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  const bundledSkill = readFileSync(join(root, 'skills', 'ai-qa-inbox', 'SKILL.md'), 'utf8');
+
+  assert.match(runInit(), /Installed agent skill/);
+  assert.match(readFileSync(join(initProject, '.gitignore'), 'utf8'), /\.ai-qa-inbox\//);
+  writeFileSync(skillPath, 'custom skill');
+  assert.match(runInit(), /Kept existing agent skill/);
+  assert.equal(readFileSync(skillPath, 'utf8'), 'custom skill');
+  assert.match(runInit('--update-skill'), /Updated agent skill/);
+  assert.equal(readFileSync(skillPath, 'utf8'), bundledSkill);
 });
 
 after(async () => {

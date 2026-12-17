@@ -8,7 +8,11 @@ Run commands from the project root. Node.js 22.13 or newer is required.
 npx ai-qa-inbox init
 ```
 
-Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill at `.agents/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again.
+Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill at `.agents/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again. After upgrading AI QA Inbox, pass `--update-skill` to replace the existing skill with the bundled version:
+
+```sh
+npx ai-qa-inbox init --update-skill
+```
 
 If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain.
 

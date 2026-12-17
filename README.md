@@ -52,25 +52,17 @@ Open the standalone **Settings** page to choose which changes appear by default 
 
 `init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`. Compatible agents can use it to record a change after completing work, without waiting for you to finish reviewing earlier entries. If `init` finds an existing skill at that path, it leaves it unchanged.
 
-To refresh the installed skill after upgrading the package, copy the version shipped in `node_modules` over the project copy.
-
-macOS or Linux:
+To refresh the installed skill after upgrading the package, run `npx ai-qa-inbox init --update-skill` from the project root. A normal `init` keeps an existing skill unchanged; the explicit flag replaces it with the version shipped in the package.
 
 ```sh
-cp node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md .agents/skills/ai-qa-inbox/SKILL.md
-```
-
-Windows PowerShell:
-
-```powershell
-Copy-Item -Force node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md .agents/skills/ai-qa-inbox/SKILL.md
+npx ai-qa-inbox init --update-skill
 ```
 
 ## Commands
 
 | Command | What it does |
 | --- | --- |
-| `ai-qa-inbox init` | Ignore the local database and install the Agent Skill without replacing an existing skill |
+| `ai-qa-inbox init [--update-skill]` | Ignore the local database and install the Agent Skill; replace an existing copy only with `--update-skill` |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--image <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, PNG/JPEG/WebP screenshot (up to 3 MB), and clickable commit |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
