@@ -2,6 +2,14 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.1.3] - 2026-12-17
+
+### Changed
+
+- The dashboard labels the pending count so visitors can see at a glance how many changes still need review.
+- npm package description now explains the summary, preview link, and persistent review flow.
+- GitHub releases include the matching changelog notes.
+
 ## [0.1.2] - 2026-12-17
 
 ### Added
