@@ -127,6 +127,10 @@
     .empty-icon svg { width: 25px; height: 25px; }
     .empty h3 { margin: 0; font-size: 1.1rem; letter-spacing: -.02em; }
     .empty p { max-width: 385px; margin: 8px auto 0; color: var(--muted); font-size: .9rem; }
+    .empty-actions { display: grid; justify-items: center; gap: 12px; margin-top: 16px; }
+    .empty-prompt { width: min(520px, 100%); margin: 0 auto; text-align: left; }
+    .empty-prompt summary { color: var(--green); font-size: .8rem; font-weight: 680; text-align: center; cursor: pointer; }
+    .empty-prompt pre { overflow: auto; margin: 9px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #f7faf8; color: #43564a; font: .78rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
     .empty code { font-size: .78rem; }
     .skeleton { height: 86px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, #fff 20%, #f5f8f5 45%, #fff 70%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
     @keyframes shimmer { to { background-position: -200% 0; } }
@@ -592,11 +596,32 @@
       if (filtered) {
         hint.textContent = searchControl.value.trim() ? 'Adjust your search or review filter to see other changes.' : 'Choose “All changes” to see the rest of your inbox.';
       } else {
-        hint.append('When your agent finishes a change, ask it to run ');
-        const command = document.createElement('code'); command.textContent = 'npx ai-qa-inbox add';
-        hint.append(command, ' with a summary and test URL.');
+        hint.textContent = 'Connect your coding agent once, then finished changes and test steps will show up here.';
       }
-      row.append(icon, heading, hint); return row;
+      row.append(icon, heading, hint);
+      if (!filtered) {
+        const prompt = 'Set up AI QA Inbox in this project. If needed, install it with `npm install --save-dev ai-qa-inbox` and run `npx ai-qa-inbox init`. Use the ai-qa-inbox skill after each implementation to add a concise summary, a working local preview URL, short verification steps, and the commit reference when one exists. Then continue with the next task.';
+        const actions = document.createElement('div'); actions.className = 'empty-actions';
+        const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'button primary'; copy.textContent = 'Copy agent setup prompt';
+        copy.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(prompt);
+            status.classList.remove('error'); status.textContent = 'Agent setup prompt copied';
+            copy.textContent = 'Copied';
+            window.setTimeout(() => { if (copy.isConnected) copy.textContent = 'Copy agent setup prompt'; }, 1800);
+          } catch {
+            promptDetails.open = true;
+            status.classList.add('error'); status.textContent = 'Clipboard unavailable. Select and copy the prompt below.';
+          }
+        });
+        const promptDetails = document.createElement('details'); promptDetails.className = 'empty-prompt';
+        const promptSummary = document.createElement('summary'); promptSummary.textContent = 'Preview prompt';
+        const promptCode = document.createElement('pre'); promptCode.textContent = prompt;
+        promptDetails.append(promptSummary, promptCode);
+        actions.append(copy, promptDetails);
+        row.append(actions);
+      }
+      return row;
     }
 
     function updateSummary(entries) {

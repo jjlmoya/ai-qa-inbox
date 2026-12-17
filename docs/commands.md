@@ -10,6 +10,8 @@ npx ai-qa-inbox init
 
 Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill at `.agents/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again.
 
+If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain.
+
 ## `add`
 
 ```sh

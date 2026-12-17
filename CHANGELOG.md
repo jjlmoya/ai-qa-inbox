@@ -8,6 +8,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 - A dedicated Settings page can choose inbox order, auto-refresh, confirmation, immediate row deletion, or automatic removal when marking a row reviewed; bulk cleanup always keeps its confirmation.
 - The inbox toolbar, refresh state, filters, and change list now share one continuous surface.
+- The empty inbox guides first-time setup with a copyable agent prompt and a preview for manual copying.
 
 ## [0.6.0] - 2026-12-17
 

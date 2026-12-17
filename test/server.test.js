@@ -81,6 +81,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /Changes in this view:/);
   assert.match(html, /entry-delete/);
   assert.match(html, /href="\/settings"/);
+  assert.match(html, /Copy agent setup prompt/);
   const settingsPage = await fetch(`${origin}/settings`);
   assert.equal(settingsPage.status, 200);
   const settingsHtml = await settingsPage.text();

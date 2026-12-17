@@ -29,6 +29,8 @@ npx ai-qa-inbox serve
 
 `init` keeps the local database out of Git and installs the AI QA Inbox skill for your coding agent. Tell your agent: **“Use the ai-qa-inbox skill in this project. After each finished change, add a working preview URL and short steps I can follow to verify it.”** Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Finished tasks will appear there while the agent continues with its next task.
 
+Starting from an empty inbox? Use **Copy agent setup prompt** to give your coding agent the exact instructions, then it can add its next finished change automatically.
+
 Open a preview from the inbox, follow its test notes, and mark the change reviewed when you are done. Use search and status filters to find work, or **Export view** to share a Markdown QA report. The standalone **Settings** page lets you choose sort order, auto-refresh, and whether deleting a row asks first or happens immediately; it can also remove rows automatically when you mark them reviewed. Preferences stay in this browser, and review marks and the queue survive reloads and restarts. Everything stays on your machine.
 
 Want to see the flow before connecting an agent? Add a sample change manually:
