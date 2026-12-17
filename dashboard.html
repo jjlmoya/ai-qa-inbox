@@ -48,7 +48,7 @@
     .search::placeholder { color: #8a9890; }
     .search:hover { border-color: #b6c8bc; }
     .search:focus-visible { outline: 3px solid #d38b27; outline-offset: 3px; border-color: var(--green); }
-    .actions { display: flex; gap: 9px; }
+    .actions { display: flex; gap: 9px; margin-left: auto; }
     .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
     .button:hover:not(:disabled) { border-color: #b6c8bc; background: #f9fcfa; }
     .button:active:not(:disabled) { transform: translateY(1px); }
@@ -172,6 +172,7 @@
           </label>
         </div>
         <div class="actions">
+          <button type="button" class="button" id="export-view" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 13.5v2h11v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export view</button>
           <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
           <button type="button" class="button" id="undo-delete" hidden aria-describedby="status">Undo delete</button>
           <button type="button" class="button" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.7-2L4 7.5M4 4v3.5h3.5M4 12a6 6 0 0 0 10.7 2l1.3-1.5M16 16v-3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
@@ -211,6 +212,7 @@
     const list = document.querySelector('#entries');
     const status = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
+    const exportViewButton = document.querySelector('#export-view');
     const clearButton = document.querySelector('#clear');
     const undoDeleteButton = document.querySelector('#undo-delete');
     const count = document.querySelector('#count');
@@ -276,6 +278,59 @@
       });
     }
 
+    function orderedVisibleEntries(entries) {
+      const visible = filteredEntries(entries);
+      return orderControl.value === 'oldest' ? [...visible].reverse() : visible;
+    }
+
+    function markdownText(value) {
+      return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[\\`*_{}\[\]<>#+.!|]/g, '\\$&');
+    }
+
+    function codeFence(value) {
+      const longest = Math.max(0, ...[...value.matchAll(/`+/g)].map(match => match[0].length));
+      return '`'.repeat(Math.max(3, longest + 1));
+    }
+
+    function exportVisibleReport() {
+      const entries = orderedVisibleEntries(currentEntries);
+      if (!entries.length) return;
+      const project = document.querySelector('#project-name').textContent;
+      const lines = [
+        `# QA review: ${markdownText(project)}`,
+        '',
+        `Generated: ${new Date().toISOString()}`,
+        `Changes in this view: ${entries.length}`,
+        `Order: ${orderControl.selectedOptions[0].textContent}`,
+        `Filter: ${filterControl.selectedOptions[0].textContent}`,
+        `Search: ${searchControl.value.trim() ? `"${markdownText(searchControl.value.trim())}"` : 'None'}`,
+        '',
+      ];
+      for (const entry of entries) {
+        lines.push(`## ${markdownText(entry.summary)}`, '');
+        lines.push(`- Review: ${entry.reviewed ? 'Reviewed' : 'To review'}`);
+        lines.push(`- Preview: <${entry.url}>`);
+        if (entry.commit_ref) {
+          const commitRef = entry.commit_ref.replace(/[\u0000-\u001f\u007f]/g, ' ').replaceAll('`', '\\`');
+          lines.push(`- Commit: ${entry.commit_url ? `[${markdownText(entry.commit_ref)}](<${entry.commit_url}>)` : `\`${commitRef}\``}`);
+        }
+        if (entry.image_url) lines.push('- Screenshot: available in the local inbox (not embedded in this report)');
+        if (entry.details?.trim()) {
+          const fence = codeFence(entry.details);
+          lines.push('', '### Test notes', '', fence, entry.details, fence);
+        }
+        lines.push('');
+      }
+      const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+      const downloadUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = `ai-qa-inbox-review-${new Date().toISOString().slice(0, 10)}.md`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      status.textContent = `Downloaded a report with ${entries.length} ${entries.length === 1 ? 'change' : 'changes'}`;
+    }
+
     function askForConfirmation({ title, description, context = '', actionLabel, action }) {
       confirmTitle.textContent = title;
       confirmDescription.textContent = description;
@@ -298,8 +353,7 @@
           : active?.matches?.('.entry-edit') ? '.entry-edit'
             : active?.matches?.('.details summary') ? '.details summary' : null;
         const rowsById = new Map();
-        const visibleEntries = filteredEntries(entries);
-        const ordered = orderControl.value === 'oldest' ? [...visibleEntries].reverse() : visibleEntries;
+        const ordered = orderedVisibleEntries(entries);
         const rows = ordered.map(entry => {
           const row = render(entry);
           if (expanded.has(entry.id)) row.querySelector('details')?.setAttribute('open', '');
@@ -446,6 +500,7 @@
       count.setAttribute('aria-label', `${pending} ${pending === 1 ? 'change' : 'changes'} pending review`);
       clearButton.hidden = !entries.some(entry => entry.reviewed);
       const visibleCount = filteredEntries(entries).length;
+      exportViewButton.hidden = visibleCount === 0;
       const shown = visibleCount < entries.length ? ` · ${visibleCount} shown` : '';
       const message = entries.length ? `${pending} pending · ${entries.length} total${shown}` : 'Nothing waiting for review';
       if (status.textContent !== message) status.textContent = message;
@@ -682,6 +737,7 @@
       focusAfterClose = null;
     });
     refresh.addEventListener('click', load);
+    exportViewButton.addEventListener('click', exportVisibleReport);
     load();
     loadUndoAvailability();
 

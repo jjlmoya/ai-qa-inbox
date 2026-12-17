@@ -77,6 +77,8 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, new RegExp(`<span class="project-name" id="project-name" title="Project: ${basename(project)}">${basename(project)}</span>`));
   assert.match(html, /id="confirm-dialog"/);
   assert.match(html, /id="undo-delete"/);
+  assert.match(html, /id="export-view"/);
+  assert.match(html, /Changes in this view:/);
   assert.match(html, /entry-delete/);
 
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());

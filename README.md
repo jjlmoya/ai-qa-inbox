@@ -33,7 +33,7 @@ npx ai-qa-inbox serve
 ## How it works
 
 1. Your agent finishes a change and records its summary, local test URL, optional test notes, and commit.
-2. The inbox links straight to the running change. Expand **Details** for context or test steps, use **Edit** to correct an entry without losing its review mark or screenshot, then review it now or later.
+2. The inbox links straight to the running change. Expand **Details** for context or test steps, use **Edit** to correct an entry without losing its review mark or screenshot, then review it now or later. **Export view** downloads the currently filtered and ordered changes as a Markdown QA report.
 3. Check reviewed rows. Delete a single row from its **Delete** button; after confirmation, **Undo delete** can restore the last removed row for 30 seconds, including its screenshot and review mark. Undo remains available after a page reload while the window is open. **Clear reviewed** removes reviewed rows together after confirmation. `npx ai-qa-inbox clear` also removes only reviewed rows.
 
 ```sh
