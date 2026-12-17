@@ -4,6 +4,14 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+### Added
+
+- The visual comparison viewer can reveal the before screenshot over the after screenshot with a draggable, keyboard-accessible divider.
+
+### Fixed
+
+- The comparison viewer now fully hides the inactive image when switching between single-image and reveal modes.
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

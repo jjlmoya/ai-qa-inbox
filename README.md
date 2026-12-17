@@ -53,7 +53,7 @@ The command records a link; it does not start your app's preview server. Keep th
 ## Your review loop
 
 1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if the server cannot stay running, the test notes should include the exact command to start it again.
-2. **You review when it suits you.** Open the preview, expand **Details** or **Before / after**, and follow the test notes. A visible **Compare** button opens a large viewer for paired screenshots; switch with the **Before / After** buttons or the left and right arrow keys. Clicking either side of the inline comparison opens the viewer on that image.
+2. **You review when it suits you.** Open the preview, expand **Details** or **Before / after**, and follow the test notes. A visible **Compare** button opens a large viewer for paired screenshots; switch with **Before / After**, or choose **Reveal** and drag the divider to uncover the change. The arrow keys switch images or move the Reveal divider. Clicking either side of the inline comparison opens the viewer on that image.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. **Clear reviewed** is a separate, permanent bulk delete and always asks for confirmation.
 
 ## Make the inbox yours
@@ -69,7 +69,7 @@ The standalone **Settings** page keeps your review preferences together:
 
 ## Review visual changes at a glance
 
-For a frontend change, the agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under **Before / after**. Every paired entry also gets a visible **Compare** action, so you can open a larger viewer without expanding the details; switch images with the buttons or arrow keys. Matching the route, viewport, and UI state makes the change easy to judge; a focused crop keeps the comparison about the changed area.
+For a frontend change, the agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under **Before / after**. Every paired entry also gets a visible **Compare** action, so you can open a larger viewer without expanding the details; switch images, or use **Reveal** to drag a divider across the matching screenshots. Arrow keys switch images or move the divider. Matching the route, viewport, and UI state makes the change easy to judge; a focused crop keeps the comparison about the changed area.
 
 ```sh
 npx ai-qa-inbox add --summary "Tighten the profile card layout" --url http://localhost:3000/profile/ --before-image ./artifacts/profile-before.png --image ./artifacts/profile-after.png --details "Open the profile page and check the card spacing at desktop and mobile widths."

@@ -96,8 +96,22 @@
     .comparison-switch { display: inline-flex; gap: 4px; margin-top: 16px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #f6f8f6; }
     .comparison-switch button { min-width: 90px; min-height: 38px; padding: 0 13px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: .8rem; font-weight: 680; }
     .comparison-switch button[aria-pressed="true"] { border-color: #d7e8dc; background: #fff; color: var(--green); box-shadow: 0 1px 3px rgb(23 35 30 / .08); }
+    .comparison-hint { margin: 8px 0 -4px; color: var(--muted); font-size: .76rem; }
+    .comparison-hint[hidden] { display: none; }
     .comparison-stage { display: grid; min-height: 180px; place-items: center; margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f5f7f5; }
     .comparison-full-image { display: block; max-width: 100%; max-height: min(70vh, 760px); object-fit: contain; }
+    .comparison-full-image[hidden] { display: none; }
+    .comparison-wipe { position: relative; width: min(100%, 1000px); height: min(70vh, 760px); overflow: hidden; background: #e9eeea; touch-action: pan-y; }
+    .comparison-wipe[hidden] { display: none; }
+    .comparison-wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+    .comparison-wipe img:first-child { clip-path: inset(0 calc(100% - var(--wipe-position, 50%)) 0 0); }
+    .comparison-wipe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+    .comparison-wipe:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .comparison-wipe-divider { position: absolute; top: 0; bottom: 0; left: var(--wipe-position, 50%); width: 2px; background: #fff; box-shadow: 0 0 0 1px rgb(23 35 30 / .35), 0 0 12px rgb(0 0 0 / .2); pointer-events: none; }
+    .comparison-wipe-divider::after { position: absolute; top: 50%; left: 50%; display: grid; width: 38px; height: 38px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: var(--green); color: #fff; content: '↔'; font-size: 19px; font-weight: 750; transform: translate(-50%, -50%); box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
+    .comparison-wipe-label { position: absolute; top: 10px; padding: 4px 8px; border-radius: 5px; background: rgb(23 35 30 / .72); color: white; font-size: .68rem; font-weight: 750; letter-spacing: .06em; pointer-events: none; }
+    .comparison-wipe-label.before { left: 10px; }
+    .comparison-wipe-label.after { right: 10px; }
     .comparison-stage figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
     .edit-dialog h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.025em; }
     .edit-help { margin: 7px 0 0; color: var(--muted); font-size: .83rem; }
@@ -180,6 +194,7 @@
       .confirm-dialog, .edit-dialog { padding: 22px; }
       .comparison-dialog { width: calc(100vw - 20px); max-height: calc(100dvh - 20px); padding: 15px; border-radius: 13px; }
       .comparison-full-image { max-height: calc(100dvh - 225px); }
+      .comparison-wipe { height: min(62dvh, 600px); }
       .comparison-stage { min-height: 120px; padding: 7px; }
       .comparison-switch { width: 100%; }
       .comparison-switch button { flex: 1; }
@@ -309,13 +324,23 @@
       </div>
       <button type="button" class="comparison-close" id="comparison-close" aria-label="Close visual comparison">×</button>
     </div>
-    <div class="comparison-switch" role="group" aria-label="Choose screenshot">
+    <div class="comparison-switch" role="group" aria-label="Choose comparison view">
       <button type="button" id="comparison-before" data-side="before" aria-pressed="true">Before</button>
       <button type="button" id="comparison-after" data-side="after" aria-pressed="false">After</button>
+      <button type="button" id="comparison-reveal" aria-pressed="false">Reveal</button>
     </div>
+    <p class="comparison-hint" id="comparison-hint" hidden>Drag the handle or use ← / → to move the divider.</p>
     <figure class="comparison-stage">
       <figcaption id="comparison-caption"></figcaption>
       <img class="comparison-full-image" id="comparison-image" alt="">
+      <div class="comparison-wipe" id="comparison-wipe" hidden>
+        <img id="comparison-wipe-before" alt="">
+        <img id="comparison-wipe-after" alt="">
+        <span class="comparison-wipe-label before" aria-hidden="true">BEFORE</span>
+        <span class="comparison-wipe-label after" aria-hidden="true">AFTER</span>
+        <span class="comparison-wipe-divider" aria-hidden="true"></span>
+        <input id="comparison-wipe-range" type="range" min="0" max="100" value="50" aria-label="Reveal the before screenshot" aria-valuetext="50% before, 50% after">
+      </div>
     </figure>
   </dialog>
   <script>
@@ -338,6 +363,12 @@
     const comparisonSummary = document.querySelector('#comparison-summary');
     const comparisonCaption = document.querySelector('#comparison-caption');
     const comparisonImage = document.querySelector('#comparison-image');
+    const comparisonRevealButton = document.querySelector('#comparison-reveal');
+    const comparisonHint = document.querySelector('#comparison-hint');
+    const comparisonWipe = document.querySelector('#comparison-wipe');
+    const comparisonWipeBefore = document.querySelector('#comparison-wipe-before');
+    const comparisonWipeAfter = document.querySelector('#comparison-wipe-after');
+    const comparisonWipeRange = document.querySelector('#comparison-wipe-range');
     const comparisonClose = document.querySelector('#comparison-close');
     const comparisonSwitchButtons = [...document.querySelectorAll('.comparison-switch button')];
     const editForm = document.querySelector('#edit-form');
@@ -380,6 +411,7 @@
     let editingId = null;
     let comparingEntry = null;
     let comparisonSide = 'before';
+    let comparisonView = 'side';
     let undoToken = null;
     let undoEntry = null;
     let undoTimer;
@@ -626,7 +658,12 @@
     document.addEventListener('keydown', event => {
       if (comparisonDialog.open && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault();
-        showComparisonSide(event.key === 'ArrowLeft' ? 'before' : 'after');
+        if (comparisonView === 'reveal') {
+          comparisonWipeRange.value = String(Math.max(0, Math.min(100, Number(comparisonWipeRange.value) + (event.key === 'ArrowRight' ? 5 : -5))));
+          comparisonWipeRange.dispatchEvent(new Event('input', { bubbles: true }));
+        } else {
+          showComparisonSide(event.key === 'ArrowLeft' ? 'before' : 'after');
+        }
         return;
       }
       const target = event.target;
@@ -696,18 +733,47 @@
 
     function showComparisonSide(side) {
       if (!comparingEntry || !['before', 'after'].includes(side)) return;
+      comparisonView = 'side';
       comparisonSide = side;
       const before = side === 'before';
+      comparisonImage.hidden = false;
+      comparisonWipe.hidden = true;
+      comparisonHint.hidden = true;
       comparisonImage.src = before ? comparingEntry.before_image_url : comparingEntry.image_url;
       comparisonImage.alt = `${before ? 'Before' : 'After'} view of the changed area for ${comparingEntry.summary}`;
       comparisonCaption.textContent = `${before ? 'Before' : 'After'} view`;
       comparisonSwitchButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.side === side)));
+      comparisonRevealButton.setAttribute('aria-pressed', 'false');
+    }
+
+    function showComparisonReveal() {
+      if (!comparingEntry) return;
+      comparisonView = 'reveal';
+      comparisonImage.hidden = true;
+      comparisonWipe.hidden = false;
+      comparisonHint.hidden = false;
+      comparisonWipeBefore.src = comparingEntry.before_image_url;
+      comparisonWipeBefore.alt = `Before screenshot for ${comparingEntry.summary}`;
+      comparisonWipeAfter.src = comparingEntry.image_url;
+      comparisonWipeAfter.alt = `After screenshot for ${comparingEntry.summary}`;
+      comparisonCaption.textContent = 'Before screenshot on the left, after screenshot on the right';
+      comparisonSwitchButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+      comparisonRevealButton.setAttribute('aria-pressed', 'true');
+      comparisonWipeRange.focus({ preventScroll: true });
+    }
+
+    function updateComparisonWipe() {
+      const beforePercent = Number(comparisonWipeRange.value);
+      comparisonWipe.style.setProperty('--wipe-position', `${beforePercent}%`);
+      comparisonWipeRange.setAttribute('aria-valuetext', `${beforePercent}% before, ${100 - beforePercent}% after`);
     }
 
     function openComparison(entry, side = 'before') {
       if (!entry?.before_image_url || !entry?.image_url) return;
       comparingEntry = entry;
       comparisonSummary.textContent = entry.summary;
+      comparisonWipeRange.value = '50';
+      updateComparisonWipe();
       showComparisonSide(side);
       comparisonDialog.showModal();
       comparisonSwitchButtons.find(button => button.dataset.side === side)?.focus({ preventScroll: true });
@@ -994,6 +1060,8 @@
     confirmCancel.addEventListener('click', () => confirmDialog.close());
     comparisonClose.addEventListener('click', () => comparisonDialog.close());
     comparisonSwitchButtons.forEach(button => button.addEventListener('click', () => showComparisonSide(button.dataset.side)));
+    comparisonRevealButton.addEventListener('click', showComparisonReveal);
+    comparisonWipeRange.addEventListener('input', updateComparisonWipe);
     comparisonDialog.addEventListener('click', event => {
       if (event.target === comparisonDialog) comparisonDialog.close();
     });
