@@ -17,10 +17,11 @@ jobs:
     if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
+          package-manager-cache: false
       - name: Check CLI and package contents
         run: |
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
@@ -58,7 +59,20 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+            node --input-type=module <<'NODE'
+            import { readFileSync, writeFileSync } from 'node:fs';
+
+            const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+            const changelog = readFileSync('CHANGELOG.md', 'utf8');
+            const start = changelog.indexOf(`## [${version}]`);
+            if (start < 0) throw new Error(`Missing changelog entry for ${version}`);
+            const next = changelog.indexOf('\n## [', start + 1);
+            const section = changelog.slice(start, next < 0 ? undefined : next);
+            const notes = section.replace(/^## \[[^\]]+\] - [^\r\n]+\r?\n+/, '').trim();
+            if (!notes) throw new Error(`Changelog entry for ${version} has no release notes`);
+            writeFileSync('/tmp/release-notes.md', `${notes}\n`);
+            NODE
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file /tmp/release-notes.md
           fi
         env:
           GH_TOKEN: ${{ github.token }}
