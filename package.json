@@ -1,7 +1,7 @@
 {
   "name": "ai-qa-inbox",
   "version": "0.1.1",
-  "description": "A local QA queue for background coding agents",
+  "description": "A local QA inbox for changes made by AI coding agents",
   "type": "module",
   "bin": {
     "ai-qa-inbox": "cli.js"
@@ -10,13 +10,32 @@
     "node": ">=22.13"
   },
   "license": "MIT",
+  "homepage": "https://github.com/jjlmoya/ai-qa-inbox#readme",
+  "bugs": "https://github.com/jjlmoya/ai-qa-inbox/issues",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/jjlmoya/ai-qa-inbox.git"
   },
+  "keywords": [
+    "ai",
+    "coding-agents",
+    "agent-skills",
+    "qa",
+    "review",
+    "cli",
+    "nodejs",
+    "local-first",
+    "developer-tools"
+  ],
   "files": [
     "cli.js",
     "dashboard.html",
-    "skills"
+    "skills",
+    "docs/images",
+    "docs/commands.md",
+    "docs/troubleshooting.md",
+    "README.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md"
   ]
 }

@@ -1,0 +1,18 @@
+# Contributing
+
+Issues and pull requests are welcome. Keep the tool local-first, dependency-light, and quick to use.
+
+## Development
+
+1. Use Node.js 22.13 or newer.
+2. Clone the repository and run `node cli.js --help` from its root.
+3. For dashboard changes, run `node cli.js serve --port 4317` and open <http://127.0.0.1:4317/>.
+4. Verify the changed command or screen with a clean temporary project before opening a pull request.
+
+Keep changes focused. Use short conventional commit messages in English. Include the command output or a screenshot in pull requests when it helps reviewers verify the change.
+
+## Releases
+
+Update `package.json` and `CHANGELOG.md` to the same version, merge to `main`, and push a matching `vX.Y.Z` tag. The **Publish to npm** GitHub Actions workflow publishes the package, installs that exact version in a clean project, and creates the GitHub release. Do not publish from a local machine.
+
+The repository needs an Actions secret named `NPM_TOKEN` with npm publish access. To recheck the current registry package without publishing, run the **Verify npm installation** workflow.

@@ -1,0 +1,21 @@
+# Changelog
+
+Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
+
+## [0.1.2] - 2026-12-17
+
+### Added
+
+- Responsive dashboard with persistent review marks and a reviewed-only **Clear reviewed** action.
+- Automatic queue loading when the dashboard opens.
+- Product screenshot, short review walkthrough, command reference, troubleshooting, and contribution guide.
+- npm discovery metadata and release verification from GitHub Actions.
+
+### Changed
+
+- Dashboard copy is reduced to the queue and review controls.
+- Dashboard and CLI cleanup use the same reviewed-row deletion function.
+
+## [0.1.1] - 2026-12-17
+
+Includes the local QA dashboard, persistent review marks, the CLI, and the reusable agent skill.

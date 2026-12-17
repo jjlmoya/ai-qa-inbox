@@ -1,51 +1,89 @@
+<div align="center">
+
 # AI QA Inbox
 
-Keep your coding agent moving. QA its changes when you're ready.
+**Keep your coding agent moving. QA its changes when you’re ready.**
 
-AI QA Inbox is a local QA queue for coding agents working in the background. Each finished change gets a summary, a test URL, and a checkbox for human review.
+[![npm version](https://img.shields.io/npm/v/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
+[![npm downloads](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
+[![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
+[![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
-## Install
+For people running coding agents in the background. Each finished change lands in a local queue with a summary, a test link, and a review checkbox. Test it when you have time; the agent keeps going.
 
-Requires Node.js 22.13 or later.
+[![AI QA Inbox dashboard](docs/images/dashboard.png)](https://github.com/jjlmoya/ai-qa-inbox)
+
+</div>
+
+![Demo: agent changes arrive, you review one, then clear reviewed rows](docs/images/demo.gif)
+
+## Try it in a project
+
+Requires **Node.js 22.13 or newer**. From your project root:
 
 ```sh
 npm install --save-dev ai-qa-inbox
-```
-
-Add `.ai-qa-inbox/` to your project's Git ignore file to keep the queue local. Run all commands from the same project root.
-
-## Record and review changes
-
-```sh
-npx ai-qa-inbox add --summary "Center the saga links on mobile" --url http://localhost:4321/sagas/ --commit abc123
+echo .ai-qa-inbox/ >> .gitignore
+npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/
 npx ai-qa-inbox serve
 ```
 
-Open the dashboard at <http://127.0.0.1:4317/>. Follow the test link for each change and check it when you're satisfied. Review marks survive reloads and restarts. Refresh the dashboard to load changes the agent added since you opened it.
+Open <http://127.0.0.1:4317/>. Open the preview, check the change when you are done, and refresh after your agent adds more. Review marks survive reloads and restarts. Add `.ai-qa-inbox/` to `.gitignore`; the queue stays on this machine.
 
-Use `serve --port 4318` to open a second project's inbox alongside the first.
+## How it works
 
-## Clear reviewed entries
+1. Your agent finishes a change and records its summary, local test URL, and commit.
+2. The inbox links straight to the running change. You review it now or later.
+3. Check reviewed rows. **Clear reviewed** in the dashboard or `npx ai-qa-inbox clear` removes only those rows.
 
 ```sh
+npx ai-qa-inbox add --summary "Center the saga links on narrow screens" --url http://localhost:3000/sagas/ --commit a1b2c3d
+npx ai-qa-inbox serve
 npx ai-qa-inbox clear --dry-run
 npx ai-qa-inbox clear
 ```
 
-Cleanup removes checked entries. Pending entries stay in the queue.
+`add` ignores a commit already in the queue, so an agent can safely retry. Use `serve --port 4318` for another project.
 
-## Agent skill
+## Add the agent skill
 
-Copy [the skill folder](skills/ai-qa-inbox) into your project's `.agents/skills/` directory and tell your coding agent to use it for the project. It is also included in the npm package under `skills/ai-qa-inbox`.
+The package includes an [Agent Skill](skills/ai-qa-inbox/SKILL.md) with the queue instructions. Copy it into your project so compatible coding agents can find it:
 
-## Publish from GitHub
+```sh
+mkdir -p .agents/skills
+cp -R node_modules/ai-qa-inbox/skills/ai-qa-inbox .agents/skills/
+```
 
-Add an npm token with publish access as the repository Actions secret
-`NPM_TOKEN`. In GitHub, open **Actions**, select **Publish to npm**, and run
-the workflow on `main`.
+On Windows PowerShell:
 
-For subsequent releases, update the version in `package.json`, merge the
-change, and push a matching tag such as `v0.2.0`. The workflow checks the tag
-against the package version and publishes from the GitHub runner.
+```powershell
+New-Item -ItemType Directory -Force .agents/skills | Out-Null
+Copy-Item -Recurse node_modules/ai-qa-inbox/skills/ai-qa-inbox .agents/skills/
+```
 
-The workflow verifies a clean npm installation before creating a GitHub release for a tagged run.
+Tell your agent to use `ai-qa-inbox` for the project. After verifying each change, it records an entry and moves on. Leave review marks and cleanup to you.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--commit <sha>]` | Add a change to the queue |
+| `ai-qa-inbox serve [--port 4317]` | Open the local dashboard |
+| `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
+| `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
+
+Full flags, storage details, and troubleshooting: [Command reference](docs/commands.md) · [Troubleshooting](docs/troubleshooting.md).
+
+## Requirements and privacy
+
+- Node.js **22.13+** (uses the built-in `node:sqlite` module).
+- Run commands from the same project root.
+- Queue database: `.ai-qa-inbox/queue.sqlite`.
+- Dashboard binds to `127.0.0.1`; entries stay local to the project.
+- No runtime dependencies.
+
+## Contributing and releases
+
+Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for the short development and release workflow. The package is published from GitHub Actions; a `vX.Y.Z` tag must match `package.json`, and the workflow verifies installation from npm before creating the GitHub release.
+
+[npm package](https://www.npmjs.com/package/ai-qa-inbox) · [GitHub repository](https://github.com/jjlmoya/ai-qa-inbox) · [Releases](https://github.com/jjlmoya/ai-qa-inbox/releases)
