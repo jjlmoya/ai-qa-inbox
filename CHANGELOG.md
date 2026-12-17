@@ -16,6 +16,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 - Reworked the README around a quick setup, a three-step review loop, agent connection, and local privacy; refreshed the dashboard screenshot to match the current interface.
 - Improved contrast for secondary text, placeholders, reviewed rows, inline code, and keyboard focus indicators.
+- Mobile controls now have 44px touch areas, including the review checkbox, toolbar buttons, search, and selects.
 
 ## [0.6.0] - 2026-12-17
 

@@ -105,6 +105,7 @@
     .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 21px 22px; border-bottom: 1px solid var(--line); }
     .row:last-child { border-bottom: 0; }
     .row.reviewed .summary { color: var(--muted); text-decoration: line-through; text-decoration-color: #bac6be; }
+    .check-target { width: 24px; min-height: 24px; display: grid; place-items: start center; cursor: pointer; }
     .check { width: 19px; height: 19px; margin: 3px 0 0; accent-color: var(--green); cursor: pointer; }
     .summary { display: block; color: var(--ink); font-size: .98rem; line-height: 1.4; font-weight: 640; overflow-wrap: anywhere; }
     .meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 13px; margin-top: 10px; color: var(--muted); font-size: .78rem; }
@@ -141,12 +142,14 @@
       .toolbar { align-items: stretch; flex-direction: column; padding: 14px 14px 10px; }
       .settings { display: grid; flex: 0 1 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
       .field { min-width: 0; display: grid; gap: 5px; }
-      .field select { width: 100%; min-width: 0; }
+      .field select { width: 100%; min-width: 0; min-height: 44px; }
       .field.search-field { grid-column: 1 / -1; }
-      .field.search-field .search { width: 100%; }
+      .field.search-field .search { width: 100%; min-height: 44px; }
       .actions { width: 100%; justify-content: flex-end; gap: 7px; }
-      .button { min-height: 38px; padding: 0 10px; font-size: .79rem; }
-      .row { grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 18px 15px; }
+      .button { min-height: 44px; padding: 0 10px; font-size: .79rem; }
+      .row { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 18px 15px; }
+      .check-target { width: 44px; min-height: 44px; place-items: center; }
+      .check { margin: 0; }
       .row .open { grid-column: 2; justify-self: start; margin-top: -3px; }
       .confirm-dialog, .edit-dialog { padding: 22px; }
       .dialog-actions .button { min-height: 44px; }
@@ -639,6 +642,7 @@
     function render(entry) {
       const row = document.createElement('li'); row.className = 'row' + (entry.reviewed ? ' reviewed' : ''); row.dataset.id = entry.id;
       const checkbox = document.createElement('input'); checkbox.className = 'check'; checkbox.type = 'checkbox'; checkbox.checked = Boolean(entry.reviewed); checkbox.setAttribute('aria-label', `Mark “${entry.summary}” reviewed`);
+      const checkTarget = document.createElement('label'); checkTarget.className = 'check-target'; checkTarget.append(checkbox);
       const content = document.createElement('div');
       const summary = document.createElement('span'); summary.className = 'summary'; summary.textContent = entry.summary;
       const meta = document.createElement('div'); meta.className = 'meta';
@@ -674,7 +678,7 @@
         }
         content.append(details);
       }
-      row.append(checkbox, content); return row;
+      row.append(checkTarget, content); return row;
     }
 
     list.addEventListener('change', async event => {
