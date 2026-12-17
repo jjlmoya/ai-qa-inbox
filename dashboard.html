@@ -600,7 +600,7 @@
       }
       row.append(icon, heading, hint);
       if (!filtered) {
-        const prompt = 'Set up AI QA Inbox in this project. If needed, install it with `npm install --save-dev ai-qa-inbox` and run `npx ai-qa-inbox init`. Use the ai-qa-inbox skill after each implementation to add a concise summary, a working local preview URL, short verification steps, and the commit reference when one exists. Then continue with the next task.';
+        const prompt = 'Set up AI QA Inbox in this project. If needed, install it with `npm install --save-dev ai-qa-inbox` and run `npx ai-qa-inbox init`. Use the ai-qa-inbox skill after each implementation to add a concise summary, a reachable local preview URL, short verification steps, and the commit reference when one exists. Keep any preview server you start running for later QA; if the reviewer must start it, include the exact command in the details. Then continue with the next task.';
         const actions = document.createElement('div'); actions.className = 'empty-actions';
         const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'button primary'; copy.textContent = 'Copy agent setup prompt';
         copy.addEventListener('click', async () => {

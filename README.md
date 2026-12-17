@@ -17,7 +17,7 @@ Let your coding agent keep working while finished changes wait in one place for 
 
 ![Demo: agent changes arrive, you review one, then clear reviewed rows](docs/images/demo.gif)
 
-AI QA Inbox does not run your coding agent or host your previews. It gives you a lightweight place to collect finished work, open each change where it runs, follow the agent's test notes, and mark it reviewed when you're ready. Your agent can continue to the next task while the review queue stays available.
+AI QA Inbox does not run your coding agent or host its previews. It gives you a lightweight place to collect finished work, open each change where it runs, follow the agent's test notes, and mark it reviewed when you're ready. Your agent can continue to the next task while the review queue stays available. The agent should leave any preview server it started running for later QA; if you need to start it yourself, the entry's **Details** should include the command.
 
 ## Get started
 
@@ -41,7 +41,7 @@ The entry appears in the open inbox. Follow its preview link and test notes, the
 
 ## Your review loop
 
-1. **The agent records finished work.** Each entry includes a short summary, working preview URL, and clear test steps; screenshots and commit references are optional.
+1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. If you need to start the preview server yourself, the test notes include the command.
 2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search, filter by review status, or sort the list to find a change.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** can restore the most recent removed row for 30 seconds, including its screenshot and review mark.
 

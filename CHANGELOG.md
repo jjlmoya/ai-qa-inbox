@@ -10,6 +10,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - The inbox toolbar, refresh state, filters, and change list now share one continuous surface.
 - The empty inbox guides first-time setup with a copyable agent prompt and a preview for manual copying.
 - The bundled Agent Skill now asks for actionable test steps on every QA entry.
+- First-time setup and agent handoffs now explain how to keep preview links available for later QA.
 
 ### Changed
 
