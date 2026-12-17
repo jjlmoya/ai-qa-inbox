@@ -131,7 +131,11 @@
       const icon = document.createElement('div'); icon.className = 'empty-icon'; icon.setAttribute('aria-hidden', 'true');
       icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
       const heading = document.createElement('h3'); heading.textContent = 'You’re all caught up.';
-      row.append(icon, heading); return row;
+      const hint = document.createElement('p');
+      hint.append('When your agent finishes a change, ask it to run ');
+      const command = document.createElement('code'); command.textContent = 'npx ai-qa-inbox add';
+      hint.append(command, ' with a summary and test URL.');
+      row.append(icon, heading, hint); return row;
     }
 
     function updateSummary(entries) {
