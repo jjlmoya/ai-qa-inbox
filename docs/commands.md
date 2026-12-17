@@ -9,11 +9,14 @@ Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to 
 npx ai-qa-inbox init
 ```
 
-Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill at `.agents/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again. After upgrading AI QA Inbox, pass `--update-skill` to replace the existing skill with the bundled version:
+Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill at `.agents/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
 
 ```sh
+npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
+
+The explicit flag replaces the existing project copy of the skill with the version bundled in the newly installed package.
 
 If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain.
 

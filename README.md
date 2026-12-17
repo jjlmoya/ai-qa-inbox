@@ -52,11 +52,14 @@ Open the standalone **Settings** page to choose which changes appear by default 
 
 `init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`. Compatible agents can use it to record a change after completing work, without waiting for you to finish reviewing earlier entries. If `init` finds an existing skill at that path, it leaves it unchanged.
 
-To refresh the installed skill after upgrading the package, run `npx ai-qa-inbox init --update-skill` from the project root. A normal `init` keeps an existing skill unchanged; the explicit flag replaces it with the version shipped in the package.
+To upgrade the local package and refresh the installed skill, run both commands from the project root:
 
 ```sh
+npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
+
+A normal `init` keeps an existing skill unchanged; the explicit flag replaces it with the version shipped in the upgraded package.
 
 ## Commands
 
