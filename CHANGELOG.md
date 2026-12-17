@@ -7,6 +7,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ### Added
 
 - Inbox changes now expose their summaries as navigable headings, and each preview link announces which change it opens.
+- Inbox order, status filter, and auto-refresh controls now live together on the Settings page, leaving the main inbox focused on search and review actions.
 - A dedicated Settings page can choose inbox order, auto-refresh, confirmation, immediate row deletion, or automatic removal when marking a row reviewed; bulk cleanup always keeps its confirmation.
 - The inbox toolbar, refresh state, filters, and change list now share one continuous surface.
 - The empty inbox guides first-time setup with a copyable agent prompt and a preview for manual copying.
@@ -15,6 +16,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Changed
 
+- The README now shows the clean inbox and standalone Settings page; setup, filtering, and export guidance match the new control locations.
 - Reworked the README around a quick setup, a three-step review loop, agent connection, and local privacy; refreshed the dashboard screenshot to match the current interface.
 - Improved contrast for secondary text, placeholders, reviewed rows, inline code, and keyboard focus indicators.
 - Mobile controls now have 44px touch areas, including the review checkbox, toolbar buttons, search, and selects.

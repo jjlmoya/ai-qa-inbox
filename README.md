@@ -11,11 +11,10 @@ Let your coding agent keep working while finished changes wait in one place for 
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 [![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
-[![AI QA Inbox dashboard](docs/images/dashboard.jpg)](https://github.com/jjlmoya/ai-qa-inbox)
+[![AI QA Inbox inbox](docs/images/dashboard.png)](https://github.com/jjlmoya/ai-qa-inbox)
+[![AI QA Inbox settings](docs/images/settings.png)](https://github.com/jjlmoya/ai-qa-inbox)
 
 </div>
-
-![Demo: agent changes arrive, you review one, then clear reviewed rows](docs/images/demo.gif)
 
 When an AI coding agent finishes a change, AI QA Inbox gives it a place to leave a review handoff: a summary, a link to the running preview, and steps to try. Open the change whenever you're ready, follow the notes, and mark it reviewed. Your agent can keep working while finished changes wait in the local queue.
 
@@ -44,10 +43,10 @@ The command records a link; it does not start your app's preview server. Keep th
 ## Your review loop
 
 1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. The preview server stays available for your later review. If you need to start it yourself, the test notes include the command.
-2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search, filter by review status, or sort the list to find a change.
+2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search the inbox, then set the default status view and order in **Settings**.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** can restore the most recent removed row for 30 seconds, including its screenshot and review mark.
 
-Open the standalone **Settings** page to choose newest-first or oldest-first order, an auto-refresh interval, and how individual rows are deleted: ask first, delete immediately, or remove automatically when marked reviewed. Settings stay in this browser. Review marks and queued changes are stored locally in the project and survive reloads and restarts. **Clear reviewed** always asks before deleting.
+Open the standalone **Settings** page to choose which changes appear by default (**All changes**, **To review**, or **Reviewed**), newest-first or oldest-first order, an auto-refresh interval, and how individual rows are deleted: ask first, delete immediately, or remove automatically when marked reviewed. Settings stay in this browser. Review marks and queued changes are stored locally in the project and survive reloads and restarts. **Clear reviewed** always asks before deleting.
 
 ## Connect your agent
 
