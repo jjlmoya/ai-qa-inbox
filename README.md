@@ -39,3 +39,13 @@ Cleanup removes checked entries. Pending entries stay in the queue.
 ## Agent skill
 
 Copy [the skill folder](skills/ai-qa-inbox) into your project's `.agents/skills/` directory and tell your coding agent to use it for the project. It is also included in the npm package under `skills/ai-qa-inbox`.
+
+## Publish from GitHub
+
+Add an npm token with publish access as the repository Actions secret
+`NPM_TOKEN`. In GitHub, open **Actions**, select **Publish to npm**, and run
+the workflow on `main`.
+
+For subsequent releases, update the version in `package.json`, merge the
+change, and push a matching tag such as `v0.2.0`. The workflow checks the tag
+against the package version and publishes from the GitHub runner.
