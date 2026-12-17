@@ -2,6 +2,14 @@
 
 Run commands from the project root. Node.js 22.13 or newer is required.
 
+## `init`
+
+```sh
+npx ai-qa-inbox init
+```
+
+Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill at `.agents/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again.
+
 ## `add`
 
 ```sh

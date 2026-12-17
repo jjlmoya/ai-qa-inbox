@@ -23,12 +23,12 @@ Requires **Node.js 22.13 or newer**. From your project root:
 
 ```sh
 npm install --save-dev ai-qa-inbox
-echo .ai-qa-inbox/ >> .gitignore
+npx ai-qa-inbox init
 npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
 npx ai-qa-inbox serve
 ```
 
-Open <http://127.0.0.1:4317/>. Open the preview, expand **Details** for test notes, then check the change when you are done. The inbox starts newest-first and refreshes every 30 seconds; you can change the order or interval, and those preferences stay in this browser. Review marks survive reloads and restarts. Add `.ai-qa-inbox/` to `.gitignore`; the queue stays on this machine.
+`init` adds `.ai-qa-inbox/` to `.gitignore` and installs the agent skill at `.agents/skills/ai-qa-inbox/`. It keeps an existing skill untouched. Open <http://127.0.0.1:4317/>. Open the preview, expand **Details** for test notes, then check the change when you are done. The inbox starts newest-first and refreshes every 30 seconds; you can change the order or interval, and those preferences stay in this browser. Review marks survive reloads and restarts. The queue stays on this machine.
 
 ## How it works
 
@@ -45,20 +45,24 @@ npx ai-qa-inbox clear
 
 `add` ignores a commit already in the queue, so an agent can safely retry. Use `serve --port 4318` for another project.
 
-## Add the agent skill
+## Agent setup
 
-The package includes an [Agent Skill](skills/ai-qa-inbox/SKILL.md) with the queue instructions. Copy it into your project so compatible coding agents can find it:
+The package includes an [Agent Skill](skills/ai-qa-inbox/SKILL.md) with the queue instructions. `init` copies it into `.agents/skills/ai-qa-inbox/` so compatible coding agents can find it. If that path already contains a skill, `init` leaves it untouched.
 
 ```sh
-mkdir -p .agents/skills
-cp -R node_modules/ai-qa-inbox/skills/ai-qa-inbox .agents/skills/
+npx ai-qa-inbox init
+```
+
+To update an existing copy after upgrading the package, replace its `SKILL.md` with the bundled file. On macOS or Linux:
+
+```sh
+cp node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md .agents/skills/ai-qa-inbox/SKILL.md
 ```
 
 On Windows PowerShell:
 
 ```powershell
-New-Item -ItemType Directory -Force .agents/skills | Out-Null
-Copy-Item -Recurse node_modules/ai-qa-inbox/skills/ai-qa-inbox .agents/skills/
+Copy-Item -Force node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md .agents/skills/ai-qa-inbox/SKILL.md
 ```
 
 Tell your agent to use `ai-qa-inbox` for the project. After verifying each change, it records an entry and moves on. Leave review marks and cleanup to you.
@@ -67,6 +71,7 @@ Tell your agent to use `ai-qa-inbox` for the project. After verifying each chang
 
 | Command | What it does |
 | --- | --- |
+| `ai-qa-inbox init` | Ignore the local database and install the agent skill without replacing an existing skill |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text>] [--commit <sha>]` | Add a change with optional plain-text notes (up to 1,000 characters) |
 | `ai-qa-inbox serve [--port 4317]` | Open the local dashboard |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |

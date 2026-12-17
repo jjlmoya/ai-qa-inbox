@@ -2,6 +2,13 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- One-command project setup with `ai-qa-inbox init`, which ignores the local queue and installs the bundled agent skill.
+- Safe repeat setup: existing ignore rules are retained, and an existing skill is never overwritten.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added

@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
+  ai-qa-inbox init
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test"] [--commit abc123]
   ai-qa-inbox serve [--port 4317]
   ai-qa-inbox clear [--dry-run]`;
@@ -15,6 +17,7 @@ function main() {
   if (!command || command === '--help') return console.log(help);
 
   const commands = {
+    init: {},
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, commit: { type: 'string' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
@@ -52,6 +55,8 @@ function main() {
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
   }
 
+  if (command === 'init') initializeProject();
+
   if (command === 'clear') {
     const count = clearReviewed(db, values['dry-run']);
     const entry = count === 1 ? 'entry' : 'entries';
@@ -65,6 +70,36 @@ function main() {
   } else {
     db.close();
   }
+}
+
+function initializeProject() {
+  const ignorePath = '.gitignore';
+  let ignoreContent = '';
+  try {
+    ignoreContent = readFileSync(ignorePath, 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+
+  const ignoreLines = ignoreContent.split(/\r?\n/).map(line => line.trim());
+  const alreadyIgnored = ignoreLines.some(line => ['.ai-qa-inbox', '.ai-qa-inbox/', '/.ai-qa-inbox/'].includes(line));
+  if (!alreadyIgnored) {
+    const newline = ignoreContent.includes('\r\n') ? '\r\n' : '\n';
+    const separator = ignoreContent && !ignoreContent.endsWith('\n') ? newline : '';
+    writeFileSync(ignorePath, `${ignoreContent}${separator}.ai-qa-inbox/${newline}`);
+  }
+
+  const skillPath = '.agents/skills/ai-qa-inbox/SKILL.md';
+  const skillAlreadyPresent = existsSync(skillPath);
+  if (!skillAlreadyPresent) {
+    mkdirSync(dirname(skillPath), { recursive: true });
+    copyFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), skillPath);
+  }
+
+  console.log('Initialized AI QA Inbox.');
+  console.log(`- ${alreadyIgnored ? 'Already ignored' : 'Added'} .ai-qa-inbox/ in .gitignore.`);
+  console.log(`- ${skillAlreadyPresent ? 'Kept existing' : 'Installed'} agent skill at ${skillPath}.`);
+  console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 
 function clearReviewed(db, dryRun = false) {
