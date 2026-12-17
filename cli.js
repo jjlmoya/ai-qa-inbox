@@ -1,0 +1,110 @@
+#!/usr/bin/env node
+import { DatabaseSync } from 'node:sqlite';
+import { createServer } from 'node:http';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { parseArgs } from 'node:util';
+
+const help = `AI QA Inbox
+  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ --commit abc123
+  ai-qa-inbox serve [--port 4317]
+  ai-qa-inbox clear [--dry-run]`;
+
+function main() {
+  const [command, ...args] = process.argv.slice(2);
+  if (!command || command === '--help') return console.log(help);
+
+  const commands = {
+    add: { summary: { type: 'string' }, url: { type: 'string' }, commit: { type: 'string' } },
+    serve: { port: { type: 'string', default: '4317' } },
+    clear: { 'dry-run': { type: 'boolean' } },
+  };
+  if (!Object.hasOwn(commands, command)) throw new Error(help);
+  const { values } = parseArgs({ args, options: commands[command] });
+
+  mkdirSync('.ai-qa-inbox', { recursive: true });
+  const db = new DatabaseSync('.ai-qa-inbox/queue.sqlite');
+  db.exec(`
+    PRAGMA busy_timeout = 5000;
+    CREATE TABLE IF NOT EXISTS entries (
+      id TEXT PRIMARY KEY, summary TEXT NOT NULL, url TEXT NOT NULL,
+      commit_ref TEXT UNIQUE, reviewed INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+
+  if (command === 'add') {
+    const summary = values.summary?.trim();
+    if (!summary) throw new Error('Provide a summary with --summary.');
+    const url = URL.parse(values.url ?? '');
+    if (!url || !['http:', 'https:'].includes(url.protocol)) {
+      throw new Error('Provide an absolute HTTP or HTTPS test URL with --url.');
+    }
+    const result = db.prepare(`
+      INSERT INTO entries (id, summary, url, commit_ref) VALUES (?, ?, ?, ?)
+      ON CONFLICT(commit_ref) DO NOTHING
+    `).run(randomUUID(), summary, url.href, values.commit?.trim() || null);
+    console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
+  }
+
+  if (command === 'clear') {
+    const count = values['dry-run']
+      ? db.prepare('SELECT count(*) AS count FROM entries WHERE reviewed = 1').get().count
+      : db.prepare('DELETE FROM entries WHERE reviewed = 1').run().changes;
+    console.log(`${values['dry-run'] ? 'Would remove' : 'Removed'} ${count} reviewed entries.`);
+  }
+
+  if (command === 'serve') {
+    const port = Number(values.port);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid port.');
+    serve(db, port);
+  } else {
+    db.close();
+  }
+}
+
+function serve(db, port) {
+  const host = `127.0.0.1:${port}`;
+  const origin = `http://${host}`;
+  const html = readFileSync(new URL('./dashboard.html', import.meta.url));
+  const server = createServer((request, response) => {
+    response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+    if (request.headers.host !== host) return response.writeHead(403).end();
+
+    try {
+      if (request.method === 'GET' && request.url === '/') {
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+      }
+      if (request.method === 'GET' && request.url === '/entries') {
+        const entries = db.prepare('SELECT * FROM entries ORDER BY rowid DESC').all();
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(entries));
+      }
+      const review = /^\/entries\/([a-f0-9-]{36})\/([01])$/.exec(request.url);
+      if (request.method === 'POST' && review) {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'review') {
+          return response.writeHead(403).end();
+        }
+        const result = db.prepare('UPDATE entries SET reviewed = ? WHERE id = ?').run(Number(review[2]), review[1]);
+        return response.writeHead(result.changes ? 204 : 404).end();
+      }
+      response.writeHead(404).end();
+    } catch (error) {
+      console.error(error.message);
+      response.writeHead(500).end();
+    }
+  });
+  server.on('error', error => {
+    console.error(error.message);
+    db.close();
+    process.exitCode = 1;
+  });
+  server.listen(port, '127.0.0.1', () => console.log(`AI QA Inbox: ${origin}/`));
+}
+
+try {
+  main();
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}

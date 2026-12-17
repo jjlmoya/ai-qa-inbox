@@ -2,6 +2,40 @@
 
 Keep your coding agent moving. QA its changes when you're ready.
 
-AI QA Inbox is a local QA queue for coding agents working in the background. As an agent finishes each change, it adds a short summary and a URL you can use to try it. You can review changes in one dashboard later, check off the ones you've verified, and clear the reviewed entries while keeping the rest in the queue.
+AI QA Inbox is a local QA queue for coding agents working in the background. Each finished change gets a summary, a test URL, and a checkbox for human review.
 
-AI QA Inbox is designed as an npm development dependency. The CLI, dashboard, and reusable agent skill are in development.
+## Install
+
+Requires Node.js 22.13 or later.
+
+```sh
+npm install --save-dev ai-qa-inbox
+```
+
+Before the first npm release, install directly from GitHub with `npm install --save-dev github:jjlmoya/ai-qa-inbox`.
+
+Add `.ai-qa-inbox/` to your project's Git ignore file to keep the queue local. Run all commands from the same project root.
+
+## Record and review changes
+
+```sh
+npx ai-qa-inbox add --summary "Center the saga links on mobile" --url http://localhost:4321/sagas/ --commit abc123
+npx ai-qa-inbox serve
+```
+
+Open the dashboard at <http://127.0.0.1:4317/>. Follow the test link for each change and check it when you're satisfied. Review marks survive reloads and restarts. Refresh the dashboard to load changes the agent added since you opened it.
+
+Use `serve --port 4318` to open a second project's inbox alongside the first.
+
+## Clear reviewed entries
+
+```sh
+npx ai-qa-inbox clear --dry-run
+npx ai-qa-inbox clear
+```
+
+Cleanup removes checked entries. Pending entries stay in the queue.
+
+## Agent skill
+
+Copy [the skill folder](skills/ai-qa-inbox) into your project's `.agents/skills/` directory and tell your coding agent to use it for the project. It is also included in the npm package under `skills/ai-qa-inbox`.

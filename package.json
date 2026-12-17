@@ -1,0 +1,11 @@
+{
+  "name": "ai-qa-inbox",
+  "version": "0.1.0",
+  "description": "A local QA queue for background coding agents",
+  "type": "module",
+  "bin": {"ai-qa-inbox": "./cli.js"},
+  "engines": {"node": ">=22.13"},
+  "license": "MIT",
+  "repository": "github:jjlmoya/ai-qa-inbox",
+  "files": ["cli.js", "dashboard.html", "skills"]
+}

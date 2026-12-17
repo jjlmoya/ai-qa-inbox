@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI QA Inbox</title>
+<style>
+  :root { color-scheme: light dark; font: 1rem/1.5 system-ui, sans-serif; }
+  body { max-width: 48rem; margin: auto; padding: 2rem 1rem; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  h1 { line-height: 1.15; }
+  button, input { cursor: pointer; }
+  button { font: inherit; padding: .5rem .75rem; }
+  ul { padding: 0; list-style: none; }
+  li { border-top: 1px solid GrayText; padding: 1rem 0; overflow-wrap: anywhere; }
+  label { display: flex; gap: .75rem; align-items: baseline; cursor: pointer; }
+  input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0; }
+  .details { margin: .35rem 0 0 1.95rem; display: flex; gap: 1rem; flex-wrap: wrap; }
+  code { color: GrayText; }
+</style>
+<body>
+<header><h1>AI QA Inbox</h1><button type="button" id="refresh">Refresh</button></header>
+<p id="status" role="status"></p>
+<ul id="entries"></ul>
+<script>
+  const list = document.querySelector('#entries');
+  const status = document.querySelector('#status');
+  const refresh = document.querySelector('#refresh');
+  let updates = 0;
+
+  async function load() {
+    refresh.disabled = true;
+    try {
+      const response = await fetch('/entries');
+      if (!response.ok) throw new Error();
+      const entries = await response.json();
+      list.replaceChildren(...entries.map(render));
+      const pending = entries.filter(entry => !entry.reviewed).length;
+      status.textContent = entries.length ? pending + ' pending of ' + entries.length : 'Your inbox is empty.';
+    } catch {
+      status.textContent = 'Could not load the inbox. Try refreshing.';
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+
+  function render(entry) {
+    const row = document.createElement('li');
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    const details = document.createElement('div');
+    const link = document.createElement('a');
+    checkbox.type = 'checkbox';
+    checkbox.checked = Boolean(entry.reviewed);
+    label.append(checkbox, document.createTextNode(entry.summary));
+    details.className = 'details';
+    link.textContent = 'Open test URL';
+    link.href = entry.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    details.append(link);
+    if (entry.commit_ref) {
+      const commit = document.createElement('code');
+      commit.textContent = entry.commit_ref;
+      details.append(commit);
+    }
+    row.append(label, details);
+    checkbox.addEventListener('change', async () => {
+      checkbox.disabled = true;
+      updates++;
+      refresh.disabled = true;
+      try {
+        const response = await fetch('/entries/' + entry.id + '/' + Number(checkbox.checked), {
+          method: 'POST', headers: { 'X-QA-Action': 'review' }
+        });
+        if (!response.ok) throw new Error();
+        const pending = list.querySelectorAll('input:not(:checked)').length;
+        status.textContent = pending + ' pending of ' + list.children.length;
+      } catch {
+        checkbox.checked = !checkbox.checked;
+        status.textContent = 'The review could not be saved. Refresh and try again.';
+      } finally {
+        checkbox.disabled = false;
+        refresh.disabled = --updates > 0;
+      }
+    });
+    return row;
+  }
+
+  refresh.addEventListener('click', load);
+  load();
+</script>
+</body>
+</html>
