@@ -12,6 +12,7 @@ const help = `AI QA Inbox
   ai-qa-inbox clear [--dry-run]
 
 Run "ai-qa-inbox <command> --help" for command options.`;
+const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 const commandHelp = {
   init: `Usage: ai-qa-inbox init [--update-skill]
@@ -43,6 +44,7 @@ Remove reviewed entries; pending entries stay.
 
 async function main() {
   const [command, ...args] = process.argv.slice(2);
+  if (command === '--version' || command === '-v') return console.log(version);
   if (!command || command === '--help') return console.log(help);
 
   const commands = {

@@ -69,7 +69,7 @@ npx ai-qa-inbox init --update-skill
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
 
 See the [command reference](docs/commands.md) for all flags and behavior, or [troubleshooting](docs/troubleshooting.md) for setup help.
-For quick terminal guidance, run `npx ai-qa-inbox --help` or `npx ai-qa-inbox add --help` for the options on a specific command.
+For quick terminal guidance, run `npx ai-qa-inbox --help` or `npx ai-qa-inbox add --help` for the options on a specific command. Check the installed version with `npx ai-qa-inbox --version`.
 
 ## Requirements and privacy
 

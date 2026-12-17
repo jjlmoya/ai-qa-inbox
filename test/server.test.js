@@ -82,6 +82,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--image <path>/);
   assert.match(output, /--commit-url <url>/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
+  assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
 });
 
 after(async () => {

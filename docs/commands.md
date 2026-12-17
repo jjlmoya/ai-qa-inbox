@@ -1,7 +1,7 @@
 # Command reference
 
 Run commands from the project root. Node.js 22.13 or newer is required.
-Run `npx ai-qa-inbox --help` for the command list, or append `--help` (or `-h`) to `init`, `add`, `serve`, or `clear` for that command’s options.
+Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `add`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
 
 ## `init`
 
