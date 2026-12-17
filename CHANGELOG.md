@@ -30,6 +30,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ### Changed
 
 - The README now presents Settings choices as a scannable list and distinguishes browser preferences from project-local queue data.
+- Removed unused legacy dashboard captures that showed inbox controls before they moved to Settings, along with duplicate screenshot files.
 - README product screenshots now sit side by side with captions that explain the Inbox and Settings at a glance.
 - Settings and setup docs now distinguish the 30-second undo for single-row removals, including auto-removal on review, from permanent bulk clearing.
 - README dashboard and Settings screenshots now link to their full-size images instead of the repository homepage.
