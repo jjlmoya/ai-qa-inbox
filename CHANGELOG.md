@@ -24,6 +24,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Fixed
 
+- When a reviewed row leaves a filtered inbox view, keyboard focus now moves to the next visible row or back to Search instead of a hidden Settings control.
 - A stale auto-refresh response can no longer overwrite a review, edit, delete, or undo that finished while the request was in flight.
 
 ### Changed

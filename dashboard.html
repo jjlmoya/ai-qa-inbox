@@ -673,7 +673,9 @@
     list.addEventListener('change', async event => {
       const checkbox = event.target;
       if (!(checkbox instanceof HTMLInputElement) || checkbox.type !== 'checkbox') return;
-      const entryId = checkbox.closest('.row')?.dataset.id;
+      const row = checkbox.closest('.row');
+      const entryId = row?.dataset.id;
+      const rowIndex = [...list.querySelectorAll('.row')].indexOf(row);
       const entry = currentEntries.find(item => item.id === entryId);
       const shouldAutoRemove = checkbox.checked && deleteMode() === 'reviewed';
       let reviewSaved = false;
@@ -701,9 +703,12 @@
         }
         const disappears = filterControl.value === 'pending' && checkbox.checked
           || filterControl.value === 'reviewed' && !checkbox.checked;
-        if (disappears) filterControl.focus();
         renderedSignature = null;
         renderEntries(currentEntries);
+        if (disappears) {
+          const visibleChecks = list.querySelectorAll('.row .check');
+          (visibleChecks[Math.min(rowIndex, visibleChecks.length - 1)] || searchControl).focus({ preventScroll: true });
+        }
       } catch {
         if (reviewSaved) {
           if (entry) entry.reviewed = true;
