@@ -6,7 +6,7 @@ on:
     tags: ['v*']
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: npm-publish
@@ -37,3 +37,25 @@ jobs:
         run: npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Verify registry installation
+        run: |
+          version=$(node -p "require('./package.json').version")
+          cd "$(mktemp -d)"
+          for attempt in {1..20}; do
+            if npm install --save-dev "ai-qa-inbox@$version" --no-audit --no-fund --prefer-online --fetch-retries=0; then
+              node_modules/.bin/ai-qa-inbox --help
+              test -f node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
