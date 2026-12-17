@@ -17,6 +17,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Changed
 
+- README dashboard and Settings screenshots now link to their full-size images instead of the repository homepage.
 - The README now clarifies that AI QA Inbox records preview links but does not manage the app's preview server; agents should keep it running or include its exact restart command.
 - The README now shows the clean inbox and standalone Settings page; setup, filtering, and export guidance match the new control locations.
 - Reworked the README around a quick setup, a three-step review loop, agent connection, and local privacy; refreshed the dashboard screenshot to match the current interface.

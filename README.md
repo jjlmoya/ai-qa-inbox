@@ -11,8 +11,8 @@ Let your coding agent keep working while finished changes wait in one place for 
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 [![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
-[![AI QA Inbox inbox](docs/images/dashboard.png)](https://github.com/jjlmoya/ai-qa-inbox)
-[![AI QA Inbox settings](docs/images/settings.png)](https://github.com/jjlmoya/ai-qa-inbox)
+[![AI QA Inbox inbox](docs/images/dashboard.png)](docs/images/dashboard.png)
+[![AI QA Inbox settings](docs/images/settings.png)](docs/images/settings.png)
 
 </div>
 
