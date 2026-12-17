@@ -30,10 +30,11 @@
     .local::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #56a777; box-shadow: 0 0 0 3px #e3f2e8; }
     main { padding-top: 48px; }
     h1 { margin: 0 0 22px; font-size: clamp(1.65rem, 4vw, 2.15rem); letter-spacing: -.045em; line-height: 1.12; font-weight: 690; }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .inbox-surface { overflow: visible; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 16px 18px 12px; }
     #status:not(.error) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .count { display: inline-flex; min-width: 27px; height: 27px; align-items: center; justify-content: center; padding: 0 8px; border-radius: 99px; background: var(--mint); color: var(--green); font-size: .78rem; font-weight: 750; }
-    .settings { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 14px; }
+    .settings { display: flex; flex: 1 1 660px; flex-wrap: wrap; align-items: center; gap: 9px 14px; }
     .field { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .75rem; font-weight: 650; }
     .field select {
       min-height: 40px; max-width: 100%; padding: 0 38px 0 12px; appearance: none;
@@ -48,7 +49,28 @@
     .search::placeholder { color: #8a9890; }
     .search:hover { border-color: #b6c8bc; }
     .search:focus-visible { outline: 3px solid #d38b27; outline-offset: 3px; border-color: var(--green); }
-    .actions { display: flex; gap: 9px; margin-left: auto; }
+    .actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 9px; margin-left: auto; }
+    .settings-page { padding-top: 40px; }
+    .settings-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; color: var(--green); font-size: .86rem; font-weight: 680; text-decoration: none; }
+    .settings-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .settings-intro { max-width: 640px; margin: -10px 0 27px; color: var(--muted); }
+    .settings-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(250px, .8fr); align-items: start; gap: 16px; max-width: 930px; }
+    .settings-card { padding: 22px 24px; border: 1px solid var(--line); border-radius: 13px; background: var(--paper); }
+    .settings-card h2 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+    .settings-card > p { margin: 5px 0 18px; color: var(--muted); font-size: .83rem; }
+    .preference-group { display: grid; gap: 9px; margin: 0; padding: 0; border: 0; }
+    .preference-group legend { margin-bottom: 10px; color: var(--ink); font-size: .86rem; font-weight: 720; }
+    .preference-choice { display: flex; align-items: flex-start; gap: 11px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 9px; color: #53665b; font-size: .84rem; line-height: 1.4; cursor: pointer; }
+    .preference-choice:has(input:checked) { border-color: #9dbdaa; background: #f3f9f5; }
+    .preference-choice input { flex: 0 0 auto; width: 17px; height: 17px; margin: 2px 0 0; accent-color: var(--green); }
+    .preference-copy { display: grid; gap: 3px; }
+    .preference-copy strong { color: var(--ink); font-size: .84rem; font-weight: 670; }
+    .preference-copy span { color: var(--muted); font-size: .77rem; }
+    .settings-fields { display: flex; flex-wrap: wrap; gap: 20px; }
+    .settings-fields .field { display: grid; justify-items: start; gap: 7px; }
+    .settings-fields select { min-width: 190px; }
+    .settings-saved { min-height: 24px; margin: 16px 0 0; color: var(--green); font-size: .8rem; }
+    body.on-settings-page #count { display: none; }
     .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
     .button:hover:not(:disabled) { border-color: #b6c8bc; background: #f9fcfa; }
     .button:active:not(:disabled) { transform: translateY(1px); }
@@ -78,7 +100,8 @@
     .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 23px; }
     .button.danger { border-color: #a4372e; background: #a4372e; color: white; }
     .button.danger:hover:not(:disabled) { border-color: #872a23; background: #872a23; }
-    .list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; background: var(--paper); }
+    .inbox-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 18px 11px; border-bottom: 1px solid var(--line); }
+    .list { margin: 0; padding: 0; list-style: none; border-radius: 0 0 13px 13px; overflow: hidden; background: var(--paper); }
     .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 21px 22px; border-bottom: 1px solid var(--line); }
     .row:last-child { border-bottom: 0; }
     .row.reviewed .summary { color: #829087; text-decoration: line-through; text-decoration-color: #bac6be; }
@@ -98,7 +121,7 @@
     code { border: 1px solid #e8ede9; border-radius: 5px; padding: 2px 6px; background: #f7f9f7; color: #68776e; font: .73rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
     .state { margin: 0 0 15px; color: var(--muted); font-size: .86rem; }
     .state.error { color: #a4372e; }
-    .last-updated { margin: 0 0 12px; color: var(--muted); font-size: .75rem; }
+    .last-updated { margin: 0; color: var(--muted); font-size: .75rem; }
     .empty { padding: 48px 24px; text-align: center; }
     .empty-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 auto 17px; border-radius: 16px; background: var(--mint); color: var(--green); }
     .empty-icon svg { width: 25px; height: 25px; }
@@ -111,14 +134,13 @@
       .shell { padding: 18px 17px 48px; }
       .topbar { padding-bottom: 20px; }
       main { padding-top: 32px; }
-      .toolbar { align-items: stretch; flex-direction: column; }
+      .toolbar { align-items: stretch; flex-direction: column; padding: 14px 14px 10px; }
       .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
       .field { min-width: 0; display: grid; gap: 5px; }
       .field select { width: 100%; min-width: 0; }
       .field.search-field { grid-column: 1 / -1; }
       .field.search-field .search { width: 100%; }
-      .actions { justify-content: flex-end; }
-      .actions { gap: 7px; }
+      .actions { width: 100%; justify-content: flex-end; gap: 7px; }
       .button { min-height: 38px; padding: 0 10px; font-size: .79rem; }
       .row { grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 18px 15px; }
       .row .open { grid-column: 2; justify-self: start; margin-top: -3px; }
@@ -126,6 +148,12 @@
       .dialog-actions .button { min-height: 44px; }
       .summary { font-size: .92rem; }
       .meta { font-size: .75rem; }
+      .inbox-meta { padding: 0 14px 10px; }
+      .settings-page { padding-top: 30px; }
+      .settings-grid { grid-template-columns: 1fr; }
+      .settings-card { padding: 18px 16px; }
+      .settings-fields { display: grid; }
+      .settings-fields .field, .settings-fields select { width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
   </style>
@@ -139,8 +167,9 @@
       </a>
       <span class="count" id="count" aria-label="Pending changes">—</span>
     </header>
-    <main>
+    <main id="inbox-page">
       <h1>Inbox</h1>
+      <section class="inbox-surface" aria-label="Inbox changes">
       <div class="toolbar">
         <div class="settings">
           <label class="field">Order
@@ -175,12 +204,47 @@
           <button type="button" class="button" id="export-view" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 13.5v2h11v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export view</button>
           <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
           <button type="button" class="button" id="undo-delete" hidden aria-describedby="status">Undo delete</button>
+          <a class="button" id="settings-link" href="/settings">Settings</a>
           <button type="button" class="button" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.7-2L4 7.5M4 4v3.5h3.5M4 12a6 6 0 0 0 10.7 2l1.3-1.5M16 16v-3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
         </div>
       </div>
-      <p class="last-updated" id="last-updated">Waiting for the first update…</p>
-      <p class="state" id="status" role="status" aria-live="polite">Loading your inbox…</p>
+      <div class="inbox-meta">
+        <p class="last-updated" id="last-updated">Waiting for the first update…</p>
+        <p class="state" id="status" role="status" aria-live="polite">Loading your inbox…</p>
+      </div>
       <ul class="list" id="entries" aria-label="QA changes"><li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li></ul>
+      </section>
+    </main>
+    <main class="settings-page" id="settings-page" hidden>
+      <a class="settings-back" href="/">← Back to inbox</a>
+      <h1>Settings</h1>
+      <p class="settings-intro">Make the inbox fit your review flow. These preferences stay in this browser.</p>
+      <div class="settings-grid">
+        <section class="settings-card" aria-labelledby="review-behavior-title">
+          <h2 id="review-behavior-title">Review behavior</h2>
+          <p>Choose what happens when you delete a change or mark it reviewed.</p>
+          <fieldset class="preference-group">
+            <legend>Single row behavior</legend>
+            <label class="preference-choice"><input type="radio" name="delete-mode" value="confirm"><span class="preference-copy"><strong>Ask before deleting</strong><span>Show a confirmation before removing a single change.</span></span></label>
+            <label class="preference-choice"><input type="radio" name="delete-mode" value="immediate"><span class="preference-copy"><strong>Delete without confirmation</strong><span>Remove a change immediately when you use Delete.</span></span></label>
+            <label class="preference-choice"><input type="radio" name="delete-mode" value="reviewed"><span class="preference-copy"><strong>Auto-remove when marked reviewed</strong><span>Checking a row marks it reviewed, then removes it from the inbox.</span></span></label>
+          </fieldset>
+          <p class="preference-note">Undo can restore the latest removed change for 30 seconds. Clear reviewed always asks first.</p>
+        </section>
+        <section class="settings-card" aria-labelledby="inbox-defaults-title">
+          <h2 id="inbox-defaults-title">Inbox defaults</h2>
+          <p>Set the initial order and how often the inbox checks for new changes.</p>
+          <div class="settings-fields">
+            <label class="field">Default order
+              <select id="settings-order" aria-label="Default inbox order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select>
+            </label>
+            <label class="field">Auto refresh
+              <select id="settings-auto-refresh" aria-label="Default auto refresh interval"><option value="0">Off</option><option value="5">Every 5 sec</option><option value="15">Every 15 sec</option><option value="30">Every 30 sec</option><option value="60">Every minute</option><option value="120">Every 2 minutes</option><option value="300">Every 5 minutes</option></select>
+            </label>
+          </div>
+          <p class="settings-saved" id="settings-saved" role="status" aria-live="polite"></p>
+        </section>
+      </div>
     </main>
   </div>
   <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description confirm-context">
@@ -232,14 +296,29 @@
     const filterControl = document.querySelector('#filter');
     const autoRefreshControl = document.querySelector('#auto-refresh');
     const searchControl = document.querySelector('#search');
+    const inboxPage = document.querySelector('#inbox-page');
+    const settingsPage = document.querySelector('#settings-page');
+    const settingsOrder = document.querySelector('#settings-order');
+    const settingsAutoRefresh = document.querySelector('#settings-auto-refresh');
+    const settingsSaved = document.querySelector('#settings-saved');
+    const deleteModeControls = [...document.querySelectorAll('input[name="delete-mode"]')];
     const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], 'newest');
     const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], 'all');
     const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '5', '15', '30', '60', '120', '300'], '30');
     const savedSearch = readSetting('ai-qa-inbox.search', null, '');
+    const savedDeleteMode = readSetting('ai-qa-inbox.delete-mode', ['confirm', 'immediate', 'reviewed'], 'confirm');
     orderControl.value = savedOrder;
     filterControl.value = savedFilter;
     autoRefreshControl.value = savedInterval;
     searchControl.value = savedSearch;
+    settingsOrder.value = savedOrder;
+    settingsAutoRefresh.value = savedInterval;
+    const isSettingsPage = location.pathname === '/settings';
+    inboxPage.hidden = isSettingsPage;
+    settingsPage.hidden = !isSettingsPage;
+    document.body.classList.toggle('on-settings-page', isSettingsPage);
+    if (isSettingsPage) document.title = `Settings · ${document.querySelector('#project-name').textContent} · AI QA Inbox`;
+    for (const control of deleteModeControls) control.checked = control.value === savedDeleteMode;
     let updates = 0;
     let loading = false;
     let refreshTimer;
@@ -252,6 +331,29 @@
     let undoEntry = null;
     let undoTimer;
     let renderedSignature = null;
+
+    function deleteMode() {
+      return deleteModeControls.find(control => control.checked)?.value || 'confirm';
+    }
+
+    deleteModeControls.forEach(control => control.addEventListener('change', () => {
+      if (!control.checked) return;
+      try { localStorage.setItem('ai-qa-inbox.delete-mode', control.value); } catch {}
+      settingsSaved.textContent = control.value === 'confirm' ? 'Delete confirmation enabled'
+        : control.value === 'immediate' ? 'Delete without confirmation enabled'
+          : 'Auto-remove when marked reviewed enabled';
+    }));
+
+    settingsOrder.addEventListener('change', () => {
+      orderControl.value = settingsOrder.value;
+      orderControl.dispatchEvent(new Event('change', { bubbles: true }));
+      settingsSaved.textContent = 'Inbox order saved';
+    });
+    settingsAutoRefresh.addEventListener('change', () => {
+      autoRefreshControl.value = settingsAutoRefresh.value;
+      autoRefreshControl.dispatchEvent(new Event('change', { bubbles: true }));
+      settingsSaved.textContent = 'Auto refresh saved';
+    });
 
     function readSetting(key, allowed, fallback) {
       try {
@@ -407,6 +509,7 @@
 
     function scheduleRefresh() {
       window.clearInterval(refreshTimer);
+      if (isSettingsPage) return;
       const seconds = Number(autoRefreshControl.value);
       if (seconds > 0) {
         refreshTimer = window.setInterval(() => {
@@ -444,6 +547,7 @@
 
     orderControl.addEventListener('change', () => {
       try { localStorage.setItem('ai-qa-inbox.order', orderControl.value); } catch {}
+      settingsOrder.value = orderControl.value;
       renderedSignature = null;
       renderEntries(currentEntries);
     });
@@ -470,10 +574,11 @@
     });
     autoRefreshControl.addEventListener('change', () => {
       try { localStorage.setItem('ai-qa-inbox.auto-refresh', autoRefreshControl.value); } catch {}
+      settingsAutoRefresh.value = autoRefreshControl.value;
       scheduleRefresh();
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && Number(autoRefreshControl.value) > 0) load({ silent: true });
+      if (!isSettingsPage && document.visibilityState === 'visible' && Number(autoRefreshControl.value) > 0) load({ silent: true });
     });
     scheduleRefresh();
 
@@ -550,20 +655,46 @@
     list.addEventListener('change', async event => {
       const checkbox = event.target;
       if (!(checkbox instanceof HTMLInputElement) || checkbox.type !== 'checkbox') return;
-      checkbox.disabled = true; updates++; refresh.disabled = true; clearButton.disabled = true;
       const entryId = checkbox.closest('.row')?.dataset.id;
+      const entry = currentEntries.find(item => item.id === entryId);
+      const shouldAutoRemove = checkbox.checked && deleteMode() === 'reviewed';
+      let reviewSaved = false;
+      checkbox.disabled = true; updates++; refresh.disabled = true; clearButton.disabled = true;
       try {
         const response = await fetch('/entries/' + entryId + '/' + Number(checkbox.checked), { method: 'POST', headers: { 'X-QA-Action': 'review' } });
         if (!response.ok) throw new Error('Review update failed');
-        const entry = currentEntries.find(item => item.id === entryId);
+        reviewSaved = true;
         if (entry) entry.reviewed = Number(checkbox.checked);
+        if (shouldAutoRemove) {
+          const deleteResponse = await fetch('/entries/' + entryId, { method: 'DELETE', headers: { 'X-QA-Action': 'delete' } });
+          if (!deleteResponse.ok) {
+            renderedSignature = null;
+            renderEntries(currentEntries);
+            status.classList.add('error'); status.textContent = 'Marked reviewed, but it could not be auto-removed. Refresh and try again.';
+            return;
+          }
+          activateUndo(await deleteResponse.json());
+          currentEntries = currentEntries.filter(item => item.id !== entryId);
+          renderedSignature = null;
+          renderEntries(currentEntries);
+          status.classList.remove('error'); status.textContent = 'Marked reviewed and removed · Undo available for 30 seconds';
+          (undoDeleteButton.hidden ? searchControl : undoDeleteButton).focus({ preventScroll: true });
+          return;
+        }
         const disappears = filterControl.value === 'pending' && checkbox.checked
           || filterControl.value === 'reviewed' && !checkbox.checked;
         if (disappears) filterControl.focus();
         renderedSignature = null;
         renderEntries(currentEntries);
       } catch {
-        checkbox.checked = !checkbox.checked; status.classList.add('error'); status.textContent = 'The review could not be saved. Refresh and try again.';
+        if (reviewSaved) {
+          if (entry) entry.reviewed = true;
+          renderedSignature = null;
+          renderEntries(currentEntries);
+          status.classList.add('error'); status.textContent = 'Marked reviewed, but it could not be auto-removed. Refresh and try again.';
+        } else {
+          checkbox.checked = !checkbox.checked; status.classList.add('error'); status.textContent = 'The review could not be saved. Refresh and try again.';
+        }
       } finally {
         checkbox.disabled = false; updates--; refresh.disabled = updates > 0; clearButton.disabled = updates > 0;
       }
@@ -592,6 +723,10 @@
       const id = button.closest('.row')?.dataset.id;
       const entry = currentEntries.find(item => item.id === id);
       if (!entry) return;
+      if (deleteMode() !== 'confirm') {
+        deleteEntry(entry.id);
+        return;
+      }
       askForConfirmation({
         title: 'Delete this change?',
         description: 'This removes the change from your inbox. Undo is available for 30 seconds.',
@@ -738,8 +873,10 @@
     });
     refresh.addEventListener('click', load);
     exportViewButton.addEventListener('click', exportVisibleReport);
-    load();
-    loadUndoAvailability();
+    if (!isSettingsPage) {
+      load();
+      loadUndoAvailability();
+    }
 
   </script>
 </body>

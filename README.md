@@ -9,7 +9,7 @@
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 [![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
-For people running coding agents in the background. Each finished change lands in a local queue with a summary, a test link, optional test notes or screenshot, an optional commit link, and a review checkbox. Test it when you have time; the agent keeps going.
+Run coding agents in the background without losing track of what they changed. Each finished task lands in a local inbox with a working preview link, a short test guide, optional screenshot and commit, and a review checkbox. Pick up QA when it fits your day; your agent can keep working while you do.
 
 [![AI QA Inbox dashboard](docs/images/dashboard.png)](https://github.com/jjlmoya/ai-qa-inbox)
 
@@ -17,24 +17,31 @@ For people running coding agents in the background. Each finished change lands i
 
 ![Demo: agent changes arrive, you review one, then clear reviewed rows](docs/images/demo.gif)
 
-## Try it in a project
+## Get your review inbox running
 
 Requires **Node.js 22.13 or newer**. From your project root:
 
 ```sh
 npm install --save-dev ai-qa-inbox
 npx ai-qa-inbox init
-npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
 npx ai-qa-inbox serve
 ```
 
-`init` adds `.ai-qa-inbox/` to `.gitignore` and installs the agent skill at `.agents/skills/ai-qa-inbox/`. It keeps an existing skill untouched. Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Open the preview, expand **Details** for test notes or a screenshot, then check the change when you are done. Screenshots are optional PNG, JPEG, or WebP files up to 3 MB and are stored in the local queue. The inbox starts newest-first, shows all changes, and refreshes every 30 seconds; you can filter by review status, search summaries, notes, commits and URLs with `/` and `Escape`, and change those preferences. Auto-refresh intervals range from 5 seconds to 5 minutes or can be turned off. The last successful update time stays visible, and entries remain on screen if a refresh fails. Preferences stay in this browser. Review marks survive reloads and restarts. The queue stays on this machine.
+`init` keeps the local database out of Git and installs the AI QA Inbox skill for your coding agent. Tell your agent: **“Use the ai-qa-inbox skill in this project. After each finished change, add a working preview URL and short steps I can follow to verify it.”** Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Finished tasks will appear there while the agent continues with its next task.
+
+Open a preview from the inbox, follow its test notes, and mark the change reviewed when you are done. Use search and status filters to find work, or **Export view** to share a Markdown QA report. The standalone **Settings** page lets you choose sort order, auto-refresh, and whether deleting a row asks first or happens immediately; it can also remove rows automatically when you mark them reviewed. Preferences stay in this browser, and review marks and the queue survive reloads and restarts. Everything stays on your machine.
+
+Want to see the flow before connecting an agent? Add a sample change manually:
+
+```sh
+npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
+```
 
 ## How it works
 
-1. Your agent finishes a change and records its summary, local test URL, optional test notes, and commit.
+1. Your agent finishes a change and records its summary, working test URL, optional verification steps and screenshot, and commit.
 2. The inbox links straight to the running change. Expand **Details** for context or test steps, use **Edit** to correct an entry without losing its review mark or screenshot, then review it now or later. **Export view** downloads the currently filtered and ordered changes as a Markdown QA report.
-3. Check reviewed rows. Delete a single row from its **Delete** button; after confirmation, **Undo delete** can restore the last removed row for 30 seconds, including its screenshot and review mark. Undo remains available after a page reload while the window is open. **Clear reviewed** removes reviewed rows together after confirmation. `npx ai-qa-inbox clear` also removes only reviewed rows.
+3. Check reviewed rows. Open the standalone **Settings** page to choose confirmation, immediate deletion, or auto-remove on review. **Undo delete** can restore the latest removed row for 30 seconds, including its screenshot and review mark, and remains available after a page reload while the window is open. **Clear reviewed** always asks before removing reviewed rows. `npx ai-qa-inbox clear` also removes only reviewed rows.
 
 ```sh
 npx ai-qa-inbox add --summary "Show a clear count of changes waiting for review" --url http://localhost:4317/ --details "Add a pending change, confirm the count increments, then mark it reviewed and confirm the pending count decreases." --commit a9149a1

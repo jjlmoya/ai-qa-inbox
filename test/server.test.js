@@ -80,6 +80,14 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="export-view"/);
   assert.match(html, /Changes in this view:/);
   assert.match(html, /entry-delete/);
+  assert.match(html, /href="\/settings"/);
+  const settingsPage = await fetch(`${origin}/settings`);
+  assert.equal(settingsPage.status, 200);
+  const settingsHtml = await settingsPage.text();
+  assert.match(settingsHtml, /id="settings-page"/);
+  assert.match(settingsHtml, /Auto-remove when marked reviewed/);
+  assert.match(settingsHtml, /id="settings-order"/);
+  assert.match(settingsHtml, /id="settings-auto-refresh"/);
 
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
   let [entry] = await list();
