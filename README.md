@@ -28,7 +28,7 @@ npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhos
 npx ai-qa-inbox serve
 ```
 
-`init` adds `.ai-qa-inbox/` to `.gitignore` and installs the agent skill at `.agents/skills/ai-qa-inbox/`. It keeps an existing skill untouched. Open <http://127.0.0.1:4317/>. Open the preview, expand **Details** for test notes, then check the change when you are done. The inbox starts newest-first and refreshes every 30 seconds; you can change the order or interval, and those preferences stay in this browser. Review marks survive reloads and restarts. The queue stays on this machine.
+`init` adds `.ai-qa-inbox/` to `.gitignore` and installs the agent skill at `.agents/skills/ai-qa-inbox/`. It keeps an existing skill untouched. Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Open the preview, expand **Details** for test notes, then check the change when you are done. The inbox starts newest-first and refreshes every 30 seconds; you can change the order or interval, and those preferences stay in this browser. Review marks survive reloads and restarts. The queue stays on this machine.
 
 ## How it works
 
@@ -43,7 +43,7 @@ npx ai-qa-inbox clear --dry-run
 npx ai-qa-inbox clear
 ```
 
-`add` ignores a commit already in the queue, so an agent can safely retry. Use `serve --port 4318` for another project.
+`add` ignores a commit already in the queue, so an agent can safely retry. When the default port is busy, `serve` tries the next free port and prints its URL. Use `serve --port 4318` for another project, or `serve --port 0` to let the operating system choose one.
 
 ## Agent setup
 
@@ -73,7 +73,7 @@ Tell your agent to use `ai-qa-inbox` for the project. After verifying each chang
 | --- | --- |
 | `ai-qa-inbox init` | Ignore the local database and install the agent skill without replacing an existing skill |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text>] [--commit <sha>]` | Add a change with optional plain-text notes (up to 1,000 characters) |
-| `ai-qa-inbox serve [--port 4317]` | Open the local dashboard |
+| `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; the default moves to the next free port if needed |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
 

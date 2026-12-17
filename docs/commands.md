@@ -26,10 +26,10 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 ## `serve`
 
 ```sh
-npx ai-qa-inbox serve [--port 4317]
+npx ai-qa-inbox serve [--port <port>]
 ```
 
-Serves the dashboard on `127.0.0.1`. Choose another port to run multiple project inboxes at once. Entries appear newest-first by default. Change the order and auto-refresh interval in the dashboard; auto-refresh defaults to 30 seconds and can be turned off. These preferences are saved in the current browser.
+Serves the dashboard on `127.0.0.1`. The default port is `4317`; if it is occupied, the command tries higher ports until it finds one and prints the URL. An explicit port stays exact and reports an error if it is occupied. Use `--port 0` to let the operating system choose an available port. Choose another explicit port to run multiple project inboxes at once. Entries appear newest-first by default. Change the order and auto-refresh interval in the dashboard; auto-refresh defaults to 30 seconds and can be turned off. These preferences are saved in the current browser.
 
 ## `clear`
 

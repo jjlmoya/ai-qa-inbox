@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 const help = `AI QA Inbox
   ai-qa-inbox init
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test"] [--commit abc123]
-  ai-qa-inbox serve [--port 4317]
+  ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]`;
 
 function main() {
@@ -23,7 +23,7 @@ function main() {
     clear: { 'dry-run': { type: 'boolean' } },
   };
   if (!Object.hasOwn(commands, command)) throw new Error(help);
-  const { values } = parseArgs({ args, options: commands[command] });
+  const { values, tokens } = parseArgs({ args, options: commands[command], tokens: true });
 
   mkdirSync('.ai-qa-inbox', { recursive: true });
   const db = new DatabaseSync('.ai-qa-inbox/queue.sqlite');
@@ -65,8 +65,9 @@ function main() {
 
   if (command === 'serve') {
     const port = Number(values.port);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid port.');
-    serve(db, port);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.');
+    const portWasProvided = tokens.some(token => token.kind === 'option' && token.name === 'port');
+    serve(db, port, { fallback: !portWasProvided });
   } else {
     db.close();
   }
@@ -108,9 +109,10 @@ function clearReviewed(db, dryRun = false) {
     : db.prepare('DELETE FROM entries WHERE reviewed = 1').run().changes;
 }
 
-function serve(db, port) {
-  const host = `127.0.0.1:${port}`;
-  const origin = `http://${host}`;
+function serve(db, port, { fallback = false } = {}) {
+  let host = '';
+  let origin = '';
+  let activePort = port;
   const html = readFileSync(new URL('./dashboard.html', import.meta.url));
   const server = createServer((request, response) => {
     response.setHeader('Cache-Control', 'no-store');
@@ -148,11 +150,23 @@ function serve(db, port) {
     }
   });
   server.on('error', error => {
+    if (fallback && error.code === 'EADDRINUSE' && activePort < 65535) {
+      console.warn(`Port ${activePort} is already in use; trying ${activePort + 1}.`);
+      activePort++;
+      server.listen(activePort, '127.0.0.1');
+      return;
+    }
     console.error(error.message);
     db.close();
     process.exitCode = 1;
   });
-  server.listen(port, '127.0.0.1', () => console.log(`AI QA Inbox: ${origin}/`));
+  server.listen(activePort, '127.0.0.1', () => {
+    const address = server.address();
+    activePort = typeof address === 'object' && address ? address.port : activePort;
+    host = `127.0.0.1:${activePort}`;
+    origin = `http://${host}`;
+    console.log(`AI QA Inbox: ${origin}/`);
+  });
 }
 
 try {

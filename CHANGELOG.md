@@ -2,6 +2,13 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.4.0] - 2026-12-17
+
+### Changed
+
+- The default dashboard server automatically tries the next port when `4317` is occupied and prints the URL it selected.
+- `serve --port 0` can request an available port from the operating system.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added
