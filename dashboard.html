@@ -71,8 +71,7 @@
     .settings-fields .field { display: grid; justify-items: start; gap: 7px; }
     .settings-fields select { width: 100%; min-width: 0; }
     .settings-saved { min-height: 24px; margin: 16px 0 0; color: var(--green); font-size: .8rem; }
-    .settings-footer { max-width: 1080px; display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-top: 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-    .settings-footer p { margin: 0; color: var(--muted); font-size: .82rem; }
+    .settings-footer { max-width: 1080px; display: flex; justify-content: flex-end; align-items: center; margin-top: 12px; }
     body.on-settings-page #count { display: none; }
     .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
     .button:hover:not(:disabled) { border-color: #b6c8bc; background: #f9fcfa; }
@@ -238,7 +237,6 @@
         </section>
       </div>
       <div class="settings-footer">
-        <p>Preferences are saved in this browser.</p>
         <button type="button" class="button" id="reset-settings">Reset to defaults</button>
       </div>
     </main>
