@@ -5,13 +5,14 @@ Run commands from the project root. Node.js 22.13 or newer is required.
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--commit <sha>]
+npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check"] [--commit <sha>]
 ```
 
 | Option | Required | Details |
 | --- | --- | --- |
 | `--summary` | Yes | Short description shown in the inbox |
 | `--url` | Yes | Absolute `http:` or `https:` URL for the running change |
+| `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in a collapsed disclosure |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored |
 
 ## `serve`
@@ -20,7 +21,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 npx ai-qa-inbox serve [--port 4317]
 ```
 
-Serves the dashboard on `127.0.0.1`. Choose another port to run multiple project inboxes at once. Refresh the dashboard to load entries added since it was opened.
+Serves the dashboard on `127.0.0.1`. Choose another port to run multiple project inboxes at once. Entries appear newest-first by default. Change the order and auto-refresh interval in the dashboard; auto-refresh defaults to 30 seconds and can be turned off. These preferences are saved in the current browser.
 
 ## `clear`
 

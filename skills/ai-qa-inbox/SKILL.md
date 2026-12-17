@@ -3,10 +3,10 @@ name: ai-qa-inbox
 description: Record finished changes for later human QA when working in a project that uses AI QA Inbox.
 ---
 
-After verifying each finished change, add one entry from the project root. Provide a short summary of what changed and the exact local URL where the human can test it. Include the commit ID when available so retries do not duplicate the entry.
+After verifying each finished change, add one entry from the project root. Provide a short summary of what changed and the exact local URL where the human can test it. When useful, include concise plain-text notes about what changed or how to test it with `--details` (up to 1,000 characters). Include the commit ID when available so retries do not duplicate the entry.
 
 ```sh
-npx --no-install ai-qa-inbox add --summary "Center the saga links on narrow screens" --url http://localhost:4321/sagas/ --commit abc123
+npx --no-install ai-qa-inbox add --summary "Show the new profile filter" --url http://localhost:4321/profiles/ --details "Filter by role and confirm every result matches." --commit abc123
 ```
 
 **A pending inbox entry is never a request for the agent to stop.** Continue with the next change already authorized by the user while entries wait for human review. Do not wait for a checkbox, ask the human to approve an entry before continuing, or mark the task blocked because an entry is still pending. The inbox is a handoff for later QA, not an approval gate.

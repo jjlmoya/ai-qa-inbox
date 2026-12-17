@@ -24,20 +24,20 @@ Requires **Node.js 22.13 or newer**. From your project root:
 ```sh
 npm install --save-dev ai-qa-inbox
 echo .ai-qa-inbox/ >> .gitignore
-npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/
+npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
 npx ai-qa-inbox serve
 ```
 
-Open <http://127.0.0.1:4317/>. Open the preview, check the change when you are done, and refresh after your agent adds more. Review marks survive reloads and restarts. Add `.ai-qa-inbox/` to `.gitignore`; the queue stays on this machine.
+Open <http://127.0.0.1:4317/>. Open the preview, expand **Details** for test notes, then check the change when you are done. The inbox starts newest-first and refreshes every 30 seconds; you can change the order or interval, and those preferences stay in this browser. Review marks survive reloads and restarts. Add `.ai-qa-inbox/` to `.gitignore`; the queue stays on this machine.
 
 ## How it works
 
-1. Your agent finishes a change and records its summary, local test URL, and commit.
-2. The inbox links straight to the running change. You review it now or later.
+1. Your agent finishes a change and records its summary, local test URL, optional test notes, and commit.
+2. The inbox links straight to the running change. Expand **Details** for context or test steps, then review it now or later.
 3. Check reviewed rows. **Clear reviewed** in the dashboard or `npx ai-qa-inbox clear` removes only those rows.
 
 ```sh
-npx ai-qa-inbox add --summary "Center the saga links on narrow screens" --url http://localhost:3000/sagas/ --commit a1b2c3d
+npx ai-qa-inbox add --summary "Show a clear count of changes waiting for review" --url http://localhost:4317/ --details "Add a pending change, confirm the count increments, then mark it reviewed and confirm the pending count decreases." --commit a9149a1
 npx ai-qa-inbox serve
 npx ai-qa-inbox clear --dry-run
 npx ai-qa-inbox clear
@@ -67,7 +67,7 @@ Tell your agent to use `ai-qa-inbox` for the project. After verifying each chang
 
 | Command | What it does |
 | --- | --- |
-| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--commit <sha>]` | Add a change to the queue |
+| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text>] [--commit <sha>]` | Add a change with optional plain-text notes (up to 1,000 characters) |
 | `ai-qa-inbox serve [--port 4317]` | Open the local dashboard |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
