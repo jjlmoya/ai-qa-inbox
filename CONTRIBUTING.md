@@ -7,7 +7,7 @@ Issues and pull requests are welcome. Keep the tool local-first, dependency-ligh
 1. Use Node.js 22.13 or newer.
 2. Clone the repository and run `node cli.js --help` from its root.
 3. For dashboard changes, run `node cli.js serve --port 4317` and open <http://127.0.0.1:4317/>.
-4. Verify the changed command or screen with a clean temporary project before opening a pull request.
+4. Run `npm test` for the HTTP route checks, then verify changed screens with a clean temporary project before opening a pull request.
 
 Keep changes focused. Use short conventional commit messages in English. Include the command output or a screenshot in pull requests when it helps reviewers verify the change.
 

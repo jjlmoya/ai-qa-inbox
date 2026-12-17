@@ -41,7 +41,7 @@ npx ai-qa-inbox clear --dry-run
 npx ai-qa-inbox clear
 ```
 
-Both the dashboard’s **Clear reviewed** button and `clear` delete rows whose checkbox is checked. Pending rows remain. Use `--dry-run` to count the rows first.
+The dashboard’s **Delete** button removes one row after confirmation. **Clear reviewed** and `clear` remove rows whose checkbox is checked; the dashboard asks for confirmation, and pending rows remain. Use `--dry-run` to count the rows first.
 
 ## Data location
 

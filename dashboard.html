@@ -55,6 +55,16 @@
     .button:disabled { cursor: wait; opacity: .58; }
     .button[hidden] { display: none; }
     .button svg { width: 15px; height: 15px; }
+    .entry-delete { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: .75rem; font-weight: 650; }
+    .entry-delete:hover { border-color: #f0d4d1; background: #fff7f6; color: #a4372e; }
+    .confirm-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px rgb(23 35 30 / .24); }
+    .confirm-dialog::backdrop { background: rgb(17 28 22 / .48); backdrop-filter: blur(2px); }
+    .confirm-dialog h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.025em; }
+    .confirm-dialog p { margin: 9px 0 0; color: #53665b; font-size: .88rem; line-height: 1.5; }
+    .confirm-context { overflow-wrap: anywhere; font-weight: 650; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 23px; }
+    .button.danger { border-color: #a4372e; background: #a4372e; color: white; }
+    .button.danger:hover:not(:disabled) { border-color: #872a23; background: #872a23; }
     .list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 13px; overflow: hidden; background: var(--paper); }
     .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 21px 22px; border-bottom: 1px solid var(--line); }
     .row:last-child { border-bottom: 0; }
@@ -92,12 +102,14 @@
       .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
       .field { min-width: 0; display: grid; gap: 5px; }
       .field select { width: 100%; min-width: 0; }
-      .search { width: 100%; grid-column: 1 / -1; }
+      .field.search-field { grid-column: 1 / -1; }
+      .field.search-field .search { width: 100%; }
       .actions { justify-content: flex-end; }
       .actions { gap: 7px; }
       .button { min-height: 38px; padding: 0 10px; font-size: .79rem; }
       .row { grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 18px 15px; }
       .row .open { grid-column: 2; justify-self: start; margin-top: -3px; }
+      .confirm-dialog { padding: 22px; }
       .summary { font-size: .92rem; }
       .meta { font-size: .75rem; }
     }
@@ -141,7 +153,7 @@
               <option value="300">Every 5 minutes</option>
             </select>
           </label>
-          <label class="field" for="search">Search
+          <label class="field search-field" for="search">Search
             <input id="search" class="search" type="search" placeholder="Summary, notes, commit or URL" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Escape">
           </label>
         </div>
@@ -155,6 +167,15 @@
       <ul class="list" id="entries" aria-label="QA changes"><li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li></ul>
     </main>
   </div>
+  <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-description confirm-context">
+    <h2 id="confirm-title">Delete this change?</h2>
+    <p id="confirm-description">This permanently removes the change from your local inbox.</p>
+    <p class="confirm-context" id="confirm-context" hidden></p>
+    <div class="dialog-actions">
+      <button type="button" class="button" id="confirm-cancel">Cancel</button>
+      <button type="button" class="button danger" id="confirm-action">Delete change</button>
+    </div>
+  </dialog>
   <script>
     const list = document.querySelector('#entries');
     const status = document.querySelector('#status');
@@ -162,6 +183,12 @@
     const clearButton = document.querySelector('#clear');
     const count = document.querySelector('#count');
     const lastUpdated = document.querySelector('#last-updated');
+    const confirmDialog = document.querySelector('#confirm-dialog');
+    const confirmTitle = document.querySelector('#confirm-title');
+    const confirmDescription = document.querySelector('#confirm-description');
+    const confirmContext = document.querySelector('#confirm-context');
+    const confirmCancel = document.querySelector('#confirm-cancel');
+    const confirmAction = document.querySelector('#confirm-action');
     const orderControl = document.querySelector('#order');
     const filterControl = document.querySelector('#filter');
     const autoRefreshControl = document.querySelector('#auto-refresh');
@@ -179,6 +206,8 @@
     let refreshTimer;
     let currentEntries = [];
     let hasLoaded = false;
+    let pendingConfirmation = null;
+    let focusAfterClose = null;
     let renderedSignature = null;
 
     function readSetting(key, allowed, fallback) {
@@ -204,6 +233,16 @@
         const searchable = normalizeSearch([entry.summary, entry.details, entry.commit_ref, entry.url, entry.commit_url].filter(Boolean).join('\n'));
         return matchesStatus && (!query || searchable.includes(query));
       });
+    }
+
+    function askForConfirmation({ title, description, context = '', actionLabel, action }) {
+      confirmTitle.textContent = title;
+      confirmDescription.textContent = description;
+      confirmContext.textContent = context;
+      confirmContext.hidden = !context;
+      confirmAction.textContent = actionLabel;
+      pendingConfirmation = action;
+      confirmDialog.showModal();
     }
 
     function renderEntries(entries) {
@@ -359,6 +398,9 @@
           commitLink.append(commit); meta.append(commitLink);
         } else meta.append(commit);
       }
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'entry-delete'; remove.textContent = 'Delete';
+      remove.setAttribute('aria-label', `Delete “${entry.summary}”`);
+      meta.append(remove);
       content.append(summary, meta);
       if (entry.details?.trim() || entry.image_url) {
         const details = document.createElement('details'); details.className = 'details';
@@ -400,7 +442,40 @@
       }
     });
 
-    clearButton.addEventListener('click', async () => {
+    list.addEventListener('click', event => {
+      const button = event.target.closest('.entry-delete');
+      if (!(button instanceof HTMLButtonElement)) return;
+      const id = button.closest('.row')?.dataset.id;
+      const entry = currentEntries.find(item => item.id === id);
+      if (!entry) return;
+      askForConfirmation({
+        title: 'Delete this change?',
+        description: 'This permanently removes the change from your local inbox.',
+        context: entry.summary,
+        actionLabel: 'Delete change',
+        action: () => deleteEntry(entry.id),
+      });
+    });
+
+    async function deleteEntry(id) {
+      if (updates > 0) return;
+      updates++; refresh.disabled = true; clearButton.disabled = true;
+      try {
+        const response = await fetch('/entries/' + id, { method: 'DELETE', headers: { 'X-QA-Action': 'delete' } });
+        if (!response.ok) throw new Error('Delete failed');
+        currentEntries = currentEntries.filter(entry => entry.id !== id);
+        renderedSignature = null;
+        renderEntries(currentEntries);
+        focusAfterClose = list.querySelector('.entry-delete') || searchControl;
+        status.textContent = 'Deleted one change';
+      } catch {
+        status.classList.add('error'); status.textContent = 'The change could not be deleted. Refresh and try again.';
+      } finally {
+        updates--; refresh.disabled = updates > 0; clearButton.disabled = updates > 0;
+      }
+    }
+
+    async function clearReviewedEntries() {
       clearButton.disabled = true; refresh.disabled = true; updates++;
       let removed;
       try {
@@ -415,7 +490,31 @@
       if (removed !== undefined) {
         await load({ silent: true });
         status.textContent = `Removed ${removed} reviewed ${removed === 1 ? 'change' : 'changes'}`;
+        focusAfterClose = clearButton.hidden ? refresh : clearButton;
       }
+    }
+
+    clearButton.addEventListener('click', () => {
+      const reviewed = currentEntries.filter(entry => entry.reviewed).length;
+      if (!reviewed) return;
+      askForConfirmation({
+        title: `Delete ${reviewed} reviewed ${reviewed === 1 ? 'change' : 'changes'}?`,
+        description: 'This permanently removes the selected changes from your local inbox.',
+        actionLabel: 'Delete reviewed',
+        action: clearReviewedEntries,
+      });
+    });
+    confirmCancel.addEventListener('click', () => confirmDialog.close());
+    confirmAction.addEventListener('click', async () => {
+      if (!pendingConfirmation || updates > 0) return;
+      confirmAction.disabled = true;
+      try { await pendingConfirmation(); }
+      finally { confirmAction.disabled = false; confirmDialog.close(); }
+    });
+    confirmDialog.addEventListener('close', () => {
+      pendingConfirmation = null;
+      focusAfterClose?.focus({ preventScroll: true });
+      focusAfterClose = null;
     });
     refresh.addEventListener('click', load);
     load();

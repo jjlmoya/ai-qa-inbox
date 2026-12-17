@@ -6,6 +6,9 @@
   "bin": {
     "ai-qa-inbox": "cli.js"
   },
+  "scripts": {
+    "test": "node --test"
+  },
   "engines": {
     "node": ">=22.13"
   },

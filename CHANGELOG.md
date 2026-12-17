@@ -10,6 +10,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Empty search results explain how to adjust the current view.
 - Search can be focused with `/` and cleared with `Escape`; auto-refresh now offers 5-second through 5-minute intervals.
 - The dashboard shows the last successful refresh time and keeps loaded entries visible if a later refresh fails.
+- Search spans both columns on narrow screens so the field stays easy to use.
+- Row delete actions meet a 44px minimum touch target on mobile.
+- Individual rows can be deleted after confirmation; **Clear reviewed** now also confirms before removing rows.
+- `npm test` exercises local route authorization, individual deletion, reviewed cleanup, and the dashboard confirmation controls without adding dependencies.
 
 ## [0.5.0] - 2026-12-17
 

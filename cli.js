@@ -166,6 +166,14 @@ function serve(db, port, { fallback = false } = {}) {
           'Content-Disposition': 'inline; filename="screenshot"',
         }).end(entry.image_data);
       }
+      const remove = /^\/entries\/([a-f0-9-]{36})$/.exec(request.url);
+      if (request.method === 'DELETE' && remove) {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'delete') {
+          return response.writeHead(403).end();
+        }
+        const result = db.prepare('DELETE FROM entries WHERE id = ?').run(remove[1]);
+        return response.writeHead(result.changes ? 204 : 404).end();
+      }
       const review = /^\/entries\/([a-f0-9-]{36})\/([01])$/.exec(request.url);
       if (request.method === 'POST' && review) {
         if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'review') {
