@@ -2,6 +2,20 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.2.0] - 2026-12-17
+
+### Added
+
+- Optional plain-text test notes on inbox entries, shown in a collapsible **Details** section.
+- Newest-first or oldest-first sorting and configurable automatic refresh intervals.
+- Empty-inbox guidance for the first QA entry.
+
+### Changed
+
+- Inbox preferences persist in the browser, and expanded details survive refreshes when the entry is unchanged.
+- Inbox controls have clearer spacing and inset custom chevrons while retaining native select behavior.
+- README screenshots now show the current dashboard and a complete review walkthrough.
+
 ## [0.1.4] - 2026-12-17
 
 ### Fixed

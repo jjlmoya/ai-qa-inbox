@@ -1,6 +1,6 @@
 {
   "name": "ai-qa-inbox",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "description": "A local review queue for AI coding agents. Test changes later with a summary, preview link, and persistent review marks.",
   "type": "module",
   "bin": {
