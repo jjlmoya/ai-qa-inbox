@@ -29,6 +29,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Changed
 
+- The README now states the no-account, no-cloud privacy model and separates project-local queue data from browser preferences.
 - The README now presents Settings choices as a scannable list and distinguishes browser preferences from project-local queue data.
 - Removed unused legacy dashboard captures that showed inbox controls before they moved to Settings, along with duplicate screenshot files.
 - README product screenshots now sit side by side with captions that explain the Inbox and Settings at a glance.

@@ -97,8 +97,8 @@ For quick terminal guidance, run `npx ai-qa-inbox --help` or `npx ai-qa-inbox ad
 
 - Node.js **22.13+**, which provides the built-in `node:sqlite` module.
 - Run commands from the project root so the CLI finds the right inbox.
-- Queue database: `.ai-qa-inbox/queue.sqlite`.
-- The dashboard binds to `127.0.0.1`; entries and preferences stay on your machine.
+- No account or cloud sync. The dashboard binds to `127.0.0.1` and makes requests only to its local server.
+- Queue entries and screenshots stay in `.ai-qa-inbox/queue.sqlite` in the project; review preferences stay in this browser.
 - No runtime dependencies.
 
 ## Contributing and releases
