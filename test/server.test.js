@@ -3,7 +3,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -73,6 +73,8 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   const page = await fetch(origin);
   assert.equal(page.status, 200);
   const html = await page.text();
+  assert.match(html, new RegExp(`<title>QA Inbox · ${basename(project)} · AI QA Inbox</title>`));
+  assert.match(html, new RegExp(`<span class="project-name" id="project-name" title="Project: ${basename(project)}">${basename(project)}</span>`));
   assert.match(html, /id="confirm-dialog"/);
   assert.match(html, /id="undo-delete"/);
   assert.match(html, /entry-delete/);

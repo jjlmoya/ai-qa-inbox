@@ -2,7 +2,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { basename, dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
@@ -180,7 +180,10 @@ function serve(db, port, { fallback = false } = {}) {
   let host = '';
   let origin = '';
   let activePort = port;
-  const html = readFileSync(new URL('./dashboard.html', import.meta.url));
+  const projectName = basename(process.cwd()) || 'Project';
+  const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+  const html = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8')
+    .replaceAll('@@PROJECT_NAME@@', escapeHtml(projectName));
   const purgeExpiredUndo = () => db.prepare('DELETE FROM undo_entry WHERE deleted_at < ?').run(Date.now() - 30_000);
   purgeExpiredUndo();
   const undoCleanupTimer = setInterval(purgeExpiredUndo, 5_000);
