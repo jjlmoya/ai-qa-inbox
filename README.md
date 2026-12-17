@@ -12,8 +12,6 @@ Requires Node.js 22.13 or later.
 npm install --save-dev ai-qa-inbox
 ```
 
-Before the first npm release, install directly from GitHub with `npm install --save-dev github:jjlmoya/ai-qa-inbox`.
-
 Add `.ai-qa-inbox/` to your project's Git ignore file to keep the queue local. Run all commands from the same project root.
 
 ## Record and review changes

@@ -1,0 +1,24 @@
+name: Verify npm installation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+      - name: Install and exercise the published package
+        run: |
+          project=$(mktemp -d)
+          cd "$project"
+          npm install --save-dev ai-qa-inbox --no-audit --no-fund
+          node_modules/.bin/ai-qa-inbox add --summary "Verify npm installation" --url http://localhost:4321/ --commit smoke
+          node_modules/.bin/ai-qa-inbox clear --dry-run
+          test -f node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md
