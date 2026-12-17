@@ -68,11 +68,13 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
 
   assert.match(runInit(), /Installed agent skill/);
   assert.match(readFileSync(join(initProject, '.gitignore'), 'utf8'), /\.ai-qa-inbox\//);
+  assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
   writeFileSync(skillPath, 'custom skill');
   assert.match(runInit(), /Kept existing agent skill/);
   assert.equal(readFileSync(skillPath, 'utf8'), 'custom skill');
   assert.match(runInit('--update-skill'), /Updated agent skill/);
   assert.equal(readFileSync(skillPath, 'utf8'), bundledSkill);
+  assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
 });
 
 test('CLI subcommand help shows relevant options without parsing them as arguments', () => {

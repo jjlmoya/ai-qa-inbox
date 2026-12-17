@@ -58,6 +58,7 @@ async function main() {
   const { values, tokens } = parseArgs({ args, options: commands[command], tokens: true });
   const entry = command === 'add' ? parseAdd(values) : null;
   const port = command === 'serve' ? parsePort(values.port) : null;
+  if (command === 'init') return initializeProject({ updateSkill: values['update-skill'] });
 
   const { DatabaseSync } = await import('node:sqlite');
   mkdirSync('.ai-qa-inbox', { recursive: true });
@@ -91,8 +92,6 @@ async function main() {
     `).run(randomUUID(), entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData);
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
   }
-
-  if (command === 'init') initializeProject({ updateSkill: values['update-skill'] });
 
   if (command === 'clear') {
     const count = clearReviewed(db, values['dry-run']);
