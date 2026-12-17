@@ -232,6 +232,23 @@ test('invalid add data and serve ports do not create an inbox', () => {
   assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
 
   assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'A change', '--url', 'https://reviewer:secret@example.test/preview',
+  ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /Remove embedded username or password/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'A change', '--url', 'https://example.test/preview', '--commit', 'credential-url',
+    '--commit-url', 'https://reviewer:secret@example.test/commit/credential-url',
+  ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /Remove embedded username or password/);
+    return true;
+  });
+  assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
+
+  assert.throws(() => execFileSync(process.execPath, [
     cli, 'serve', '--port', 'not-a-port',
   ], { cwd: invalidServeProject, stdio: 'pipe' }), error => {
     assert.equal(error.status, 1);
@@ -291,6 +308,11 @@ test('editing validates fields, protects the route, and preserves review state',
     method: 'PATCH', headers, body: JSON.stringify({ ...payload, url: 'javascript:alert(1)' }),
   });
   assert.equal(invalidUrl.status, 400);
+  const credentialUrl = await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'PATCH', headers, body: JSON.stringify({ ...payload, commit_url: 'https://reviewer:secret@example.test/commit/updated' }),
+  });
+  assert.equal(credentialUrl.status, 400);
+  assert.match((await credentialUrl.json()).error, /embedded username or password/);
   const longNotes = await fetch(`${origin}/entries/${editable.id}`, {
     method: 'PATCH', headers, body: JSON.stringify({ ...payload, details: 'x'.repeat(1001) }),
   });

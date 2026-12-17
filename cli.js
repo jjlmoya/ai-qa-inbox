@@ -126,6 +126,7 @@ function parseAdd(values) {
   if (!url || !['http:', 'https:'].includes(url.protocol)) {
     throw new Error('Provide an absolute HTTP or HTTPS test URL with --url.');
   }
+  if (url.username || url.password) throw new Error('Remove embedded username or password from the test URL.');
   const commit = values.commit?.trim() || null;
   const commitUrl = values['commit-url']?.trim() || '';
   if (commitUrl && !commit) throw new Error('Provide --commit when using --commit-url.');
@@ -133,6 +134,7 @@ function parseAdd(values) {
   if (commitUrl && (!parsedCommitUrl || !['http:', 'https:'].includes(parsedCommitUrl.protocol))) {
     throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url.');
   }
+  if (parsedCommitUrl?.username || parsedCommitUrl?.password) throw new Error('Remove embedded username or password from the commit URL.');
   if (values.image && statSync(values.image).size > 3 * 1024 * 1024) throw new Error('Keep screenshots under 3 MB.');
   const imageData = values.image ? readFileSync(values.image) : null;
   const imageMime = imageData ? getImageMime(imageData) : '';
@@ -201,10 +203,14 @@ function readJsonBody(request, limit = 8192) {
 }
 
 function parseHttpUrl(value, label) {
+  let parsed;
   try {
-    const parsed = new URL(value);
-    if (['http:', 'https:'].includes(parsed.protocol)) return parsed.href;
+    parsed = new URL(value);
   } catch {}
+  if (parsed && ['http:', 'https:'].includes(parsed.protocol)) {
+    if (parsed.username || parsed.password) throw Object.assign(new Error(`${label} must not contain an embedded username or password.`), { status: 400 });
+    return parsed.href;
+  }
   throw Object.assign(new Error(`${label} must be an absolute HTTP or HTTPS URL.`), { status: 400 });
 }
 

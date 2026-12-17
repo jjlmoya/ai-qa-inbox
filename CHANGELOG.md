@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Added
 
+- Preview and commit URLs are rejected if they contain embedded usernames or passwords, preventing credentials from appearing in the dashboard or exported QA reports.
 - The CLI now provides focused `--help` / `-h` output for each command, including required `add` fields and supported screenshot and notes options.
 - `--version` / `-v` prints the installed package version without initializing the local queue.
 - The README and command reference now show both steps needed to upgrade the package and refresh its installed Agent Skill.
