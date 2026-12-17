@@ -14,7 +14,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Auto-refresh choices use shorter labels on phones so the selected interval remains readable.
 - Row delete actions meet a 44px minimum touch target on mobile.
 - Individual rows can be deleted after confirmation; **Clear reviewed** now also confirms before removing rows.
-- `npm test` exercises local route authorization, individual deletion, reviewed cleanup, and the dashboard confirmation controls without adding dependencies.
+- Inbox entries can be edited in place, preserving review marks and screenshots; URL validation and duplicate commit references are handled inline.
+- `npm test` exercises local route authorization, editing, individual deletion, reviewed cleanup, and dashboard controls without adding dependencies.
 
 ## [0.5.0] - 2026-12-17
 

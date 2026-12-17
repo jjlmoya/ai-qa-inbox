@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -14,8 +14,10 @@ const temporaryRoot = resolve(tmpdir()).toLowerCase() + '\\';
 let server;
 let origin;
 
-function addEntry(summary, commit) {
-  execFileSync(process.execPath, [cli, 'add', '--summary', summary, '--url', 'http://127.0.0.1:4317/', '--commit', commit], {
+function addEntry(summary, commit, image) {
+  const args = [cli, 'add', '--summary', summary, '--url', 'http://127.0.0.1:4317/', '--commit', commit];
+  if (image) args.push('--image', image);
+  execFileSync(process.execPath, args, {
     cwd: project,
     stdio: 'pipe',
   });
@@ -119,4 +121,68 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.equal(cleared.status, 200);
   assert.deepEqual(await cleared.json(), { removed: 1 });
   assert.deepEqual(await list(), []);
+});
+
+test('editing validates fields, protects the route, and preserves review state', async () => {
+  const screenshot = join(project, 'screenshot.png');
+  writeFileSync(screenshot, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64'));
+  addEntry('Editable change', 'test-edit-fixture', screenshot);
+  addEntry('Commit conflict change', 'test-conflict-fixture');
+  const list = async () => fetch(`${origin}/entries`).then(response => response.json());
+  const entries = await list();
+  const editable = entries.find(entry => entry.commit_ref === 'test-edit-fixture');
+  const conflict = entries.find(entry => entry.commit_ref === 'test-conflict-fixture');
+  const headers = { Origin: origin, 'X-QA-Action': 'edit', 'Content-Type': 'application/json' };
+  const payload = {
+    summary: 'Updated change summary',
+    url: 'https://example.test/preview',
+    details: 'Check the corrected preview and instructions.',
+    commit_ref: 'test-edit-updated',
+    commit_url: 'https://example.test/commit/test-edit-updated',
+  };
+
+  assert.match(await (await fetch(origin)).text(), /id="edit-dialog"/);
+  assert.equal((await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'edit' }, body: JSON.stringify(payload),
+  })).status, 403);
+  assert.equal((await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'PATCH', headers: { ...headers, Origin: 'http://example.test' }, body: JSON.stringify(payload),
+  })).status, 403);
+
+  const marked = await fetch(`${origin}/entries/${editable.id}/1`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' },
+  });
+  assert.equal(marked.status, 204);
+  const edited = await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'PATCH', headers, body: JSON.stringify(payload),
+  });
+  assert.equal(edited.status, 204);
+  const saved = (await list()).find(entry => entry.id === editable.id);
+  assert.equal(saved.summary, payload.summary);
+  assert.equal(saved.url, payload.url);
+  assert.equal(saved.details, payload.details);
+  assert.equal(saved.commit_ref, payload.commit_ref);
+  assert.equal(saved.commit_url, payload.commit_url);
+  assert.equal(saved.reviewed, 1);
+  assert.equal(saved.image_url, `/entries/${editable.id}/image`);
+  const preservedScreenshot = await fetch(`${origin}${saved.image_url}`);
+  assert.equal(preservedScreenshot.status, 200);
+  assert.equal(preservedScreenshot.headers.get('content-type'), 'image/png');
+
+  const invalidUrl = await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'PATCH', headers, body: JSON.stringify({ ...payload, url: 'javascript:alert(1)' }),
+  });
+  assert.equal(invalidUrl.status, 400);
+  const longNotes = await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'PATCH', headers, body: JSON.stringify({ ...payload, details: 'x'.repeat(1001) }),
+  });
+  assert.equal(longNotes.status, 400);
+  const duplicateCommit = await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'PATCH', headers, body: JSON.stringify({ ...payload, commit_ref: conflict.commit_ref }),
+  });
+  assert.equal(duplicateCommit.status, 409);
+  assert.match((await duplicateCommit.json()).error, /already belongs/);
+  assert.equal((await fetch(`${origin}/entries/00000000-0000-0000-0000-000000000000`, {
+    method: 'PATCH', headers, body: JSON.stringify(payload),
+  })).status, 404);
 });

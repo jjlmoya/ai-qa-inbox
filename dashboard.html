@@ -58,6 +58,17 @@
     .entry-delete { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: .75rem; font-weight: 650; }
     .entry-delete:hover { border-color: #f0d4d1; background: #fff7f6; color: #a4372e; }
     .confirm-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px rgb(23 35 30 / .24); }
+    .edit-dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px rgb(23 35 30 / .24); }
+    .edit-dialog::backdrop { background: rgb(17 28 22 / .48); backdrop-filter: blur(2px); }
+    .edit-dialog h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.025em; }
+    .edit-help { margin: 7px 0 0; color: var(--muted); font-size: .83rem; }
+    .edit-form { display: grid; gap: 13px; margin-top: 18px; }
+    .edit-field { display: grid; gap: 5px; color: #53665b; font-size: .79rem; font-weight: 650; }
+    .edit-field input, .edit-field textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: .86rem; font-weight: 450; }
+    .edit-field textarea { min-height: 104px; resize: vertical; }
+    .edit-error { margin: 0; color: #a4372e; font-size: .83rem; }
+    .entry-edit { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--green); font-size: .75rem; font-weight: 680; }
+    .entry-edit:hover { border-color: #d7e8dc; background: #f3f9f5; }
     .confirm-dialog::backdrop { background: rgb(17 28 22 / .48); backdrop-filter: blur(2px); }
     .confirm-dialog h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.025em; }
     .confirm-dialog p { margin: 9px 0 0; color: #53665b; font-size: .88rem; line-height: 1.5; }
@@ -109,7 +120,8 @@
       .button { min-height: 38px; padding: 0 10px; font-size: .79rem; }
       .row { grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 18px 15px; }
       .row .open { grid-column: 2; justify-self: start; margin-top: -3px; }
-      .confirm-dialog { padding: 22px; }
+      .confirm-dialog, .edit-dialog { padding: 22px; }
+      .dialog-actions .button { min-height: 44px; }
       .summary { font-size: .92rem; }
       .meta { font-size: .75rem; }
     }
@@ -176,6 +188,22 @@
       <button type="button" class="button danger" id="confirm-action">Delete change</button>
     </div>
   </dialog>
+  <dialog class="edit-dialog" id="edit-dialog" aria-labelledby="edit-title" aria-describedby="edit-help">
+    <h2 id="edit-title">Edit inbox change</h2>
+    <p class="edit-help" id="edit-help">Your review status and screenshot stay with this change.</p>
+    <form class="edit-form" id="edit-form">
+      <label class="edit-field">Summary<input name="summary" required maxlength="500" autocomplete="off"></label>
+      <label class="edit-field">Preview URL<input name="url" type="url" required></label>
+      <label class="edit-field">Test notes<textarea name="details" maxlength="1000"></textarea></label>
+      <label class="edit-field">Commit reference<input name="commit_ref" autocomplete="off"></label>
+      <label class="edit-field">Commit URL (optional)<input name="commit_url" type="url"></label>
+      <p class="edit-error" id="edit-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="button" id="edit-cancel">Cancel</button>
+        <button type="submit" class="button primary" id="edit-save">Save changes</button>
+      </div>
+    </form>
+  </dialog>
   <script>
     const list = document.querySelector('#entries');
     const status = document.querySelector('#status');
@@ -189,6 +217,11 @@
     const confirmContext = document.querySelector('#confirm-context');
     const confirmCancel = document.querySelector('#confirm-cancel');
     const confirmAction = document.querySelector('#confirm-action');
+    const editDialog = document.querySelector('#edit-dialog');
+    const editForm = document.querySelector('#edit-form');
+    const editError = document.querySelector('#edit-error');
+    const editSave = document.querySelector('#edit-save');
+    const editCancel = document.querySelector('#edit-cancel');
     const orderControl = document.querySelector('#order');
     const filterControl = document.querySelector('#filter');
     const autoRefreshControl = document.querySelector('#auto-refresh');
@@ -208,6 +241,7 @@
     let hasLoaded = false;
     let pendingConfirmation = null;
     let focusAfterClose = null;
+    let editingId = null;
     let renderedSignature = null;
 
     function readSetting(key, allowed, fallback) {
@@ -252,8 +286,9 @@
         const active = document.activeElement;
         const activeRow = active?.closest?.('.row');
         const activeId = activeRow?.dataset.id;
-        const focusSelector = active?.matches?.('.check') ? '.check'
+      const focusSelector = active?.matches?.('.check') ? '.check'
           : active?.matches?.('.open') ? '.open'
+          : active?.matches?.('.entry-edit') ? '.entry-edit'
             : active?.matches?.('.details summary') ? '.details summary' : null;
         const rowsById = new Map();
         const visibleEntries = filteredEntries(entries);
@@ -398,6 +433,9 @@
           commitLink.append(commit); meta.append(commitLink);
         } else meta.append(commit);
       }
+      const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'entry-edit'; edit.textContent = 'Edit';
+      edit.setAttribute('aria-label', `Edit “${entry.summary}”`);
+      meta.append(edit);
       const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'entry-delete'; remove.textContent = 'Delete';
       remove.setAttribute('aria-label', `Delete “${entry.summary}”`);
       meta.append(remove);
@@ -443,6 +481,23 @@
     });
 
     list.addEventListener('click', event => {
+      const editButton = event.target.closest('.entry-edit');
+      if (editButton instanceof HTMLButtonElement) {
+        const entry = currentEntries.find(item => item.id === editButton.closest('.row')?.dataset.id);
+        if (!entry) return;
+        editingId = entry.id;
+        editForm.elements.summary.value = entry.summary;
+        editForm.elements.url.value = entry.url;
+        editForm.elements.details.value = entry.details || '';
+        editForm.elements.commit_ref.value = entry.commit_ref || '';
+        editForm.elements.commit_url.value = entry.commit_url || '';
+        editError.hidden = true;
+        editError.textContent = '';
+        focusAfterClose = editButton;
+        editDialog.showModal();
+        editForm.elements.summary.focus();
+        return;
+      }
       const button = event.target.closest('.entry-delete');
       if (!(button instanceof HTMLButtonElement)) return;
       const id = button.closest('.row')?.dataset.id;
@@ -455,6 +510,47 @@
         actionLabel: 'Delete change',
         action: () => deleteEntry(entry.id),
       });
+    });
+
+    editCancel.addEventListener('click', () => editDialog.close());
+    editDialog.addEventListener('close', () => {
+      const returnFocus = focusAfterClose?.isConnected ? focusAfterClose
+        : editingId ? list.querySelector(`[data-id="${editingId}"] .entry-edit`) : null;
+      (returnFocus || searchControl).focus({ preventScroll: true });
+      focusAfterClose = null;
+      editingId = null;
+    });
+    editForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (updates > 0) return;
+      const id = editingId;
+      if (!id) return;
+      const payload = Object.fromEntries(new FormData(editForm));
+      editSave.disabled = true; refresh.disabled = true; updates++;
+      editError.hidden = true;
+      try {
+        const response = await fetch('/entries/' + id, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'edit' },
+          body: JSON.stringify(payload),
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({}));
+          throw new Error(result.error || 'The change could not be saved. Try again.');
+        }
+        const entry = currentEntries.find(item => item.id === id);
+        if (entry) Object.assign(entry, payload, { commit_ref: payload.commit_ref || null, image_url: entry.image_url });
+        renderedSignature = null;
+        renderEntries(currentEntries);
+        focusAfterClose = list.querySelector(`[data-id="${id}"] .entry-edit`) || searchControl;
+        status.classList.remove('error'); status.textContent = 'Change updated';
+        editDialog.close();
+      } catch (error) {
+        editError.textContent = error.message;
+        editError.hidden = false;
+      } finally {
+        updates--; editSave.disabled = false; refresh.disabled = updates > 0;
+      }
     });
 
     async function deleteEntry(id) {

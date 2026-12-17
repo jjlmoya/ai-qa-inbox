@@ -133,12 +133,37 @@ function clearReviewed(db, dryRun = false) {
     : db.prepare('DELETE FROM entries WHERE reviewed = 1').run().changes;
 }
 
+function readJsonBody(request, limit = 8192) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    request.on('data', chunk => {
+      size += chunk.length;
+      if (size <= limit) chunks.push(chunk);
+    });
+    request.on('end', () => {
+      if (size > limit) return reject(Object.assign(new Error('Request body is too large.'), { status: 413 }));
+      try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8'))); }
+      catch { reject(Object.assign(new Error('Request body must be valid JSON.'), { status: 400 })); }
+    });
+    request.on('error', reject);
+  });
+}
+
+function parseHttpUrl(value, label) {
+  try {
+    const parsed = new URL(value);
+    if (['http:', 'https:'].includes(parsed.protocol)) return parsed.href;
+  } catch {}
+  throw Object.assign(new Error(`${label} must be an absolute HTTP or HTTPS URL.`), { status: 400 });
+}
+
 function serve(db, port, { fallback = false } = {}) {
   let host = '';
   let origin = '';
   let activePort = port;
   const html = readFileSync(new URL('./dashboard.html', import.meta.url));
-  const server = createServer((request, response) => {
+  const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
@@ -167,6 +192,39 @@ function serve(db, port, { fallback = false } = {}) {
         }).end(entry.image_data);
       }
       const remove = /^\/entries\/([a-f0-9-]{36})$/.exec(request.url);
+      if (request.method === 'PATCH' && remove) {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'edit') {
+          return response.writeHead(403).end();
+        }
+        const body = await readJsonBody(request);
+        if (!body || Array.isArray(body) || typeof body !== 'object') {
+          return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Request body must be an object.' }));
+        }
+        const summary = typeof body.summary === 'string' ? body.summary.trim() : '';
+        const details = typeof body.details === 'string' ? body.details.trim() : null;
+        const commitRef = typeof body.commit_ref === 'string' ? body.commit_ref.trim() : '';
+        const commitUrlRaw = typeof body.commit_url === 'string' ? body.commit_url.trim() : '';
+        if (!summary) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Summary is required.' }));
+        if (summary.length > 500) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Keep the summary under 500 characters.' }));
+        if (details === null) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Test notes must be text.' }));
+        if (details.length > 1000) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Keep test notes under 1,000 characters.' }));
+        if (commitUrlRaw && !commitRef) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Add a commit reference before its URL.' }));
+        let url;
+        let commitUrl = '';
+        try {
+          url = parseHttpUrl(body.url, 'Preview URL');
+          if (commitUrlRaw) commitUrl = parseHttpUrl(commitUrlRaw, 'Commit URL');
+        } catch (error) {
+          return response.writeHead(error.status || 400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }));
+        }
+        if (!db.prepare('SELECT 1 FROM entries WHERE id = ?').get(remove[1])) return response.writeHead(404).end();
+        if (commitRef && db.prepare('SELECT 1 FROM entries WHERE commit_ref = ? AND id != ?').get(commitRef, remove[1])) {
+          return response.writeHead(409, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'That commit already belongs to another inbox change.' }));
+        }
+        db.prepare('UPDATE entries SET summary = ?, url = ?, details = ?, commit_ref = ?, commit_url = ? WHERE id = ?')
+          .run(summary, url, details, commitRef || null, commitUrl, remove[1]);
+        return response.writeHead(204).end();
+      }
       if (request.method === 'DELETE' && remove) {
         if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'delete') {
           return response.writeHead(403).end();
@@ -192,7 +250,7 @@ function serve(db, port, { fallback = false } = {}) {
       response.writeHead(404).end();
     } catch (error) {
       console.error(error.message);
-      response.writeHead(500).end();
+      response.writeHead(error.status || 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.status ? error.message : 'The request could not be completed.' }));
     }
   });
   server.on('error', error => {

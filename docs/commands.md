@@ -34,6 +34,10 @@ npx ai-qa-inbox serve [--port <port>]
 
 Serves the dashboard on `127.0.0.1`. The default port is `4317`; if it is occupied, the command tries higher ports until it finds one and prints the URL. An explicit port stays exact and reports an error if it is occupied. Use `--port 0` to let the operating system choose an available port. Choose another explicit port to run multiple project inboxes at once. Entries appear newest-first and show all review states by default. Change the order, status filter, and auto-refresh interval in the dashboard. Auto-refresh defaults to 30 seconds and offers intervals from 5 seconds to 5 minutes, or can be turned off. Search matches summaries, test notes, commit references, and preview or commit URLs without requiring accent marks, and combines with the status filter. Press `/` to focus search and `Escape` to clear it. The dashboard shows the last successful refresh time and keeps existing entries visible when a later refresh fails. These preferences are saved in the current browser.
 
+## Dashboard actions
+
+Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. Editing keeps the review mark and screenshot. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. The dashboard’s **Delete** button removes one row after confirmation. **Clear reviewed** removes only rows whose checkbox is checked and asks for confirmation.
+
 ## `clear`
 
 ```sh
@@ -41,7 +45,7 @@ npx ai-qa-inbox clear --dry-run
 npx ai-qa-inbox clear
 ```
 
-The dashboard’s **Delete** button removes one row after confirmation. **Clear reviewed** and `clear` remove rows whose checkbox is checked; the dashboard asks for confirmation, and pending rows remain. Use `--dry-run` to count the rows first.
+The command removes rows whose checkbox is checked; pending rows remain. Use `--dry-run` to count the rows first.
 
 ## Data location
 
