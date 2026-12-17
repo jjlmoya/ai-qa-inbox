@@ -15,6 +15,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ### Changed
 
 - Reworked the README around a quick setup, a three-step review loop, agent connection, and local privacy; refreshed the dashboard screenshot to match the current interface.
+- Improved contrast for secondary text, placeholders, reviewed rows, inline code, and keyboard focus indicators.
 
 ## [0.6.0] - 2026-12-17
 
