@@ -27,10 +27,14 @@
     .local { display: inline-flex; gap: 8px; align-items: center; color: #53665b; font-size: .79rem; font-weight: 650; letter-spacing: .055em; text-transform: uppercase; }
     .local::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #56a777; box-shadow: 0 0 0 3px #e3f2e8; }
     main { padding-top: 48px; }
-    h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.15rem); letter-spacing: -.045em; line-height: 1.12; font-weight: 690; }
-    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 15px; }
+    h1 { margin: 0 0 22px; font-size: clamp(1.65rem, 4vw, 2.15rem); letter-spacing: -.045em; line-height: 1.12; font-weight: 690; }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
     #status:not(.error) { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
     .count { display: inline-flex; min-width: 27px; height: 27px; align-items: center; justify-content: center; padding: 0 8px; border-radius: 99px; background: var(--mint); color: var(--green); font-size: .78rem; font-weight: 750; }
+    .settings { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 14px; }
+    .field { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .75rem; font-weight: 650; }
+    .field select { min-height: 40px; max-width: 100%; padding: 0 28px 0 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font: inherit; font-size: .81rem; }
+    .field select:focus-visible { outline: 3px solid #d38b27; outline-offset: 3px; }
     .actions { display: flex; gap: 9px; }
     .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
     .button:hover:not(:disabled) { border-color: #b6c8bc; background: #f9fcfa; }
@@ -70,7 +74,11 @@
       .shell { padding: 18px 17px 48px; }
       .topbar { padding-bottom: 20px; }
       main { padding-top: 32px; }
-      .toolbar { align-items: flex-start; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .field { min-width: 0; display: grid; gap: 5px; }
+      .field select { width: 100%; min-width: 0; }
+      .actions { justify-content: flex-end; }
       .actions { gap: 7px; }
       .button { min-height: 38px; padding: 0 10px; font-size: .79rem; }
       .row { grid-template-columns: 22px minmax(0, 1fr); gap: 12px; padding: 18px 15px; }
@@ -93,6 +101,22 @@
     <main>
       <h1>Inbox</h1>
       <div class="toolbar">
+        <div class="settings">
+          <label class="field">Order
+            <select id="order" aria-label="Inbox order">
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          </label>
+          <label class="field">Auto refresh
+            <select id="auto-refresh" aria-label="Auto refresh interval">
+              <option value="0">Off</option>
+              <option value="15">Every 15 seconds</option>
+              <option value="30" selected>Every 30 seconds</option>
+              <option value="60">Every minute</option>
+            </select>
+          </label>
+        </div>
         <div class="actions">
           <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
           <button type="button" class="button" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.7-2L4 7.5M4 4v3.5h3.5M4 12a6 6 0 0 0 10.7 2l1.3-1.5M16 16v-3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
@@ -108,27 +132,107 @@
     const refresh = document.querySelector('#refresh');
     const clearButton = document.querySelector('#clear');
     const count = document.querySelector('#count');
+    const orderControl = document.querySelector('#order');
+    const autoRefreshControl = document.querySelector('#auto-refresh');
+    const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], 'newest');
+    const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '15', '30', '60'], '30');
+    orderControl.value = savedOrder;
+    autoRefreshControl.value = savedInterval;
     let updates = 0;
+    let loading = false;
+    let refreshTimer;
+    let currentEntries = [];
+    let renderedSignature = null;
 
-    async function load() {
+    function readSetting(key, allowed, fallback) {
+      try {
+        const value = localStorage.getItem(key);
+        return allowed.includes(value) ? value : fallback;
+      } catch { return fallback; }
+    }
+
+    function signature(entries) {
+      return JSON.stringify(entries) + orderControl.value;
+    }
+
+    function renderEntries(entries) {
+      const nextSignature = signature(entries);
+      if (nextSignature !== renderedSignature) {
+        const expanded = new Set([...list.querySelectorAll('.row details[open]')].map(details => details.closest('.row')?.dataset.id));
+        const active = document.activeElement;
+        const activeRow = active?.closest?.('.row');
+        const activeId = activeRow?.dataset.id;
+        const focusSelector = active?.matches?.('.check') ? '.check'
+          : active?.matches?.('.open') ? '.open'
+            : active?.matches?.('.details summary') ? '.details summary' : null;
+        const rowsById = new Map();
+        const ordered = orderControl.value === 'oldest' ? [...entries].reverse() : entries;
+        const rows = ordered.map(entry => {
+          const row = render(entry);
+          if (expanded.has(entry.id)) row.querySelector('details')?.setAttribute('open', '');
+          rowsById.set(entry.id, row);
+          return row;
+        });
+        list.replaceChildren(...(rows.length ? rows : [renderEmpty()]));
+        if (activeId && focusSelector) rowsById.get(activeId)?.querySelector(focusSelector)?.focus({ preventScroll: true });
+        renderedSignature = nextSignature;
+      }
+      currentEntries = entries;
+      updateSummary(entries);
+    }
+
+    async function load({ silent = false } = {}) {
+      if (loading || updates > 0) return;
+      loading = true;
       refresh.disabled = true;
-      status.classList.remove('error');
-      status.textContent = 'Loading your inbox…';
+      if (!silent) {
+        status.classList.remove('error');
+        status.textContent = 'Loading your inbox…';
+      }
+      const startUpdates = updates;
       try {
         const response = await fetch('/entries');
         if (!response.ok) throw new Error('Inbox request failed');
         const entries = await response.json();
-        list.replaceChildren(...(entries.length ? entries.map(render) : [renderEmpty()]));
-        updateSummary(entries);
+        if (updates !== startUpdates) return;
+        status.classList.remove('error');
+        renderEntries(entries);
       } catch {
         status.classList.add('error');
         status.textContent = 'Could not load the inbox. Check that the local server is running, then try again.';
         list.replaceChildren();
+        currentEntries = [];
+        renderedSignature = null;
         count.textContent = '—';
       } finally {
+        loading = false;
         refresh.disabled = updates > 0;
       }
     }
+
+    function scheduleRefresh() {
+      window.clearInterval(refreshTimer);
+      const seconds = Number(autoRefreshControl.value);
+      if (seconds > 0) {
+        refreshTimer = window.setInterval(() => {
+          if (document.visibilityState === 'visible') load({ silent: true });
+        }, seconds * 1000);
+      }
+    }
+
+    orderControl.addEventListener('change', () => {
+      try { localStorage.setItem('ai-qa-inbox.order', orderControl.value); } catch {}
+      renderedSignature = null;
+      renderEntries(currentEntries);
+    });
+    autoRefreshControl.addEventListener('change', () => {
+      try { localStorage.setItem('ai-qa-inbox.auto-refresh', autoRefreshControl.value); } catch {}
+      scheduleRefresh();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && Number(autoRefreshControl.value) > 0) load({ silent: true });
+    });
+    scheduleRefresh();
 
     function renderEmpty() {
       const row = document.createElement('li');
@@ -148,7 +252,8 @@
       count.textContent = `${pending} to review`;
       count.setAttribute('aria-label', `${pending} ${pending === 1 ? 'change' : 'changes'} pending review`);
       clearButton.hidden = !entries.some(entry => entry.reviewed);
-      status.textContent = entries.length ? `${pending} pending · ${entries.length} total` : 'Nothing waiting for review';
+      const message = entries.length ? `${pending} pending · ${entries.length} total` : 'Nothing waiting for review';
+      if (status.textContent !== message) status.textContent = message;
     }
 
     function render(entry) {
@@ -179,6 +284,9 @@
       try {
         const response = await fetch('/entries/' + entryId + '/' + Number(checkbox.checked), { method: 'POST', headers: { 'X-QA-Action': 'review' } });
         if (!response.ok) throw new Error('Review update failed');
+        const entry = currentEntries.find(item => item.id === entryId);
+        if (entry) entry.reviewed = Number(checkbox.checked);
+        renderedSignature = signature(currentEntries);
         checkbox.closest('.row').classList.toggle('reviewed', checkbox.checked);
         const rows = [...list.querySelectorAll('.row')];
         const pending = rows.filter(row => !row.querySelector('input').checked).length;
@@ -188,21 +296,26 @@
       } catch {
         checkbox.checked = !checkbox.checked; status.classList.add('error'); status.textContent = 'The review could not be saved. Refresh and try again.';
       } finally {
-        checkbox.disabled = false; updates--; refresh.disabled = updates > 0; clearButton.disabled = false;
+        checkbox.disabled = false; updates--; refresh.disabled = updates > 0; clearButton.disabled = updates > 0;
       }
     });
 
     clearButton.addEventListener('click', async () => {
-      clearButton.disabled = true; refresh.disabled = true;
+      clearButton.disabled = true; refresh.disabled = true; updates++;
+      let removed;
       try {
         const response = await fetch('/clear-reviewed', { method: 'POST', headers: { 'X-QA-Action': 'clear-reviewed' } });
         if (!response.ok) throw new Error('Cleanup failed');
-        await load();
-        const removed = (await response.json()).removed;
-        status.textContent = `Removed ${removed} reviewed ${removed === 1 ? 'change' : 'changes'}`;
+        removed = (await response.json()).removed;
       } catch {
         status.classList.add('error'); status.textContent = 'Reviewed changes could not be cleared. Refresh and try again.';
-      } finally { clearButton.disabled = false; }
+      } finally {
+        updates--; clearButton.disabled = updates > 0; refresh.disabled = updates > 0;
+      }
+      if (removed !== undefined) {
+        await load({ silent: true });
+        status.textContent = `Removed ${removed} reviewed ${removed === 1 ? 'change' : 'changes'}`;
+      }
     });
     refresh.addEventListener('click', load);
     load();
