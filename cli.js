@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 import { DatabaseSync } from 'node:sqlite';
 import { createServer } from 'node:http';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
   ai-qa-inbox init
-  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test"] [--commit abc123]
+  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--image screenshot.png] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]`;
 
@@ -18,7 +18,7 @@ function main() {
 
   const commands = {
     init: {},
-    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, commit: { type: 'string' } },
+    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
   };
@@ -31,27 +31,44 @@ function main() {
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS entries (
       id TEXT PRIMARY KEY, summary TEXT NOT NULL, url TEXT NOT NULL,
-      commit_ref TEXT UNIQUE, reviewed INTEGER NOT NULL DEFAULT 0,
-      details TEXT NOT NULL DEFAULT ''
+      commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
+      details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB
     );
   `);
-  if (!db.prepare('PRAGMA table_info(entries)').all().some(column => column.name === 'details')) {
+  let columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
+  if (!columns.includes('details')) {
     db.exec("ALTER TABLE entries ADD COLUMN details TEXT NOT NULL DEFAULT ''");
   }
+  if (!columns.includes('commit_url')) db.exec("ALTER TABLE entries ADD COLUMN commit_url TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('image_mime')) db.exec("ALTER TABLE entries ADD COLUMN image_mime TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('image_data')) db.exec('ALTER TABLE entries ADD COLUMN image_data BLOB');
 
   if (command === 'add') {
     const summary = values.summary?.trim();
     if (!summary) throw new Error('Provide a summary with --summary.');
-    const details = values.details?.trim() || '';
+    if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
+    const details = values['details-file'] ? readFileSync(values['details-file'], 'utf8').trim() : values.details?.trim() || '';
+    if (values['details-file'] && !details) throw new Error('The details file is empty.');
     if (details.length > 1000) throw new Error('Keep details under 1,000 characters.');
     const url = URL.parse(values.url ?? '');
     if (!url || !['http:', 'https:'].includes(url.protocol)) {
       throw new Error('Provide an absolute HTTP or HTTPS test URL with --url.');
     }
+    const commit = values.commit?.trim() || null;
+    const commitUrl = values['commit-url']?.trim() || '';
+    if (commitUrl && !commit) throw new Error('Provide --commit when using --commit-url.');
+    const parsedCommitUrl = URL.parse(commitUrl);
+    if (commitUrl && (!parsedCommitUrl || !['http:', 'https:'].includes(parsedCommitUrl.protocol))) {
+      throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url.');
+    }
+    if (values.image && statSync(values.image).size > 3 * 1024 * 1024) throw new Error('Keep screenshots under 3 MB.');
+    const imageData = values.image ? readFileSync(values.image) : null;
+    const imageMime = imageData ? getImageMime(imageData) : '';
+    if (imageData && !imageMime) throw new Error('Use a PNG, JPEG, or WebP screenshot.');
     const result = db.prepare(`
-      INSERT INTO entries (id, summary, url, commit_ref, details) VALUES (?, ?, ?, ?, ?)
+      INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(commit_ref) DO NOTHING
-    `).run(randomUUID(), summary, url.href, values.commit?.trim() || null, details);
+    `).run(randomUUID(), summary, url.href, commit, parsedCommitUrl?.href || '', details, imageMime, imageData);
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
   }
 
@@ -71,6 +88,13 @@ function main() {
   } else {
     db.close();
   }
+}
+
+function getImageMime(data) {
+  if (data.length >= 8 && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return 'image/png';
+  if (data.length >= 3 && data[0] === 255 && data[1] === 216 && data[2] === 255) return 'image/jpeg';
+  if (data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
+  return '';
 }
 
 function initializeProject() {
@@ -117,7 +141,7 @@ function serve(db, port, { fallback = false } = {}) {
   const server = createServer((request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-Content-Type-Options', 'nosniff');
-    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
+    response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
     if (request.headers.host !== host) return response.writeHead(403).end();
 
     try {
@@ -125,8 +149,22 @@ function serve(db, port, { fallback = false } = {}) {
         return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
       }
       if (request.method === 'GET' && request.url === '/entries') {
-        const entries = db.prepare('SELECT * FROM entries ORDER BY rowid DESC').all();
+        const entries = db.prepare(`
+          SELECT id, summary, url, commit_ref, commit_url, reviewed, details,
+            CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url
+          FROM entries ORDER BY rowid DESC
+        `).all();
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(entries));
+      }
+      const image = /^\/entries\/([a-f0-9-]{36})\/image$/.exec(request.url);
+      if (request.method === 'GET' && image) {
+        const entry = db.prepare('SELECT image_mime, image_data FROM entries WHERE id = ?').get(image[1]);
+        if (!entry?.image_data?.length || !['image/png', 'image/jpeg', 'image/webp'].includes(entry.image_mime)) return response.writeHead(404).end();
+        return response.writeHead(200, {
+          'Content-Type': entry.image_mime,
+          'Content-Length': entry.image_data.length,
+          'Content-Disposition': 'inline; filename="screenshot"',
+        }).end(entry.image_data);
       }
       const review = /^\/entries\/([a-f0-9-]{36})\/([01])$/.exec(request.url);
       if (request.method === 'POST' && review) {

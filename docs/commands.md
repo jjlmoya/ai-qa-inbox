@@ -13,7 +13,7 @@ Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled ag
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check"] [--commit <sha>]
+npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--image ./artifacts/screenshot.png] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>]
 ```
 
 | Option | Required | Details |
@@ -21,7 +21,10 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--summary` | Yes | Short description shown in the inbox |
 | `--url` | Yes | Absolute `http:` or `https:` URL for the running change |
 | `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in a collapsed disclosure |
+| `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
+| `--image` | No | PNG, JPEG, or WebP screenshot (up to 3 MB), copied into the local queue and shown in the disclosure |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored |
+| `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit` and makes the ID clickable |
 
 ## `serve`
 
@@ -29,7 +32,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 npx ai-qa-inbox serve [--port <port>]
 ```
 
-Serves the dashboard on `127.0.0.1`. The default port is `4317`; if it is occupied, the command tries higher ports until it finds one and prints the URL. An explicit port stays exact and reports an error if it is occupied. Use `--port 0` to let the operating system choose an available port. Choose another explicit port to run multiple project inboxes at once. Entries appear newest-first by default. Change the order and auto-refresh interval in the dashboard; auto-refresh defaults to 30 seconds and can be turned off. These preferences are saved in the current browser.
+Serves the dashboard on `127.0.0.1`. The default port is `4317`; if it is occupied, the command tries higher ports until it finds one and prints the URL. An explicit port stays exact and reports an error if it is occupied. Use `--port 0` to let the operating system choose an available port. Choose another explicit port to run multiple project inboxes at once. Entries appear newest-first and show all review states by default. Change the order, status filter, and auto-refresh interval in the dashboard; auto-refresh defaults to 30 seconds and can be turned off. These preferences are saved in the current browser.
 
 ## `clear`
 

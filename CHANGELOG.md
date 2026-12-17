@@ -2,6 +2,16 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.5.0] - 2026-12-17
+
+### Added
+
+- Optional PNG, JPEG, or WebP screenshots on entries, stored locally and shown inside the expandable details section.
+- Screenshot attachments are limited to 3 MB and served from the local dashboard with an allowlisted image type.
+- Multiline test instructions can be read from a file with `--details-file` instead of shell-quoted `--details` text.
+- Inbox rows can be filtered to all, pending, or reviewed; the view preference persists without deleting any entries.
+- Commit IDs can link directly to their remote commit page with `--commit-url`.
+
 ## [0.4.0] - 2026-12-17
 
 ### Changed

@@ -66,6 +66,8 @@
     .details summary:focus-visible { outline: 3px solid #d38b27; outline-offset: 3px; border-radius: 2px; }
     .details[open] summary { margin-bottom: 7px; }
     .details p { max-width: 62ch; margin: 0; color: #53665b; font-size: .86rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .details-image-link { display: block; width: fit-content; max-width: 100%; margin-top: 11px; }
+    .details-image { display: block; width: auto; max-width: 100%; max-height: 380px; border: 1px solid var(--line); border-radius: 10px; background: #f6f7f5; object-fit: contain; object-position: left center; }
     code { border: 1px solid #e8ede9; border-radius: 5px; padding: 2px 6px; background: #f7f9f7; color: #68776e; font: .73rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
     .state { margin: 0 0 15px; color: var(--muted); font-size: .86rem; }
     .state.error { color: #a4372e; }
@@ -115,6 +117,13 @@
               <option value="oldest">Oldest first</option>
             </select>
           </label>
+          <label class="field">Show
+            <select id="filter" aria-label="Filter inbox changes">
+              <option value="all">All changes</option>
+              <option value="pending">To review</option>
+              <option value="reviewed">Reviewed</option>
+            </select>
+          </label>
           <label class="field">Auto refresh
             <select id="auto-refresh" aria-label="Auto refresh interval">
               <option value="0">Off</option>
@@ -140,10 +149,13 @@
     const clearButton = document.querySelector('#clear');
     const count = document.querySelector('#count');
     const orderControl = document.querySelector('#order');
+    const filterControl = document.querySelector('#filter');
     const autoRefreshControl = document.querySelector('#auto-refresh');
     const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], 'newest');
+    const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], 'all');
     const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '15', '30', '60'], '30');
     orderControl.value = savedOrder;
+    filterControl.value = savedFilter;
     autoRefreshControl.value = savedInterval;
     let updates = 0;
     let loading = false;
@@ -159,7 +171,13 @@
     }
 
     function signature(entries) {
-      return JSON.stringify(entries) + orderControl.value;
+      return JSON.stringify(entries) + orderControl.value + filterControl.value;
+    }
+
+    function filteredEntries(entries) {
+      if (filterControl.value === 'pending') return entries.filter(entry => !entry.reviewed);
+      if (filterControl.value === 'reviewed') return entries.filter(entry => entry.reviewed);
+      return entries;
     }
 
     function renderEntries(entries) {
@@ -173,14 +191,15 @@
           : active?.matches?.('.open') ? '.open'
             : active?.matches?.('.details summary') ? '.details summary' : null;
         const rowsById = new Map();
-        const ordered = orderControl.value === 'oldest' ? [...entries].reverse() : entries;
+        const visibleEntries = filteredEntries(entries);
+        const ordered = orderControl.value === 'oldest' ? [...visibleEntries].reverse() : visibleEntries;
         const rows = ordered.map(entry => {
           const row = render(entry);
           if (expanded.has(entry.id)) row.querySelector('details')?.setAttribute('open', '');
           rowsById.set(entry.id, row);
           return row;
         });
-        list.replaceChildren(...(rows.length ? rows : [renderEmpty()]));
+        list.replaceChildren(...(rows.length ? rows : [renderEmpty(entries.length > 0)]));
         if (activeId && focusSelector) rowsById.get(activeId)?.querySelector(focusSelector)?.focus({ preventScroll: true });
         renderedSignature = nextSignature;
       }
@@ -232,6 +251,11 @@
       renderedSignature = null;
       renderEntries(currentEntries);
     });
+    filterControl.addEventListener('change', () => {
+      try { localStorage.setItem('ai-qa-inbox.filter', filterControl.value); } catch {}
+      renderedSignature = null;
+      renderEntries(currentEntries);
+    });
     autoRefreshControl.addEventListener('change', () => {
       try { localStorage.setItem('ai-qa-inbox.auto-refresh', autoRefreshControl.value); } catch {}
       scheduleRefresh();
@@ -241,16 +265,20 @@
     });
     scheduleRefresh();
 
-    function renderEmpty() {
+    function renderEmpty(filtered = false) {
       const row = document.createElement('li');
       row.className = 'empty';
       const icon = document.createElement('div'); icon.className = 'empty-icon'; icon.setAttribute('aria-hidden', 'true');
       icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m4.5 7.8 7.5 4.4 7.5-4.4M12 12.2V21" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
-      const heading = document.createElement('h3'); heading.textContent = 'You’re all caught up.';
+      const heading = document.createElement('h3'); heading.textContent = filtered ? 'No changes match this filter.' : 'You’re all caught up.';
       const hint = document.createElement('p');
-      hint.append('When your agent finishes a change, ask it to run ');
-      const command = document.createElement('code'); command.textContent = 'npx ai-qa-inbox add';
-      hint.append(command, ' with a summary and test URL.');
+      if (filtered) {
+        hint.textContent = 'Choose “All changes” to see the rest of your inbox.';
+      } else {
+        hint.append('When your agent finishes a change, ask it to run ');
+        const command = document.createElement('code'); command.textContent = 'npx ai-qa-inbox add';
+        hint.append(command, ' with a summary and test URL.');
+      }
       row.append(icon, heading, hint); return row;
     }
 
@@ -259,7 +287,9 @@
       count.textContent = `${pending} to review`;
       count.setAttribute('aria-label', `${pending} ${pending === 1 ? 'change' : 'changes'} pending review`);
       clearButton.hidden = !entries.some(entry => entry.reviewed);
-      const message = entries.length ? `${pending} pending · ${entries.length} total` : 'Nothing waiting for review';
+      const visibleCount = filteredEntries(entries).length;
+      const shown = visibleCount < entries.length ? ` · ${visibleCount} shown` : '';
+      const message = entries.length ? `${pending} pending · ${entries.length} total${shown}` : 'Nothing waiting for review';
       if (status.textContent !== message) status.textContent = message;
     }
 
@@ -272,13 +302,28 @@
       const link = document.createElement('a'); link.className = 'open'; link.textContent = 'Open preview'; link.href = entry.url; link.target = '_blank'; link.rel = 'noopener noreferrer';
       link.innerHTML += ' <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5h6.5V10M12.2 3.8 6.5 9.5M11 9.5v3H3.5V5H7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       meta.append(link);
-      if (entry.commit_ref) { const commit = document.createElement('code'); commit.textContent = entry.commit_ref; commit.setAttribute('aria-label', `Commit ${entry.commit_ref}`); meta.append(commit); }
+      if (entry.commit_ref) {
+        const commit = document.createElement('code'); commit.textContent = entry.commit_ref; commit.setAttribute('aria-label', `Commit ${entry.commit_ref}`);
+        if (entry.commit_url) {
+          const commitLink = document.createElement('a'); commitLink.className = 'commit-link'; commitLink.href = entry.commit_url; commitLink.target = '_blank'; commitLink.rel = 'noopener noreferrer'; commitLink.setAttribute('aria-label', `Open commit ${entry.commit_ref}`);
+          commitLink.append(commit); meta.append(commitLink);
+        } else meta.append(commit);
+      }
       content.append(summary, meta);
-      if (entry.details?.trim()) {
+      if (entry.details?.trim() || entry.image_url) {
         const details = document.createElement('details'); details.className = 'details';
-        const toggle = document.createElement('summary'); toggle.textContent = 'Details';
-        const description = document.createElement('p'); description.textContent = entry.details;
-        details.append(toggle, description); content.append(details);
+        const toggle = document.createElement('summary'); toggle.textContent = entry.details?.trim() ? entry.image_url ? 'Details & screenshot' : 'Details' : 'Screenshot';
+        details.append(toggle);
+        if (entry.details?.trim()) {
+          const description = document.createElement('p'); description.textContent = entry.details;
+          details.append(description);
+        }
+        if (entry.image_url) {
+          const imageLink = document.createElement('a'); imageLink.className = 'details-image-link'; imageLink.href = entry.image_url; imageLink.target = '_blank'; imageLink.rel = 'noopener noreferrer';
+          const image = document.createElement('img'); image.className = 'details-image'; image.src = entry.image_url; image.alt = `Screenshot for ${entry.summary}`; image.loading = 'lazy';
+          imageLink.append(image); details.append(imageLink);
+        }
+        content.append(details);
       }
       row.append(checkbox, content); return row;
     }
@@ -293,13 +338,11 @@
         if (!response.ok) throw new Error('Review update failed');
         const entry = currentEntries.find(item => item.id === entryId);
         if (entry) entry.reviewed = Number(checkbox.checked);
-        renderedSignature = signature(currentEntries);
-        checkbox.closest('.row').classList.toggle('reviewed', checkbox.checked);
-        const rows = [...list.querySelectorAll('.row')];
-        const pending = rows.filter(row => !row.querySelector('input').checked).length;
-        count.textContent = `${pending} to review`; count.setAttribute('aria-label', `${pending} ${pending === 1 ? 'change' : 'changes'} pending review`);
-        clearButton.hidden = !rows.some(row => row.querySelector('input').checked);
-        status.textContent = `${pending} pending · ${rows.length} total`;
+        const disappears = filterControl.value === 'pending' && checkbox.checked
+          || filterControl.value === 'reviewed' && !checkbox.checked;
+        if (disappears) filterControl.focus();
+        renderedSignature = null;
+        renderEntries(currentEntries);
       } catch {
         checkbox.checked = !checkbox.checked; status.classList.add('error'); status.textContent = 'The review could not be saved. Refresh and try again.';
       } finally {

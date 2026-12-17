@@ -3,7 +3,7 @@ name: ai-qa-inbox
 description: Record finished changes for later human QA when working in a project that uses AI QA Inbox.
 ---
 
-After verifying each finished change, add one entry from the project root. Provide a short summary of what changed and the exact local URL where the human can test it. When useful, include concise plain-text notes about what changed or how to test it with `--details` (up to 1,000 characters). Include the commit ID when available so retries do not duplicate the entry.
+After verifying each finished change, add one entry from the project root. Provide a short summary of what changed and the exact local URL where the human can test it. When useful, include concise plain-text notes about what changed or how to test it with `--details` (up to 1,000 characters) or `--details-file` for multiline instructions, attach a screenshot with `--image` for visual changes, and include `--commit-url` with a commit page link when one is available. Screenshots must be PNG, JPEG, or WebP and under 3 MB. Include the commit ID when available so retries do not duplicate the entry.
 
 For first-time setup, run `npx --no-install ai-qa-inbox init` from the project root. It adds the local queue to `.gitignore` and installs this skill if it is missing.
 

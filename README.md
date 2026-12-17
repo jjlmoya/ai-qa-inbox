@@ -9,7 +9,7 @@
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 [![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
-For people running coding agents in the background. Each finished change lands in a local queue with a summary, a test link, and a review checkbox. Test it when you have time; the agent keeps going.
+For people running coding agents in the background. Each finished change lands in a local queue with a summary, a test link, optional test notes or screenshot, an optional commit link, and a review checkbox. Test it when you have time; the agent keeps going.
 
 [![AI QA Inbox dashboard](docs/images/dashboard.png)](https://github.com/jjlmoya/ai-qa-inbox)
 
@@ -28,7 +28,7 @@ npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhos
 npx ai-qa-inbox serve
 ```
 
-`init` adds `.ai-qa-inbox/` to `.gitignore` and installs the agent skill at `.agents/skills/ai-qa-inbox/`. It keeps an existing skill untouched. Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Open the preview, expand **Details** for test notes, then check the change when you are done. The inbox starts newest-first and refreshes every 30 seconds; you can change the order or interval, and those preferences stay in this browser. Review marks survive reloads and restarts. The queue stays on this machine.
+`init` adds `.ai-qa-inbox/` to `.gitignore` and installs the agent skill at `.agents/skills/ai-qa-inbox/`. It keeps an existing skill untouched. Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Open the preview, expand **Details** for test notes or a screenshot, then check the change when you are done. Screenshots are optional PNG, JPEG, or WebP files up to 3 MB and are stored in the local queue. The inbox starts newest-first, shows all changes, and refreshes every 30 seconds; you can filter by review status and change those preferences. They stay in this browser. Review marks survive reloads and restarts. The queue stays on this machine.
 
 ## How it works
 
@@ -72,7 +72,7 @@ Tell your agent to use `ai-qa-inbox` for the project. After verifying each chang
 | Command | What it does |
 | --- | --- |
 | `ai-qa-inbox init` | Ignore the local database and install the agent skill without replacing an existing skill |
-| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text>] [--commit <sha>]` | Add a change with optional plain-text notes (up to 1,000 characters) |
+| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--image <path>] [--commit <sha> --commit-url <url>]` | Add optional notes, a PNG/JPEG/WebP screenshot (up to 3 MB), and a clickable code commit |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; the default moves to the next free port if needed |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
