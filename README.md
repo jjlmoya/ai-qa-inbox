@@ -11,8 +11,18 @@ Let your coding agent keep working while finished changes wait in one place for 
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 [![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
-[![AI QA Inbox inbox](docs/images/dashboard.png)](docs/images/dashboard.png)
-[![AI QA Inbox settings](docs/images/settings.png)](docs/images/settings.png)
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox change queue with search, preview links, test notes, and review controls" width="100%"></a>
+      <p align="center"><strong>One queue for finished changes</strong><br>Open previews, follow test notes, and track what still needs review.</p>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="AI QA Inbox settings for deletion behavior, inbox order, status, and auto refresh" width="100%"></a>
+      <p align="center"><strong>Make the review flow yours</strong><br>Set how rows are handled and choose your default inbox view.</p>
+    </td>
+  </tr>
+</table>
 
 </div>
 
