@@ -10,6 +10,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - The inbox toolbar, refresh state, filters, and change list now share one continuous surface.
 - The empty inbox guides first-time setup with a copyable agent prompt and a preview for manual copying.
 
+### Changed
+
+- Reworked the README around a quick setup, a three-step review loop, agent connection, and local privacy; refreshed the dashboard screenshot to match the current interface.
+
 ## [0.6.0] - 2026-12-17
 
 ### Added
