@@ -56,7 +56,16 @@ The command records a link; it does not start your app's preview server. Keep th
 2. **You review when it suits you.** Open the preview, expand **Details**, and follow the test notes. Search the inbox, then set the default status view and order in **Settings**.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. **Clear reviewed** is a separate, permanent bulk delete and always asks for confirmation.
 
-Open the standalone **Settings** page to choose which changes appear by default (**All changes**, **To review**, or **Reviewed**), newest-first or oldest-first order, an auto-refresh interval, and how individual rows are deleted: ask first, delete immediately, or remove automatically when marked reviewed. **Reset to defaults** restores all these preferences and clears the saved search. Settings stay in this browser. Review marks and queued changes are stored locally in the project and survive reloads and restarts. **Clear reviewed** permanently removes checked rows after confirmation and cannot be undone.
+## Make the inbox yours
+
+The standalone **Settings** page keeps your review preferences together:
+
+- **Default status:** show all changes, only changes to review, or reviewed changes.
+- **Default order:** newest first or oldest first.
+- **Auto refresh:** turn it off or check every 5 seconds to 5 minutes.
+- **Single-row behavior:** ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.
+
+**Clear reviewed** is a separate bulk action: it always asks first and permanently removes checked rows. **Reset to defaults** restores the preferences above and clears the saved search. Preferences stay in this browser; review marks and queued changes stay in the project and survive reloads and restarts.
 
 ## Connect your agent
 
