@@ -1,7 +1,7 @@
 # AI QA Inbox
 
-A local QA dashboard for reviewing changes made by AI coding agents.
+Keep your coding agent moving. QA its changes when you're ready.
 
-Each change gets one entry with a summary, a link to test it, and a checkbox for human sign-off. Review status stays on your machine, and cleanup removes only the entries you have checked.
+AI QA Inbox is a local QA queue for coding agents working in the background. As an agent finishes each change, it adds a short summary and a URL you can use to try it. You can review changes in one dashboard later, check off the ones you've verified, and clear the reviewed entries while keeping the rest in the queue.
 
-AI QA Inbox is designed to be installed as an npm development dependency. The CLI, dashboard, and reusable agent skill are in development.
+AI QA Inbox is designed as an npm development dependency. The CLI, dashboard, and reusable agent skill are in development.
