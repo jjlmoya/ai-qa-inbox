@@ -50,6 +50,11 @@
     .meta a { display: inline-flex; align-items: center; gap: 5px; font-weight: 680; text-decoration: none; }
     .meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
     .meta svg { width: 14px; height: 14px; }
+    .details { margin-top: 12px; color: var(--green); font-size: .79rem; }
+    .details summary { width: fit-content; cursor: pointer; font-weight: 680; }
+    .details summary:focus-visible { outline: 3px solid #d38b27; outline-offset: 3px; border-radius: 2px; }
+    .details[open] summary { margin-bottom: 7px; }
+    .details p { max-width: 62ch; margin: 0; color: #53665b; font-size: .86rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
     code { border: 1px solid #e8ede9; border-radius: 5px; padding: 2px 6px; background: #f7f9f7; color: #68776e; font: .73rem/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
     .state { margin: 0 0 15px; color: var(--muted); font-size: .86rem; }
     .state.error { color: #a4372e; }
@@ -156,7 +161,14 @@
       link.innerHTML += ' <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5h6.5V10M12.2 3.8 6.5 9.5M11 9.5v3H3.5V5H7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       meta.append(link);
       if (entry.commit_ref) { const commit = document.createElement('code'); commit.textContent = entry.commit_ref; commit.setAttribute('aria-label', `Commit ${entry.commit_ref}`); meta.append(commit); }
-      content.append(summary, meta); row.append(checkbox, content); return row;
+      content.append(summary, meta);
+      if (entry.details?.trim()) {
+        const details = document.createElement('details'); details.className = 'details';
+        const toggle = document.createElement('summary'); toggle.textContent = 'Details';
+        const description = document.createElement('p'); description.textContent = entry.details;
+        details.append(toggle, description); content.append(details);
+      }
+      row.append(checkbox, content); return row;
     }
 
     list.addEventListener('change', async event => {

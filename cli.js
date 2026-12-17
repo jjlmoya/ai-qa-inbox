@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
-  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ --commit abc123
+  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test"] [--commit abc123]
   ai-qa-inbox serve [--port 4317]
   ai-qa-inbox clear [--dry-run]`;
 
@@ -15,7 +15,7 @@ function main() {
   if (!command || command === '--help') return console.log(help);
 
   const commands = {
-    add: { summary: { type: 'string' }, url: { type: 'string' }, commit: { type: 'string' } },
+    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, commit: { type: 'string' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
   };
@@ -28,21 +28,27 @@ function main() {
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS entries (
       id TEXT PRIMARY KEY, summary TEXT NOT NULL, url TEXT NOT NULL,
-      commit_ref TEXT UNIQUE, reviewed INTEGER NOT NULL DEFAULT 0
+      commit_ref TEXT UNIQUE, reviewed INTEGER NOT NULL DEFAULT 0,
+      details TEXT NOT NULL DEFAULT ''
     );
   `);
+  if (!db.prepare('PRAGMA table_info(entries)').all().some(column => column.name === 'details')) {
+    db.exec("ALTER TABLE entries ADD COLUMN details TEXT NOT NULL DEFAULT ''");
+  }
 
   if (command === 'add') {
     const summary = values.summary?.trim();
     if (!summary) throw new Error('Provide a summary with --summary.');
+    const details = values.details?.trim() || '';
+    if (details.length > 1000) throw new Error('Keep details under 1,000 characters.');
     const url = URL.parse(values.url ?? '');
     if (!url || !['http:', 'https:'].includes(url.protocol)) {
       throw new Error('Provide an absolute HTTP or HTTPS test URL with --url.');
     }
     const result = db.prepare(`
-      INSERT INTO entries (id, summary, url, commit_ref) VALUES (?, ?, ?, ?)
+      INSERT INTO entries (id, summary, url, commit_ref, details) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT(commit_ref) DO NOTHING
-    `).run(randomUUID(), summary, url.href, values.commit?.trim() || null);
+    `).run(randomUUID(), summary, url.href, values.commit?.trim() || null, details);
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
   }
 
