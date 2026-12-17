@@ -513,6 +513,9 @@
     });
 
     editCancel.addEventListener('click', () => editDialog.close());
+    editDialog.addEventListener('cancel', event => {
+      if (updates > 0) event.preventDefault();
+    });
     editDialog.addEventListener('close', () => {
       const returnFocus = focusAfterClose?.isConnected ? focusAfterClose
         : editingId ? list.querySelector(`[data-id="${editingId}"] .entry-edit`) : null;
@@ -527,6 +530,8 @@
       if (!id) return;
       const payload = Object.fromEntries(new FormData(editForm));
       editSave.disabled = true; refresh.disabled = true; updates++;
+      editSave.textContent = 'Saving…';
+      editCancel.disabled = true;
       editError.hidden = true;
       try {
         const response = await fetch('/entries/' + id, {
@@ -549,7 +554,8 @@
         editError.textContent = error.message;
         editError.hidden = false;
       } finally {
-        updates--; editSave.disabled = false; refresh.disabled = updates > 0;
+        updates--; editSave.disabled = false; editSave.textContent = 'Save changes';
+        editCancel.disabled = false; refresh.disabled = updates > 0;
       }
     });
 
