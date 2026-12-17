@@ -304,6 +304,7 @@
     if (isSettingsPage) document.title = `Settings · ${document.querySelector('#project-name').textContent} · AI QA Inbox`;
     for (const control of deleteModeControls) control.checked = control.value === savedDeleteMode;
     let updates = 0;
+    let mutationVersion = 0;
     let loading = false;
     let refreshTimer;
     let currentEntries = [];
@@ -467,12 +468,12 @@
         status.classList.remove('error');
         status.textContent = 'Loading your inbox…';
       }
-      const startUpdates = updates;
+      const startMutationVersion = mutationVersion;
       try {
         const response = await fetch('/entries');
         if (!response.ok) throw new Error('Inbox request failed');
         const entries = await response.json();
-        if (updates !== startUpdates) return;
+        if (mutationVersion !== startMutationVersion) return;
         hasLoaded = true;
         const updatedAt = new Date();
         lastUpdated.textContent = `Updated at ${updatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
@@ -654,7 +655,7 @@
       const entry = currentEntries.find(item => item.id === entryId);
       const shouldAutoRemove = checkbox.checked && deleteMode() === 'reviewed';
       let reviewSaved = false;
-      checkbox.disabled = true; updates++; refresh.disabled = true; clearButton.disabled = true;
+      checkbox.disabled = true; mutationVersion++; updates++; refresh.disabled = true; clearButton.disabled = true;
       try {
         const response = await fetch('/entries/' + entryId + '/' + Number(checkbox.checked), { method: 'POST', headers: { 'X-QA-Action': 'review' } });
         if (!response.ok) throw new Error('Review update failed');
@@ -748,7 +749,7 @@
       const id = editingId;
       if (!id) return;
       const payload = Object.fromEntries(new FormData(editForm));
-      editSave.disabled = true; refresh.disabled = true; updates++;
+      editSave.disabled = true; refresh.disabled = true; mutationVersion++; updates++;
       editSave.textContent = 'Saving…';
       editCancel.disabled = true;
       editError.hidden = true;
@@ -780,7 +781,7 @@
 
     async function deleteEntry(id) {
       if (updates > 0) return;
-      updates++; refresh.disabled = true; clearButton.disabled = true;
+      mutationVersion++; updates++; refresh.disabled = true; clearButton.disabled = true;
       try {
         const response = await fetch('/entries/' + id, { method: 'DELETE', headers: { 'X-QA-Action': 'delete' } });
         if (!response.ok) throw new Error('Delete failed');
@@ -800,7 +801,7 @@
 
     async function undoLastDelete() {
       if (!undoToken || updates > 0) return;
-      updates++; undoDeleteButton.disabled = true; refresh.disabled = true;
+      mutationVersion++; updates++; undoDeleteButton.disabled = true; refresh.disabled = true;
       try {
         const response = await fetch('/undo-delete/' + undoToken, { method: 'POST', headers: { 'X-QA-Action': 'undo-delete' } });
         if (!response.ok) {
@@ -825,7 +826,7 @@
     }
 
     async function clearReviewedEntries() {
-      clearButton.disabled = true; refresh.disabled = true; updates++;
+      clearButton.disabled = true; refresh.disabled = true; mutationVersion++; updates++;
       let removed;
       try {
         const response = await fetch('/clear-reviewed', { method: 'POST', headers: { 'X-QA-Action': 'clear-reviewed' } });

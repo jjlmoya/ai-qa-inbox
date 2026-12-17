@@ -19,6 +19,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - The bundled Agent Skill now asks for actionable test steps on every QA entry.
 - First-time setup and agent handoffs now explain how to keep preview links available for later QA.
 
+### Fixed
+
+- A stale auto-refresh response can no longer overwrite a review, edit, delete, or undo that finished while the request was in flight.
+
 ### Changed
 
 - README dashboard and Settings screenshots now link to their full-size images instead of the repository homepage.
