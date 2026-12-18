@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
   ai-qa-inbox init [--update-skill]
-  ai-qa-inbox doctor
+  ai-qa-inbox doctor [--url <local-inbox-url>]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
@@ -22,9 +22,11 @@ const commandHelp = {
 
 Ignore the local queue and install the bundled Agent Skill.
 --update-skill  Replace an existing project copy of the skill.`,
-  doctor: `Usage: ai-qa-inbox doctor
+  doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>]
 
 Check the Node.js runtime and AI QA Inbox setup in this project.
+--url <url>  Also check the version reported by a local inbox server.
+             Must be the root URL on 127.0.0.1, localhost, or [::1].
 This command is read-only; it never creates or changes project files.`,
   add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
 
@@ -70,7 +72,7 @@ async function main() {
 
   const commands = {
     init: { 'update-skill': { type: 'boolean' } },
-    doctor: {},
+    doctor: { url: { type: 'string' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
@@ -82,8 +84,9 @@ async function main() {
   const entry = command === 'add' ? parseAdd(values) : null;
   const port = command === 'serve' ? parsePort(values.port) : null;
   const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
+  const doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'] });
-  if (command === 'doctor') return diagnoseProject();
+  if (command === 'doctor') return diagnoseProject(doctorUrl);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
 
   const { DatabaseSync } = await import('node:sqlite');
@@ -356,12 +359,14 @@ function initializeProject({ updateSkill = false } = {}) {
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 
-async function diagnoseProject() {
+async function diagnoseProject(serverUrl = null) {
   const failures = [];
+  const warnings = [];
   console.log(`AI QA Inbox doctor · ${version}`);
   const report = (state, message) => {
     console.log(`  ${state} ${message}`);
     if (state === 'FAIL') failures.push(message);
+    if (state === 'WARN') warnings.push(message);
   };
   const [major, minor] = process.versions.node.split('.').map(Number);
   if (major > 22 || (major === 22 && minor >= 13)) report('PASS', `Node.js ${process.versions.node}`);
@@ -401,6 +406,17 @@ async function diagnoseProject() {
     }
   }
 
+  try {
+    loadProjectPlaywright();
+    report('PASS', 'Playwright is installed for optional screenshot capture.');
+  } catch (error) {
+    if (error.message.startsWith('Install Playwright in this project first:')) {
+      report('INFO', 'Optional screenshot capture is not set up; install with `npm install --save-dev playwright`.');
+    } else {
+      report('WARN', `Playwright could not be loaded for screenshot capture: ${error.message}`);
+    }
+  }
+
   const databasePath = '.ai-qa-inbox/queue.sqlite';
   if (!existsSync(databasePath)) {
     report('INFO', 'The queue database will be created when you run `add` or `serve`.');
@@ -423,11 +439,35 @@ async function diagnoseProject() {
     }
   }
 
+  if (serverUrl) await diagnoseLocalServer(serverUrl, report);
+
   if (failures.length) {
     console.log(`${failures.length} required check${failures.length === 1 ? '' : 's'} failed.`);
     process.exitCode = 1;
+  } else if (warnings.length) {
+    console.log(`${warnings.length} warning${warnings.length === 1 ? '' : 's'} found; review the setup before relying on it.`);
   } else {
-    console.log('Runtime checks passed. Warnings above are optional setup improvements.');
+    console.log('All checks passed.');
+  }
+}
+
+async function diagnoseLocalServer(url, report) {
+  try {
+    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(3_000) });
+    const runningVersion = response.headers.get('x-ai-qa-inbox-version');
+    const isDashboard = response.headers.get('content-type')?.includes('text/html');
+    await response.body?.cancel();
+    if (response.status !== 200 || !isDashboard) {
+      report('WARN', `The local server returned HTTP ${response.status} instead of the Inbox dashboard.`);
+    } else if (!runningVersion) {
+      report('WARN', 'This server does not report its AI QA Inbox version; it may be an older build. Restart it with `npx ai-qa-inbox serve` to load the installed package.');
+    } else if (runningVersion !== version) {
+      report('WARN', 'This server runs AI QA Inbox ' + runningVersion + ', while this CLI is ' + version + '. Restart it with `npx ai-qa-inbox serve` to load the installed package.');
+    } else {
+      report('PASS', `Local inbox server is running version ${runningVersion}.`);
+    }
+  } catch (error) {
+    report('WARN', `Could not reach the local inbox server (${error.message}); check that serve is running and the URL is correct.`);
   }
 }
 
@@ -454,6 +494,18 @@ function readJsonBody(request, limit = 8192) {
     });
     request.on('error', reject);
   });
+}
+
+function parseDoctorUrl(value) {
+  let url;
+  try { url = new URL(value); }
+  catch { throw new Error('Provide a local inbox URL such as http://127.0.0.1:4317/.'); }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password
+    || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname.toLowerCase())
+    || url.pathname !== '/' || url.search || url.hash) {
+    throw new Error('The doctor URL must be the root of a local inbox on 127.0.0.1, localhost, or [::1].');
+  }
+  return url.href;
 }
 
 function parseHttpUrl(value, label) {

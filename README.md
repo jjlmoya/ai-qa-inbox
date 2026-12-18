@@ -129,7 +129,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | Command | What it does |
 | --- | --- |
 | `ai-qa-inbox init [--update-skill]` | Ignore the local database and install the Agent Skill; replace an existing copy only with `--update-skill` |
-| `ai-qa-inbox doctor` | Check Node.js, SQLite, Git ignore setup, the installed Agent Skill, and queue database without changing files |
+| `ai-qa-inbox doctor [--url <local-inbox-url>]` | Check Node.js, SQLite, Git ignore setup, the installed Agent Skill, optional Playwright capture setup, queue integrity, and optionally the running inbox version without changing files |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit |
 | `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |

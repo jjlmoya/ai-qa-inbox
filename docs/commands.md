@@ -24,9 +24,10 @@ If the inbox is empty, use **Copy agent setup prompt** and paste it into your co
 
 ```sh
 npx ai-qa-inbox doctor
+npx ai-qa-inbox doctor --url http://127.0.0.1:4317/
 ```
 
-Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, the installed Agent Skill matches the package, and an existing queue database passes SQLite's quick integrity check. Missing or outdated setup is reported with the command to fix it. The diagnostic is read-only and does not create the queue or change project files.
+Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, the installed Agent Skill matches the package, optional Playwright screenshot capture is installed, and an existing queue database passes SQLite's quick integrity check. Pass `--url` to compare a running local Inbox server's `X-AI-QA-Inbox-Version` with this CLI and spot an outdated process. The URL must point to the root of a server on `127.0.0.1`, `localhost`, or `[::1]`; remote hosts and paths are rejected. Missing or outdated setup is reported with the command to fix it. The diagnostic only sends a GET request when `--url` is provided; it never stops processes or changes project files.
 
 ## `add`
 

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with `npx ai-qa-inbox doctor` from the project root. It checks the runtime, Git ignore rule, Agent Skill, and existing queue database without changing files.
+Start with `npx ai-qa-inbox doctor` from the project root. It checks the runtime, Git ignore rule, Agent Skill, optional Playwright screenshot setup, and existing queue database without changing files.
 
 ## The command says Node is too old or `node:sqlite` is unavailable
 
@@ -12,7 +12,7 @@ Run `npx ai-qa-inbox serve` from the project root and open the URL it prints. Th
 
 ## The dashboard still looks like an older version
 
-Check the version badge in the top-right of the dashboard or the browser tab title to see which AI QA Inbox version the server loaded. An already-running `serve` process keeps the dashboard files it loaded at startup, even after the package is upgraded. Stop that process in its terminal, run `npx ai-qa-inbox serve` again, then refresh the page. The response also includes the running version in the `X-AI-QA-Inbox-Version` header.
+Check the version badge in the top-right of the dashboard or run `npx ai-qa-inbox doctor --url http://127.0.0.1:4317/` to see which AI QA Inbox version the server loaded. An already-running `serve` process keeps the dashboard files it loaded at startup, even after the package is upgraded. Stop that process in its terminal, run `npx ai-qa-inbox serve` again, then refresh the page. The response also includes the running version in the `X-AI-QA-Inbox-Version` header.
 
 ## My coding agent does not add changes to the inbox
 

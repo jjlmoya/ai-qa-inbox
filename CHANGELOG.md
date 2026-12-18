@@ -2,6 +2,17 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.4] - 2026-12-18
+
+### Changed
+
+- `doctor` now reports whether optional project Playwright is installed for screenshot capture.
+- `doctor --url` can compare a loopback inbox server's version with the installed CLI to detect stale previews.
+
+### Fixed
+
+- `doctor` now fails clearly on a corrupt queue database while leaving its bytes untouched.
+
 ## [0.11.3] - 2026-12-18
 
 ### Added

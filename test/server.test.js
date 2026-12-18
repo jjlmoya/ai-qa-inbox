@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -89,6 +90,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--commit-url <url>/);
   assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
+  assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /local-inbox-url/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
 });
@@ -103,6 +105,7 @@ test('doctor checks project setup without creating or changing files', () => {
   assert.match(missingSetup, /Built-in SQLite module is available/);
   assert.match(missingSetup, /not ignored by Git/);
   assert.match(missingSetup, /Agent Skill is not installed/);
+  assert.match(missingSetup, /Optional screenshot capture is not set up/);
   assert.match(missingSetup, /database will be created/);
   assert.equal(existsSync(database), false);
 
@@ -118,6 +121,13 @@ test('doctor checks project setup without creating or changing files', () => {
   runInit('--update-skill');
   assert.match(runDoctor(), /installed Agent Skill matches this package/);
   assert.equal(existsSync(database), false);
+
+  const playwrightPath = join(doctorProject, 'node_modules', 'playwright');
+  mkdirSync(playwrightPath, { recursive: true });
+  writeFileSync(join(playwrightPath, 'package.json'), JSON.stringify({ name: 'playwright', main: 'index.js' }));
+  writeFileSync(join(playwrightPath, 'index.js'), 'exports.chromium = { launch() {} };');
+  assert.match(runDoctor(), /Playwright is installed for optional screenshot capture/);
+  assert.equal(existsSync(database), false);
 });
 
 test('doctor checks an existing queue database without mutating its entries', () => {
@@ -129,6 +139,59 @@ test('doctor checks an existing queue database without mutating its entries', ()
   const after = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
   assert.equal(after.prepare('SELECT count(*) AS count FROM entries').get().count, beforeCount);
   after.close();
+});
+
+test('doctor fails safely on a corrupt queue database without changing it', () => {
+  const doctorProject = join(project, 'doctor-corrupt-fixture');
+  const queueDirectory = join(doctorProject, '.ai-qa-inbox');
+  const database = join(queueDirectory, 'queue.sqlite');
+  mkdirSync(queueDirectory, { recursive: true });
+  const corruptBytes = Buffer.from('not a SQLite database');
+  writeFileSync(database, corruptBytes);
+
+  assert.throws(() => execFileSync(process.execPath, [cli, 'doctor'], { cwd: doctorProject, encoding: 'utf8' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stdout, /FAIL Could not read the queue database/);
+    return true;
+  });
+  assert.deepEqual(readFileSync(database), corruptBytes);
+});
+
+test('doctor compares an explicitly requested local server version', async () => {
+  const current = execFileSync(process.execPath, [cli, 'doctor', '--url', `${origin}/`], { cwd: project, encoding: 'utf8' });
+  const appVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+  assert.match(current, new RegExp(`Local inbox server is running version ${appVersion}`));
+
+  const staleServer = createServer((request, response) => {
+    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end('<!doctype html><title>Old inbox</title>');
+  });
+  const listening = once(staleServer, 'listening');
+  staleServer.listen(0, '127.0.0.1');
+  await listening;
+  const url = `http://127.0.0.1:${staleServer.address().port}/`;
+  try {
+    const stale = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [cli, 'doctor', '--url', url], { cwd: project, stdio: ['ignore', 'pipe', 'pipe'] });
+      let output = '';
+      let errors = '';
+      child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+      child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
+      child.once('error', reject);
+      child.once('close', code => code === 0 ? resolve(output) : reject(new Error(`doctor exited ${code}: ${errors}`)));
+    });
+    assert.match(stale, /does not report its AI QA Inbox version/);
+    assert.match(stale, /Restart it with `npx ai-qa-inbox serve`/);
+  } finally {
+    const closed = once(staleServer, 'close');
+    staleServer.close();
+    await closed;
+  }
+
+  assert.throws(() => execFileSync(process.execPath, [cli, 'doctor', '--url', 'https://example.com/'], { cwd: project, encoding: 'utf8' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr, /must be the root of a local inbox/);
+    return true;
+  });
 });
 
 test('capture uses the project Playwright package and writes a bounded PNG', () => {
