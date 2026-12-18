@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7f5">
-  <title>QA Inbox · @@PROJECT_NAME@@ · AI QA Inbox</title>
+  <title>QA Inbox · @@PROJECT_NAME@@ · AI QA Inbox v@@VERSION@@</title>
   <style>
     :root {
       color-scheme: light;
@@ -436,7 +436,7 @@
     inboxPage.hidden = isSettingsPage;
     settingsPage.hidden = !isSettingsPage;
     document.body.classList.toggle('on-settings-page', isSettingsPage);
-    if (isSettingsPage) document.title = `Settings · ${document.querySelector('#project-name').textContent} · AI QA Inbox`;
+    if (isSettingsPage) document.title = `Settings · ${document.querySelector('#project-name').textContent} · AI QA Inbox v@@VERSION@@`;
     for (const control of deleteModeControls) control.checked = control.value === savedDeleteMode;
     let updates = 0;
     let mutationVersion = 0;

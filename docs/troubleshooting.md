@@ -8,6 +8,10 @@ Use Node.js 22.13 or newer, then check `node --version` in the same terminal whe
 
 Run `npx ai-qa-inbox serve` from the project root and open the URL it prints. The default starts at port `4317` and tries higher ports if that one is occupied. If you request an explicit port with `--port` and it is occupied, choose another port or use `--port 0` for an operating-system-selected port.
 
+## The dashboard still looks like an older version
+
+Check the browser tab title for the AI QA Inbox version currently served. An already-running `serve` process keeps the dashboard files it loaded at startup, even after the package is upgraded. Stop that process in its terminal, run `npx ai-qa-inbox serve` again, then refresh the page. The response also includes the running version in the `X-AI-QA-Inbox-Version` header.
+
 ## My coding agent does not add changes to the inbox
 
 Run `npx ai-qa-inbox init` from the project root and confirm `.agents/skills/ai-qa-inbox/SKILL.md` exists. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with:

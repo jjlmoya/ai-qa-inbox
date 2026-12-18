@@ -182,8 +182,9 @@ after(async () => {
 test('delete and reviewed cleanup require same-origin action headers', async () => {
   const page = await fetch(origin);
   assert.equal(page.status, 200);
+  assert.equal(page.headers.get('x-ai-qa-inbox-version'), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
   const html = await page.text();
-  assert.match(html, new RegExp(`<title>QA Inbox · ${basename(project)} · AI QA Inbox</title>`));
+  assert.match(html, new RegExp(`<title>QA Inbox · ${basename(project)} · AI QA Inbox v${JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version}</title>`));
   assert.match(html, new RegExp(`<span class="project-name" id="project-name" title="Project: ${basename(project)}">${basename(project)}</span>`));
   assert.match(html, /id="confirm-dialog"/);
   assert.match(html, /id="undo-delete"/);
@@ -195,6 +196,12 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /visual-comparison/);
   assert.match(html, /Visual comparison for/);
   assert.match(html, /id="comparison-dialog"/);
+  const settingsPage = await fetch(`${origin}/settings`);
+  assert.equal(settingsPage.headers.get('x-ai-qa-inbox-version'), page.headers.get('x-ai-qa-inbox-version'));
+  assert.equal(settingsPage.status, 200);
+  const settingsHtml = await settingsPage.text();
+  const appVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+  assert.ok(settingsHtml.includes(`document.title = \`Settings · \${document.querySelector('#project-name').textContent} · AI QA Inbox v${appVersion}\`;`));
   assert.match(html, /id="comparison-capture-switch" role="group" aria-label="Choose viewport"/);
   assert.match(html, /id="comparison-before"/);
   assert.match(html, /id="comparison-after"/);
@@ -215,9 +222,6 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /Compare before and after for/);
   assert.match(html, /ArrowLeft/);
   assert.doesNotMatch(html, /id="order"|id="filter"|id="auto-refresh"/);
-  const settingsPage = await fetch(`${origin}/settings`);
-  assert.equal(settingsPage.status, 200);
-  const settingsHtml = await settingsPage.text();
   assert.match(settingsHtml, /id="settings-page"/);
   assert.match(settingsHtml, /Auto-remove when marked reviewed/);
   assert.match(settingsHtml, /id="settings-order"/);

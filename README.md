@@ -40,7 +40,7 @@ npx ai-qa-inbox init
 npx ai-qa-inbox serve
 ```
 
-Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). `init` keeps the inbox database out of Git and installs the bundled Agent Skill, which teaches compatible coding agents how to leave review handoffs in this project.
+Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). `init` keeps the inbox database out of Git and installs the bundled Agent Skill, which teaches compatible coding agents how to leave review handoffs in this project. After upgrading AI QA Inbox, restart its existing `serve` process; the browser tab title shows which version the server loaded.
 
 To try the review flow manually, first start your app's preview server. Then add an entry from a second terminal, replacing the example URL with the actual page you want to review:
 

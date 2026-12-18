@@ -2,6 +2,13 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.1] - 2026-12-18
+
+### Added
+
+- The browser tab title and `X-AI-QA-Inbox-Version` response header identify the version loaded by the running inbox server.
+- Troubleshooting now explains that `serve` must be restarted after upgrading the package because it loads the dashboard at startup.
+
 ## [0.11.0] - 2026-12-18
 
 ### Added

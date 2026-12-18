@@ -405,7 +405,8 @@ function serve(db, port, { fallback = false } = {}) {
   const projectName = basename(process.cwd()) || 'Project';
   const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const html = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8')
-    .replaceAll('@@PROJECT_NAME@@', escapeHtml(projectName));
+    .replaceAll('@@PROJECT_NAME@@', escapeHtml(projectName))
+    .replaceAll('@@VERSION@@', version);
   const purgeExpiredUndo = () => transaction(db, () => {
     db.prepare('DELETE FROM undo_visuals WHERE slot IN (SELECT slot FROM undo_entry WHERE deleted_at < ?)').run(Date.now() - 30_000);
     return db.prepare('DELETE FROM undo_entry WHERE deleted_at < ?').run(Date.now() - 30_000);
@@ -415,6 +416,7 @@ function serve(db, port, { fallback = false } = {}) {
   undoCleanupTimer.unref();
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
+    response.setHeader('X-AI-QA-Inbox-Version', version);
     response.setHeader('X-Content-Type-Options', 'nosniff');
     response.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'");
     if (request.headers.host !== host) return response.writeHead(403).end();
