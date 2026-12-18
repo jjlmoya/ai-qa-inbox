@@ -165,7 +165,9 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
 
 test('Reveal paints the clipped before image above the after image', () => {
   const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
-  assert.match(dashboard, /\.comparison-wipe-before-clip\s*\{[^}]*z-index:\s*1;/);
+  assert.match(dashboard, /\.comparison-wipe-before-clip\s*\{[^}]*z-index:\s*1;[^}]*background:\s*#e9eeea;/);
+  assert.match(dashboard, /\.comparison-wipe\s*\{[^}]*background:\s*#e9eeea;/);
+  assert.match(dashboard, /\.comparison-wipe-divider, \.comparison-wipe-label\s*\{\s*z-index:\s*2;/);
   assert.match(dashboard, /<div class="comparison-wipe-before-clip"><img id="comparison-wipe-before"[^>]*><\/div>\s*<img id="comparison-wipe-after"/);
 });
 

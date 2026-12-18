@@ -2,6 +2,13 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.2] - 2026-12-18
+
+### Fixed
+
+- Reveal fills empty space around a smaller before screenshot with the neutral stage color, preventing after pixels from showing through when screenshot dimensions differ.
+- The before/after labels and divider remain visible above the clipped before layer.
+
 ## [0.11.1] - 2026-12-18
 
 ### Added
