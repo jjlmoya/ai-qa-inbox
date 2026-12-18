@@ -2,6 +2,14 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.9.0] - 2026-12-17
+
+### Added
+
+- Reveal can zoom both screenshots together up to 400%, pan the enlarged area, and reset the view. The divider stays fixed while panning and remains keyboard accessible.
+- Reveal reports when the before and after screenshot dimensions differ and recommends capturing the same route, viewport, and scroll position.
+- The README now explains dimension warnings and the zoom and pan controls.
+
 ## [0.8.0] - 2026-12-17
 
 ### Added

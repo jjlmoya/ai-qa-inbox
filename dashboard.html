@@ -98,17 +98,25 @@
     .comparison-switch button[aria-pressed="true"] { border-color: #d7e8dc; background: #fff; color: var(--green); box-shadow: 0 1px 3px rgb(23 35 30 / .08); }
     .comparison-hint { margin: 8px 0 -4px; color: var(--muted); font-size: .76rem; }
     .comparison-hint[hidden] { display: none; }
+    .comparison-tools { display: flex; align-items: center; gap: 7px; margin: 9px 0 -4px; }
+    .comparison-tools[hidden] { display: none; }
+    .comparison-tools button { min-width: 38px; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--ink); font-size: .78rem; font-weight: 650; }
+    .comparison-tools button:disabled { opacity: .45; cursor: not-allowed; }
+    .comparison-tools button[aria-pressed="true"] { border-color: #b7d7c1; background: #edf6ef; color: var(--green); }
+    .comparison-zoom-value { min-width: 44px; color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; text-align: center; }
     .comparison-image-info { margin: 8px 0 -4px; padding: 8px 10px; border-radius: 8px; background: #f3f8f4; color: #53665b; font-size: .76rem; line-height: 1.45; }
     .comparison-image-info[hidden] { display: none; }
     .comparison-image-info.mismatch { background: #fff7e8; color: #795500; }
     .comparison-stage { display: grid; min-height: 180px; place-items: center; margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f5f7f5; }
     .comparison-full-image { display: block; max-width: 100%; max-height: min(70vh, 760px); object-fit: contain; }
     .comparison-full-image[hidden] { display: none; }
-    .comparison-wipe { position: relative; width: auto; max-width: 100%; height: min(60vh, 654px); aspect-ratio: var(--comparison-aspect, 4 / 3); overflow: hidden; background: #e9eeea; touch-action: pan-y; }
+    .comparison-wipe { position: relative; width: auto; max-width: 100%; height: min(60vh, 654px); aspect-ratio: var(--comparison-aspect, 4 / 3); overflow: hidden; background: #e9eeea; touch-action: none; cursor: ew-resize; }
     .comparison-wipe[hidden] { display: none; }
-    .comparison-wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-    .comparison-wipe img:first-child { clip-path: inset(0 calc(100% - var(--wipe-position, 50%)) 0 0); }
-    .comparison-wipe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+    .comparison-wipe img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translate(var(--comparison-pan-x, 0px), var(--comparison-pan-y, 0px)) scale(var(--comparison-scale, 1)); transform-origin: center; }
+    .comparison-wipe.is-panning { cursor: grab; }
+    .comparison-wipe.is-dragging { cursor: grabbing; }
+    .comparison-wipe-before-clip { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--wipe-position, 50%)) 0 0); }
+    .comparison-wipe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; cursor: ew-resize; }
     .comparison-wipe:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
     .comparison-wipe-divider { position: absolute; top: 0; bottom: 0; left: var(--wipe-position, 50%); width: 2px; background: #fff; box-shadow: 0 0 0 1px rgb(23 35 30 / .35), 0 0 12px rgb(0 0 0 / .2); pointer-events: none; }
     .comparison-wipe-divider::after { position: absolute; top: 50%; left: 50%; display: grid; width: 38px; height: 38px; place-items: center; border: 2px solid #fff; border-radius: 50%; background: var(--green); color: #fff; content: '↔'; font-size: 19px; font-weight: 750; transform: translate(-50%, -50%); box-shadow: 0 2px 8px rgb(0 0 0 / .2); }
@@ -333,12 +341,19 @@
       <button type="button" id="comparison-reveal" aria-pressed="false">Reveal</button>
     </div>
     <p class="comparison-hint" id="comparison-hint" hidden>Drag the handle or use ← / → to move the divider.</p>
+    <div class="comparison-tools" id="comparison-tools" role="group" aria-label="Reveal zoom and pan" hidden>
+      <button type="button" id="comparison-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+      <span class="comparison-zoom-value" id="comparison-zoom-value" aria-live="polite">100%</span>
+      <button type="button" id="comparison-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+      <button type="button" id="comparison-pan" aria-pressed="false" disabled>Pan image</button>
+      <button type="button" id="comparison-reset-view">Reset view</button>
+    </div>
     <p class="comparison-image-info" id="comparison-image-info" aria-live="polite" hidden></p>
     <figure class="comparison-stage">
       <figcaption id="comparison-caption"></figcaption>
       <img class="comparison-full-image" id="comparison-image" alt="">
       <div class="comparison-wipe" id="comparison-wipe" hidden>
-        <img id="comparison-wipe-before" alt="">
+        <div class="comparison-wipe-before-clip"><img id="comparison-wipe-before" alt=""></div>
         <img id="comparison-wipe-after" alt="">
         <span class="comparison-wipe-label before" aria-hidden="true">BEFORE</span>
         <span class="comparison-wipe-label after" aria-hidden="true">AFTER</span>
@@ -369,6 +384,12 @@
     const comparisonImage = document.querySelector('#comparison-image');
     const comparisonRevealButton = document.querySelector('#comparison-reveal');
     const comparisonHint = document.querySelector('#comparison-hint');
+    const comparisonTools = document.querySelector('#comparison-tools');
+    const comparisonZoomOut = document.querySelector('#comparison-zoom-out');
+    const comparisonZoomIn = document.querySelector('#comparison-zoom-in');
+    const comparisonZoomValue = document.querySelector('#comparison-zoom-value');
+    const comparisonPanButton = document.querySelector('#comparison-pan');
+    const comparisonResetView = document.querySelector('#comparison-reset-view');
     const comparisonImageInfo = document.querySelector('#comparison-image-info');
     const comparisonWipe = document.querySelector('#comparison-wipe');
     const comparisonWipeBefore = document.querySelector('#comparison-wipe-before');
@@ -416,6 +437,11 @@
     let editingId = null;
     let comparingEntry = null;
     let comparisonSide = 'before';
+    let comparisonZoom = 1;
+    let comparisonPanX = 0;
+    let comparisonPanY = 0;
+    let comparisonPanMode = false;
+    let comparisonPointer = null;
     let comparisonView = 'side';
     let undoToken = null;
     let undoEntry = null;
@@ -744,6 +770,8 @@
       comparisonImage.hidden = false;
       comparisonWipe.hidden = true;
       comparisonHint.hidden = true;
+      comparisonTools.hidden = true;
+      resetComparisonViewport();
       comparisonImageInfo.hidden = true;
       comparisonImage.src = before ? comparingEntry.before_image_url : comparingEntry.image_url;
       comparisonImage.alt = `${before ? 'Before' : 'After'} view of the changed area for ${comparingEntry.summary}`;
@@ -758,6 +786,8 @@
       comparisonImage.hidden = true;
       comparisonWipe.hidden = false;
       comparisonHint.hidden = false;
+      comparisonTools.hidden = false;
+      resetComparisonViewport();
       comparisonImageInfo.hidden = true;
       comparisonWipeBefore.src = comparingEntry.before_image_url;
       comparisonWipeBefore.alt = `Before screenshot for ${comparingEntry.summary}`;
@@ -778,6 +808,88 @@
       const beforePercent = Number(comparisonWipeRange.value);
       comparisonWipe.style.setProperty('--wipe-position', `${beforePercent}%`);
       comparisonWipeRange.setAttribute('aria-valuetext', `${beforePercent}% before, ${100 - beforePercent}% after`);
+    }
+
+    function updateComparisonViewport() {
+      if (comparisonZoom <= 1) {
+        comparisonPanX = 0;
+        comparisonPanY = 0;
+        setComparisonPanMode(false);
+      } else {
+        const bounds = comparisonWipe.getBoundingClientRect();
+        comparisonPanX = clampComparisonPan(comparisonPanX, bounds.width);
+        comparisonPanY = clampComparisonPan(comparisonPanY, bounds.height);
+      }
+      comparisonWipe.style.setProperty('--comparison-scale', String(comparisonZoom));
+      comparisonWipe.style.setProperty('--comparison-pan-x', `${comparisonPanX}px`);
+      comparisonWipe.style.setProperty('--comparison-pan-y', `${comparisonPanY}px`);
+      comparisonZoomValue.textContent = `${Math.round(comparisonZoom * 100)}%`;
+      comparisonZoomOut.disabled = comparisonZoom <= 1;
+      comparisonZoomIn.disabled = comparisonZoom >= 4;
+      comparisonPanButton.disabled = comparisonZoom <= 1;
+    }
+
+    function setComparisonPanMode(enabled) {
+      comparisonPanMode = Boolean(enabled && comparisonZoom > 1);
+      comparisonPanButton.setAttribute('aria-pressed', String(comparisonPanMode));
+      comparisonWipe.classList.toggle('is-panning', comparisonPanMode);
+      comparisonHint.textContent = comparisonPanMode
+        ? 'Drag the image to inspect details; turn off Pan image to drag the divider. Arrow keys still move the divider.'
+        : 'Drag the handle or use ← / → to move the divider.';
+    }
+
+    function resetComparisonViewport() {
+      comparisonZoom = 1;
+      comparisonPanX = 0;
+      comparisonPanY = 0;
+      setComparisonPanMode(false);
+      updateComparisonViewport();
+    }
+
+    function setComparisonDividerFromPointer(event) {
+      const bounds = comparisonWipe.getBoundingClientRect();
+      comparisonWipeRange.value = String(Math.max(0, Math.min(100, ((event.clientX - bounds.left) / bounds.width) * 100)));
+      updateComparisonWipe();
+    }
+
+    function clampComparisonPan(value, size) {
+      return Math.max(-size * (comparisonZoom - 1) / 2, Math.min(size * (comparisonZoom - 1) / 2, value));
+    }
+
+    function onComparisonPointerDown(event) {
+      if (event.button !== 0 || comparisonWipe.hidden) return;
+      event.preventDefault();
+      comparisonPointer = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        panX: comparisonPanX,
+        panY: comparisonPanY,
+      };
+      comparisonWipe.setPointerCapture(event.pointerId);
+      comparisonWipe.classList.add('is-dragging');
+      if (comparisonPanMode) return;
+      comparisonWipeRange.focus({ preventScroll: true });
+      setComparisonDividerFromPointer(event);
+    }
+
+    function onComparisonPointerMove(event) {
+      if (!comparisonPointer || comparisonPointer.id !== event.pointerId) return;
+      if (comparisonPanMode) {
+        const bounds = comparisonWipe.getBoundingClientRect();
+        comparisonPanX = clampComparisonPan(comparisonPointer.panX + event.clientX - comparisonPointer.x, bounds.width);
+        comparisonPanY = clampComparisonPan(comparisonPointer.panY + event.clientY - comparisonPointer.y, bounds.height);
+        updateComparisonViewport();
+        return;
+      }
+      setComparisonDividerFromPointer(event);
+    }
+
+    function onComparisonPointerUp(event) {
+      if (!comparisonPointer || comparisonPointer.id !== event.pointerId) return;
+      comparisonPointer = null;
+      comparisonWipe.classList.remove('is-dragging');
+      if (comparisonWipe.hasPointerCapture(event.pointerId)) comparisonWipe.releasePointerCapture(event.pointerId);
     }
 
     function updateComparisonAspect() {
@@ -1093,6 +1205,14 @@
     comparisonSwitchButtons.forEach(button => button.addEventListener('click', () => showComparisonSide(button.dataset.side)));
     comparisonRevealButton.addEventListener('click', showComparisonReveal);
     comparisonWipeRange.addEventListener('input', updateComparisonWipe);
+    comparisonZoomOut.addEventListener('click', () => { comparisonZoom = Math.max(1, Math.round((comparisonZoom - .25) * 100) / 100); updateComparisonViewport(); });
+    comparisonZoomIn.addEventListener('click', () => { comparisonZoom = Math.min(4, Math.round((comparisonZoom + .25) * 100) / 100); updateComparisonViewport(); });
+    comparisonPanButton.addEventListener('click', () => setComparisonPanMode(!comparisonPanMode));
+    comparisonResetView.addEventListener('click', resetComparisonViewport);
+    comparisonWipe.addEventListener('pointerdown', onComparisonPointerDown);
+    comparisonWipe.addEventListener('pointermove', onComparisonPointerMove);
+    comparisonWipe.addEventListener('pointerup', onComparisonPointerUp);
+    comparisonWipe.addEventListener('pointercancel', onComparisonPointerUp);
     comparisonDialog.addEventListener('click', event => {
       if (event.target === comparisonDialog) comparisonDialog.close();
     });
