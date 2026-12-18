@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.6] - 2026-12-19
+
+### Added
+
+- `add` warns when a before/after pair has different PNG, JPEG, or WebP dimensions so agents can correct captures before QA.
+
 ## [0.11.5] - 2026-12-19
 
 ### Changed

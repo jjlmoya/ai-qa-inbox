@@ -153,6 +153,7 @@ async function main() {
       return inserted;
     });
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
+    if (result.changes) entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${warning}`));
   }
 
   if (command === 'clear') {
@@ -287,6 +288,7 @@ function parseAdd(values) {
     const captures = manifest?.captures;
     if (!Array.isArray(captures) || captures.length < 1 || captures.length > 4) throw new Error('The visuals manifest must contain 1 to 4 captures.');
     const labels = new Set();
+    const visualWarnings = [];
     const visuals = captures.map((capture, index) => {
       const label = typeof capture?.label === 'string' ? capture.label.trim() : '';
       if (!label || label.length > 80) throw new Error('Give every capture a label of 1 to 80 characters.');
@@ -298,28 +300,35 @@ function parseAdd(values) {
       }
       const beforeImage = readImage(resolve(dirname(manifestPath), capture.before));
       const afterImage = readImage(resolve(dirname(manifestPath), capture.after));
+      const dimensionWarning = screenshotDimensionWarning(label, beforeImage.dimensions, afterImage.dimensions);
+      if (dimensionWarning) visualWarnings.push(dimensionWarning);
       return { label, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data, imageMime: afterImage.mime, imageData: afterImage.data };
     });
     return {
       id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '',
       imageLabel: visuals[0].label, imageMime: visuals[0].imageMime, imageData: visuals[0].imageData,
       beforeImageMime: visuals[0].beforeImageMime, beforeImageData: visuals[0].beforeImageData,
-      additionalVisuals: visuals.slice(1),
+      additionalVisuals: visuals.slice(1), visualWarnings,
     };
   }
   if (values['before-image'] && !values.image) throw new Error('Provide --image with --before-image to complete the visual comparison.');
-  const { mime: imageMime, data: imageData } = readImage(values.image);
-  const { mime: beforeImageMime, data: beforeImageData } = readImage(values['before-image']);
-  return { id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageLabel: 'Before / after', imageMime, imageData, beforeImageMime, beforeImageData, additionalVisuals: [] };
+  const image = readImage(values.image);
+  const beforeImage = readImage(values['before-image']);
+  const dimensionWarning = screenshotDimensionWarning('Before / after', beforeImage.dimensions, image.dimensions);
+  return {
+    id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageLabel: 'Before / after',
+    imageMime: image.mime, imageData: image.data, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data,
+    additionalVisuals: [], visualWarnings: dimensionWarning ? [dimensionWarning] : [],
+  };
 }
 
 function readImage(path) {
-  if (!path) return { mime: '', data: null };
+  if (!path) return { mime: '', data: null, dimensions: null };
   if (statSync(path).size > 3 * 1024 * 1024) throw new Error('Keep each screenshot under 3 MB.');
   const data = readFileSync(path);
   const mime = getImageMime(data);
   if (!mime) throw new Error('Use PNG, JPEG, or WebP screenshots.');
-  return { mime, data };
+  return { mime, data, dimensions: getImageDimensions(data, mime) };
 }
 
 function getImageMime(data) {
@@ -327,6 +336,58 @@ function getImageMime(data) {
   if (data.length >= 3 && data[0] === 255 && data[1] === 216 && data[2] === 255) return 'image/jpeg';
   if (data.length >= 12 && data.toString('ascii', 0, 4) === 'RIFF' && data.toString('ascii', 8, 12) === 'WEBP') return 'image/webp';
   return '';
+}
+
+function getImageDimensions(data, mime) {
+  if (mime === 'image/png' && data.length >= 24) {
+    const width = data.readUInt32BE(16);
+    const height = data.readUInt32BE(20);
+    return width && height ? { width, height } : null;
+  }
+  if (mime === 'image/webp' && data.length >= 25) {
+    const chunk = data.toString('ascii', 12, 16);
+    if (chunk === 'VP8X' && data.length >= 30) {
+      const width = 1 + data.readUIntLE(24, 3);
+      const height = 1 + data.readUIntLE(27, 3);
+      return { width, height };
+    }
+    if (chunk === 'VP8L' && data[20] === 0x2f && data.length >= 25) {
+      const width = 1 + data[21] + ((data[22] & 0x3f) << 8);
+      const height = 1 + ((data[22] >> 6) | (data[23] << 2) | ((data[24] & 0x0f) << 10));
+      return { width, height };
+    }
+    if (chunk === 'VP8 ' && data.length >= 30 && data[23] === 0x9d && data[24] === 0x01 && data[25] === 0x2a) {
+      const width = data.readUInt16LE(26) & 0x3fff;
+      const height = data.readUInt16LE(28) & 0x3fff;
+      return width && height ? { width, height } : null;
+    }
+    return null;
+  }
+  if (mime === 'image/jpeg' && data.length >= 4) {
+    const frameMarkers = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+    let offset = 2;
+    while (offset + 3 < data.length) {
+      if (data[offset] !== 0xff) { offset++; continue; }
+      while (data[offset] === 0xff) offset++;
+      const marker = data[offset++];
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd9)) continue;
+      if (offset + 2 > data.length) return null;
+      const segmentLength = data.readUInt16BE(offset);
+      if (segmentLength < 2 || offset + segmentLength > data.length) return null;
+      if (frameMarkers.has(marker) && segmentLength >= 7) {
+        const height = data.readUInt16BE(offset + 3);
+        const width = data.readUInt16BE(offset + 5);
+        return width && height ? { width, height } : null;
+      }
+      offset += segmentLength;
+    }
+  }
+  return null;
+}
+
+function screenshotDimensionWarning(label, before, after) {
+  if (!before || !after || (before.width === after.width && before.height === after.height)) return '';
+  return `${label}: before ${before.width} × ${before.height}, after ${after.width} × ${after.height}. Capture the same route, viewport, and scroll position for a clearer comparison.`;
 }
 
 function initializeProject({ updateSkill = false } = {}) {

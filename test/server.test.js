@@ -26,6 +26,28 @@ function addEntry(summary, commit, image, beforeImage) {
   });
 }
 
+function imageFixture(format, width, height) {
+  if (format === 'png') {
+    const data = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64');
+    data.writeUInt32BE(width, 16);
+    data.writeUInt32BE(height, 20);
+    return data;
+  }
+  if (format === 'jpeg') {
+    const data = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x07, 0x08, height >> 8, height & 0xff, width >> 8, width & 0xff, 0xff, 0xd9]);
+    return data;
+  }
+  const data = Buffer.alloc(30);
+  data.write('RIFF', 0);
+  data.writeUInt32LE(22, 4);
+  data.write('WEBP', 8);
+  data.write('VP8X', 12);
+  data.writeUInt32LE(10, 16);
+  data.writeUIntLE(width - 1, 24, 3);
+  data.writeUIntLE(height - 1, 27, 3);
+  return data;
+}
+
 function startServer() {
   server = spawn(process.execPath, [cli, 'serve', '--port', '0'], {
     cwd: project,
@@ -432,6 +454,40 @@ test('add enforces the dashboard summary limit', async () => {
     assert.match(error.stderr.toString(), /Keep the summary under 500 characters/);
     return true;
   });
+});
+
+test('add warns about mismatched screenshot dimensions for PNG, JPEG, WebP, and labelled captures', () => {
+  const fixture = join(project, 'dimension-warning-fixture');
+  mkdirSync(fixture);
+  for (const [format, extension] of [['png', 'png'], ['jpeg', 'jpg'], ['webp', 'webp']]) {
+    const before = join(fixture, `before.${extension}`);
+    const after = join(fixture, `after.${extension}`);
+    writeFileSync(before, imageFixture(format, 40, 24));
+    writeFileSync(after, imageFixture(format, 48, 24));
+    const output = execFileSync(process.execPath, [
+      cli, 'add', '--summary', `Compare ${format} captures`, '--url', `${origin}/preview`,
+      '--before-image', before, '--image', after, '--commit', `test-dimensions-${format}`,
+    ], { cwd: fixture, encoding: 'utf8' });
+    assert.match(output, /WARN Screenshot dimensions differ: Before \/ after: before 40 × 24, after 48 × 24/);
+  }
+
+  const matchedBefore = join(fixture, 'matched-before.png');
+  const matchedAfter = join(fixture, 'matched-after.png');
+  writeFileSync(matchedBefore, imageFixture('png', 40, 24));
+  writeFileSync(matchedAfter, imageFixture('png', 40, 24));
+  const matched = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Compare matching captures', '--url', `${origin}/preview`,
+    '--before-image', matchedBefore, '--image', matchedAfter, '--commit', 'test-dimensions-match',
+  ], { cwd: fixture, encoding: 'utf8' });
+  assert.doesNotMatch(matched, /WARN Screenshot dimensions differ/);
+
+  const manifestPath = join(fixture, 'captures.json');
+  writeFileSync(manifestPath, JSON.stringify({ captures: [{ label: 'Mobile', before: 'before.png', after: 'after.png' }] }));
+  const manifest = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Compare labelled captures', '--url', `${origin}/preview`,
+    '--visuals-file', manifestPath, '--commit', 'test-dimensions-manifest',
+  ], { cwd: fixture, encoding: 'utf8' });
+  assert.match(manifest, /WARN Screenshot dimensions differ: Mobile: before 40 × 24, after 48 × 24/);
 });
 
 test('labelled viewport comparisons are served and survive undo', async () => {

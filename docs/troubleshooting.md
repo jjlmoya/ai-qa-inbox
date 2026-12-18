@@ -18,6 +18,8 @@ Check the version badge in the top-right of the dashboard or run `npx ai-qa-inbo
 
 Choose **Before** in the comparison viewer to inspect the saved baseline by itself. The viewer shows each uploaded capture as-is; it does not add pixels from **After** to **Before**. If the changed state is already visible in **Before**, replace the baseline with a capture made before the change. Use the same route, viewport, scroll position, and UI state for both captures. If the original state cannot be reproduced reliably, submit the after screenshot without a before/after pair.
 
+If the CLI reports different screenshot dimensions when adding the pair, check that both files show the same component at the same viewport. The warning is advisory; the pair is still added so intentionally different sizes remain supported.
+
 ## My coding agent does not add changes to the inbox
 
 Run `npx ai-qa-inbox init` from the project root and confirm `.agents/skills/ai-qa-inbox/SKILL.md` exists. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with:
