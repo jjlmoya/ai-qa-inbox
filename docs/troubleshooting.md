@@ -12,7 +12,7 @@ Run `npx ai-qa-inbox serve` from the project root and open the URL it prints. Th
 
 ## The dashboard still looks like an older version
 
-Check the version badge in the top-right of the dashboard or run `npx ai-qa-inbox doctor --url http://127.0.0.1:4317/` to see which AI QA Inbox version the server loaded. An already-running `serve` process keeps the dashboard files it loaded at startup, even after the package is upgraded. Stop that process in its terminal, run `npx ai-qa-inbox serve` again, then refresh the page. The response also includes the running version in the `X-AI-QA-Inbox-Version` header.
+Check the version badge in the top-right of the dashboard or run `npx ai-qa-inbox doctor --url http://127.0.0.1:4317/` to verify which AI QA Inbox version the server loaded. This command exits with an error when the server is unreachable, older, or cannot report its version. An already-running `serve` process keeps the dashboard files it loaded at startup, even after the package is upgraded. Stop that process in its terminal, run `npx ai-qa-inbox serve` again, then refresh the page. The response also includes the running version in the `X-AI-QA-Inbox-Version` header.
 
 ## The Before image already shows the changed state
 

@@ -503,7 +503,7 @@ async function diagnoseProject(serverUrl = null) {
   if (serverUrl) await diagnoseLocalServer(serverUrl, report);
 
   if (failures.length) {
-    console.log(`${failures.length} required check${failures.length === 1 ? '' : 's'} failed.`);
+    console.log(`${failures.length} check${failures.length === 1 ? '' : 's'} failed.`);
     process.exitCode = 1;
   } else if (warnings.length) {
     console.log(`${warnings.length} warning${warnings.length === 1 ? '' : 's'} found; review the setup before relying on it.`);
@@ -519,16 +519,16 @@ async function diagnoseLocalServer(url, report) {
     const isDashboard = response.headers.get('content-type')?.includes('text/html');
     await response.body?.cancel();
     if (response.status !== 200 || !isDashboard) {
-      report('WARN', `The local server returned HTTP ${response.status} instead of the Inbox dashboard.`);
+      report('FAIL', `The local server returned HTTP ${response.status} instead of the Inbox dashboard.`);
     } else if (!runningVersion) {
-      report('WARN', 'This server does not report its AI QA Inbox version; it may be an older build. Restart it with `npx ai-qa-inbox serve` to load the installed package.');
+      report('FAIL', 'This server does not report its AI QA Inbox version; it may be an older build. Restart it with `npx ai-qa-inbox serve` to load the installed package.');
     } else if (runningVersion !== version) {
-      report('WARN', 'This server runs AI QA Inbox ' + runningVersion + ', while this CLI is ' + version + '. Restart it with `npx ai-qa-inbox serve` to load the installed package.');
+      report('FAIL', 'This server runs AI QA Inbox ' + runningVersion + ', while this CLI is ' + version + '. Restart it with `npx ai-qa-inbox serve` to load the installed package.');
     } else {
       report('PASS', `Local inbox server is running version ${runningVersion}.`);
     }
   } catch (error) {
-    report('WARN', `Could not reach the local inbox server (${error.message}); check that serve is running and the URL is correct.`);
+    report('FAIL', `Could not reach the local inbox server (${error.message}); check that serve is running and the URL is correct.`);
   }
 }
 

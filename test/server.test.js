@@ -218,7 +218,8 @@ test('doctor compares an explicitly requested local server version', async () =>
   const listening = once(staleServer, 'listening');
   staleServer.listen(0, '127.0.0.1');
   await listening;
-  const url = `http://127.0.0.1:${staleServer.address().port}/`;
+  const stalePort = staleServer.address().port;
+  const url = `http://127.0.0.1:${stalePort}/`;
   try {
     const stale = await new Promise((resolve, reject) => {
       const child = spawn(process.execPath, [cli, 'doctor', '--url', url], { cwd: project, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -227,15 +228,55 @@ test('doctor compares an explicitly requested local server version', async () =>
       child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
       child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
       child.once('error', reject);
-      child.once('close', code => code === 0 ? resolve(output) : reject(new Error(`doctor exited ${code}: ${errors}`)));
+      child.once('close', code => code === 1 ? resolve(output) : reject(new Error(`doctor exited ${code}: ${errors}`)));
     });
-    assert.match(stale, /does not report its AI QA Inbox version/);
+    assert.match(stale, /FAIL This server does not report its AI QA Inbox version/);
     assert.match(stale, /Restart it with `npx ai-qa-inbox serve`/);
+    assert.match(stale, /1 check failed/);
   } finally {
     const closed = once(staleServer, 'close');
     staleServer.close();
     await closed;
   }
+
+  const mismatchedServer = createServer((request, response) => {
+    response.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'X-AI-QA-Inbox-Version': '0.0.1',
+    }).end('<!doctype html><title>Old inbox</title>');
+  });
+  const mismatchedListening = once(mismatchedServer, 'listening');
+  mismatchedServer.listen(0, '127.0.0.1');
+  await mismatchedListening;
+  try {
+    const mismatchedUrl = `http://127.0.0.1:${mismatchedServer.address().port}/`;
+    const result = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [cli, 'doctor', '--url', mismatchedUrl], { cwd: project, stdio: ['ignore', 'pipe', 'pipe'] });
+      let output = '';
+      let errors = '';
+      child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+      child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
+      child.once('error', reject);
+      child.once('close', code => code === 1 ? resolve(output) : reject(new Error(`doctor exited ${code}: ${errors}`)));
+    });
+    assert.match(result, /FAIL This server runs AI QA Inbox 0\.0\.1/);
+    assert.match(result, /Restart it with `npx ai-qa-inbox serve`/);
+  } finally {
+    const closed = once(mismatchedServer, 'close');
+    mismatchedServer.close();
+    await closed;
+  }
+
+  const unreachable = await new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [cli, 'doctor', '--url', `http://127.0.0.1:${stalePort}/`], { cwd: project, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    let errors = '';
+    child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+    child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
+    child.once('error', reject);
+    child.once('close', code => code === 1 ? resolve(output) : reject(new Error(`doctor exited ${code}: ${errors}`)));
+  });
+  assert.match(unreachable, /FAIL Could not reach the local inbox server/);
 
   assert.throws(() => execFileSync(process.execPath, [cli, 'doctor', '--url', 'https://example.com/'], { cwd: project, encoding: 'utf8' }), error => {
     assert.equal(error.status, 1);

@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.8] - 2026-12-19
+
+### Changed
+
+- `doctor --url` now exits with an error when the requested server is unreachable, outdated, or cannot report its version.
+
 ## [0.11.7] - 2026-12-19
 
 ### Fixed
