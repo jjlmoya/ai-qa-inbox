@@ -37,6 +37,34 @@ function imageFixture(format, width, height) {
     const data = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x07, 0x08, height >> 8, height & 0xff, width >> 8, width & 0xff, 0xff, 0xd9]);
     return data;
   }
+  if (format === 'webp-vp8l') {
+    const data = Buffer.alloc(25);
+    data.write('RIFF', 0);
+    data.writeUInt32LE(17, 4);
+    data.write('WEBP', 8);
+    data.write('VP8L', 12);
+    data.writeUInt32LE(5, 16);
+    data[20] = 0x2f;
+    data[21] = (width - 1) & 0xff;
+    data[22] = (((width - 1) >> 8) & 0x3f) | (((height - 1) & 0x03) << 6);
+    data[23] = (height - 1) >> 2;
+    data[24] = ((height - 1) >> 10) & 0x0f;
+    return data;
+  }
+  if (format === 'webp-vp8') {
+    const data = Buffer.alloc(30);
+    data.write('RIFF', 0);
+    data.writeUInt32LE(22, 4);
+    data.write('WEBP', 8);
+    data.write('VP8 ', 12);
+    data.writeUInt32LE(10, 16);
+    data[23] = 0x9d;
+    data[24] = 0x01;
+    data[25] = 0x2a;
+    data.writeUInt16LE(width, 26);
+    data.writeUInt16LE(height, 28);
+    return data;
+  }
   const data = Buffer.alloc(30);
   data.write('RIFF', 0);
   data.writeUInt32LE(22, 4);
@@ -456,10 +484,10 @@ test('add enforces the dashboard summary limit', async () => {
   });
 });
 
-test('add warns about mismatched screenshot dimensions for PNG, JPEG, WebP, and labelled captures', () => {
+test('add warns about mismatched screenshot dimensions for PNG, JPEG, all WebP variants, and labelled captures', () => {
   const fixture = join(project, 'dimension-warning-fixture');
   mkdirSync(fixture);
-  for (const [format, extension] of [['png', 'png'], ['jpeg', 'jpg'], ['webp', 'webp']]) {
+  for (const [format, extension] of [['png', 'png'], ['jpeg', 'jpg'], ['webp-vp8x', 'webp'], ['webp-vp8l', 'webp'], ['webp-vp8', 'webp']]) {
     const before = join(fixture, `before.${extension}`);
     const after = join(fixture, `after.${extension}`);
     writeFileSync(before, imageFixture(format, 40, 24));
