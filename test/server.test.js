@@ -346,6 +346,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="undo-delete"/);
   assert.match(html, /id="export-view"/);
   assert.match(html, /Changes in this view:/);
+  assert.match(html, /captures\.map\(capture => markdownText\(capture\.label\)\)/);
   assert.match(html, /entry-delete/);
   assert.match(html, /href="\/settings"/);
   assert.match(html, /Copy agent setup prompt/);

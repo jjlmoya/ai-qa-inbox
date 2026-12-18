@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.7] - 2026-12-19
+
+### Fixed
+
+- Escape visual comparison labels in exported Markdown reports so agent-provided labels cannot break the report structure.
+
 ## [0.11.6] - 2026-12-19
 
 ### Added

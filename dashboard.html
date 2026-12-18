@@ -570,7 +570,7 @@
           lines.push(`- Commit: ${entry.commit_url ? `[${markdownText(entry.commit_ref)}](<${entry.commit_url}>)` : `\`${commitRef}\``}`);
         }
         const captures = comparisonCaptures(entry);
-        if (captures.length) lines.push(`- Visual comparisons (${captures.map(capture => capture.label).join(', ')}): available in the local inbox (not embedded in this report)`);
+        if (captures.length) lines.push(`- Visual comparisons (${captures.map(capture => markdownText(capture.label)).join(', ')}): available in the local inbox (not embedded in this report)`);
         else if (entry.image_url) lines.push('- Screenshot: available in the local inbox (not embedded in this report)');
         if (entry.details?.trim()) {
           const fence = codeFence(entry.details);
