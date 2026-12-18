@@ -90,6 +90,12 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
 });
 
+test('Reveal paints the clipped before image above the after image', () => {
+  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  assert.match(dashboard, /\.comparison-wipe-before-clip\s*\{[^}]*z-index:\s*1;/);
+  assert.match(dashboard, /<div class="comparison-wipe-before-clip"><img id="comparison-wipe-before"[^>]*><\/div>\s*<img id="comparison-wipe-after"/);
+});
+
 after(async () => {
   if (server && server.exitCode === null) {
     const exited = once(server, 'exit');

@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.10.1] - 2026-12-18
+
+### Fixed
+
+- Reveal now layers the clipped before screenshot above the after screenshot, so moving the divider shows both sides of the comparison.
+
 ## [0.10.0] - 2026-12-18
 
 ### Added
