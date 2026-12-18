@@ -119,8 +119,10 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="comparison-after"/);
   assert.match(html, /id="comparison-reveal"/);
   assert.match(html, /id="comparison-wipe-range" type="range"/);
+  assert.match(html, /id="comparison-image-info" aria-live="polite"/);
   assert.match(html, /aria-label="Reveal the before screenshot"/);
   assert.match(html, /aspect-ratio: var\(--comparison-aspect/);
+  assert.match(html, /Different screenshot sizes:/);
   assert.match(html, /comparisonView === 'reveal'/);
   assert.match(html, /function updateComparisonAspect\(\)/);
   assert.match(html, /Compare before and after for/);

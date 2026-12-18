@@ -98,6 +98,9 @@
     .comparison-switch button[aria-pressed="true"] { border-color: #d7e8dc; background: #fff; color: var(--green); box-shadow: 0 1px 3px rgb(23 35 30 / .08); }
     .comparison-hint { margin: 8px 0 -4px; color: var(--muted); font-size: .76rem; }
     .comparison-hint[hidden] { display: none; }
+    .comparison-image-info { margin: 8px 0 -4px; padding: 8px 10px; border-radius: 8px; background: #f3f8f4; color: #53665b; font-size: .76rem; line-height: 1.45; }
+    .comparison-image-info[hidden] { display: none; }
+    .comparison-image-info.mismatch { background: #fff7e8; color: #795500; }
     .comparison-stage { display: grid; min-height: 180px; place-items: center; margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f5f7f5; }
     .comparison-full-image { display: block; max-width: 100%; max-height: min(70vh, 760px); object-fit: contain; }
     .comparison-full-image[hidden] { display: none; }
@@ -330,6 +333,7 @@
       <button type="button" id="comparison-reveal" aria-pressed="false">Reveal</button>
     </div>
     <p class="comparison-hint" id="comparison-hint" hidden>Drag the handle or use ← / → to move the divider.</p>
+    <p class="comparison-image-info" id="comparison-image-info" aria-live="polite" hidden></p>
     <figure class="comparison-stage">
       <figcaption id="comparison-caption"></figcaption>
       <img class="comparison-full-image" id="comparison-image" alt="">
@@ -365,6 +369,7 @@
     const comparisonImage = document.querySelector('#comparison-image');
     const comparisonRevealButton = document.querySelector('#comparison-reveal');
     const comparisonHint = document.querySelector('#comparison-hint');
+    const comparisonImageInfo = document.querySelector('#comparison-image-info');
     const comparisonWipe = document.querySelector('#comparison-wipe');
     const comparisonWipeBefore = document.querySelector('#comparison-wipe-before');
     const comparisonWipeAfter = document.querySelector('#comparison-wipe-after');
@@ -739,6 +744,7 @@
       comparisonImage.hidden = false;
       comparisonWipe.hidden = true;
       comparisonHint.hidden = true;
+      comparisonImageInfo.hidden = true;
       comparisonImage.src = before ? comparingEntry.before_image_url : comparingEntry.image_url;
       comparisonImage.alt = `${before ? 'Before' : 'After'} view of the changed area for ${comparingEntry.summary}`;
       comparisonCaption.textContent = `${before ? 'Before' : 'After'} view`;
@@ -752,12 +758,16 @@
       comparisonImage.hidden = true;
       comparisonWipe.hidden = false;
       comparisonHint.hidden = false;
+      comparisonImageInfo.hidden = true;
       comparisonWipeBefore.src = comparingEntry.before_image_url;
       comparisonWipeBefore.alt = `Before screenshot for ${comparingEntry.summary}`;
+      comparisonWipeBefore.addEventListener('load', updateComparisonDimensions, { once: true });
       comparisonWipeAfter.addEventListener('load', updateComparisonAspect, { once: true });
+      comparisonWipeAfter.addEventListener('load', updateComparisonDimensions, { once: true });
       comparisonWipeAfter.src = comparingEntry.image_url;
       comparisonWipeAfter.alt = `After screenshot for ${comparingEntry.summary}`;
       updateComparisonAspect();
+      updateComparisonDimensions();
       comparisonCaption.textContent = 'Before screenshot on the left, after screenshot on the right';
       comparisonSwitchButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
       comparisonRevealButton.setAttribute('aria-pressed', 'true');
@@ -776,11 +786,24 @@
       }
     }
 
+    function updateComparisonDimensions() {
+      const before = comparisonWipeBefore;
+      const after = comparisonWipeAfter;
+      if (!before.complete || !after.complete || !before.naturalWidth || !after.naturalWidth) return;
+      const matches = before.naturalWidth === after.naturalWidth && before.naturalHeight === after.naturalHeight;
+      comparisonImageInfo.classList.toggle('mismatch', !matches);
+      comparisonImageInfo.textContent = matches
+        ? `Both screenshots match at ${before.naturalWidth} × ${before.naturalHeight} px.`
+        : `Different screenshot sizes: before ${before.naturalWidth} × ${before.naturalHeight}, after ${after.naturalWidth} × ${after.naturalHeight}. Reveal may not align exactly; capture the same route, viewport, and scroll position for the clearest comparison.`;
+      comparisonImageInfo.hidden = false;
+    }
+
     function openComparison(entry, side = 'before') {
       if (!entry?.before_image_url || !entry?.image_url) return;
       comparingEntry = entry;
       comparisonSummary.textContent = entry.summary;
       comparisonWipeRange.value = '50';
+      comparisonImageInfo.hidden = true;
       updateComparisonWipe();
       showComparisonSide(side);
       comparisonDialog.showModal();
