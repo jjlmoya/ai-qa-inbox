@@ -14,9 +14,15 @@ Let your coding agent keep working while finished changes wait in one place for 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox change queue with search, preview links, test notes, and review controls" width="100%"></a>
-      <p align="center"><strong>One queue for finished changes</strong><br>Open previews, follow test notes, and track what still needs review.</p>
+      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox with a change queue, Compare action, test notes, and before and after screenshot previews" width="100%"></a>
+      <p align="center"><strong>One queue for finished changes</strong><br>Open previews, follow test notes, compare screenshots, and track what still needs review.</p>
     </td>
+    <td width="50%" valign="top">
+      <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Visual comparison dialog showing a draggable divider between before and after screenshots" width="100%"></a>
+      <p align="center"><strong>See exactly what changed</strong><br>Switch between Before and After, or drag Reveal across the affected area.</p>
+    </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="AI QA Inbox settings for deletion behavior, inbox order, status, and auto refresh" width="100%"></a>
       <p align="center"><strong>Make the review flow yours</strong><br>Set how rows are handled and choose your default inbox view.</p>
@@ -37,10 +43,11 @@ Requires **Node.js 22.13 or newer**. Run these commands from your project root:
 ```sh
 npm install --save-dev ai-qa-inbox
 npx ai-qa-inbox init
+npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
 
-Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). `init` keeps the inbox database out of Git and installs the bundled Agent Skill, which teaches compatible coding agents how to leave review handoffs in this project. After upgrading AI QA Inbox, restart its existing `serve` process; the browser tab title shows which version the server loaded.
+Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). `init` keeps the inbox database out of Git and installs the bundled Agent Skill, which teaches compatible coding agents how to leave review handoffs in this project. After upgrading AI QA Inbox, restart its existing `serve` process; the top-right badge and browser tab title show which version the server loaded.
 
 To try the review flow manually, first start your app's preview server. Then add an entry from a second terminal, replacing the example URL with the actual page you want to review:
 
@@ -122,6 +129,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | Command | What it does |
 | --- | --- |
 | `ai-qa-inbox init [--update-skill]` | Ignore the local database and install the Agent Skill; replace an existing copy only with `--update-skill` |
+| `ai-qa-inbox doctor` | Check Node.js, SQLite, Git ignore setup, the installed Agent Skill, and queue database without changing files |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit |
 | `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
@@ -129,7 +137,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
 
 See the [command reference](docs/commands.md) for all flags and behavior, or [troubleshooting](docs/troubleshooting.md) for setup help.
-For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox add --help`, or `npx ai-qa-inbox capture --help` for command options. Check the installed version with `npx ai-qa-inbox --version`.
+For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox add --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. Check the installed version with `npx ai-qa-inbox --version`.
 
 ## Requirements and privacy
 

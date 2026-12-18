@@ -2,6 +2,21 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.3] - 2026-12-18
+
+### Added
+
+- A read-only `doctor` command checks Node.js, SQLite, Git ignore setup, the installed Agent Skill, and queue database integrity.
+- The dashboard header displays the version loaded by the running server, including on the Settings page.
+
+### Fixed
+
+- Reset the browser's default figure margins on inline before/after screenshots so both thumbnails keep usable width on mobile.
+
+### Documentation
+
+- Refreshed the README screenshots to show the current inbox, Reveal comparison, Settings, and running version.
+
 ## [0.11.2] - 2026-12-18
 
 ### Fixed

@@ -24,6 +24,8 @@
     .brand { display: flex; align-items: center; gap: 11px; color: var(--ink); text-decoration: none; font-weight: 720; letter-spacing: -.025em; }
     .brand-copy { display: grid; gap: 2px; line-height: 1.15; }
     .project-name { max-width: min(42vw, 240px); overflow: hidden; color: var(--muted); font-size: .73rem; font-weight: 620; letter-spacing: .01em; text-overflow: ellipsis; white-space: nowrap; }
+    .topbar-status { display: flex; align-items: center; gap: 12px; }
+    .app-version { color: var(--muted); font-size: .7rem; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--green); color: white; }
     .mark svg { width: 20px; height: 20px; }
     .local { display: inline-flex; gap: 8px; align-items: center; color: #53665b; font-size: .79rem; font-weight: 650; letter-spacing: .055em; text-transform: uppercase; }
@@ -170,11 +172,10 @@
     .visual-set { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fafcfb; }
     .visual-set-title { margin: 0 0 8px; color: var(--ink); font-size: .8rem; font-weight: 700; }
     .visual-set-images { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-    .visual-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: #f8faf8; }
+    .visual-panel { min-width: 0; margin: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 11px; background: #f8faf8; }
     .visual-panel figcaption { display: flex; align-items: center; gap: 7px; padding: 9px 11px; color: var(--muted); font-size: .7rem; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
     .visual-panel figcaption::before { width: 7px; height: 7px; border-radius: 50%; background: #89968e; content: ''; }
     .visual-panel.after figcaption::before { background: #36825d; }
-    .visual-panel figure { margin: 0; }
     .visual-panel a { display: block; }
     .comparison-preview { display: block; width: 100%; padding: 0; overflow: hidden; border: 0; background: #f1f4f1; cursor: zoom-in; }
     .details-image { display: block; width: 100%; max-height: 440px; border-top: 1px solid var(--line); background: #f1f4f1; object-fit: contain; object-position: center; }
@@ -251,7 +252,10 @@
         <span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4.2 4.2L19 6.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 12a7 7 0 1 1-3.2-5.9" stroke="#b6e4c8" stroke-width="1.7" stroke-linecap="round"/></svg></span>
         <span class="brand-copy"><span>AI QA Inbox</span><span class="project-name" id="project-name" title="Project: @@PROJECT_NAME@@">@@PROJECT_NAME@@</span></span>
       </a>
-      <span class="count" id="count" aria-label="Pending changes">—</span>
+      <div class="topbar-status">
+        <span class="app-version" id="app-version" title="AI QA Inbox v@@VERSION@@">v@@VERSION@@</span>
+        <span class="count" id="count" aria-label="Pending changes">—</span>
+      </div>
     </header>
     <main id="inbox-page">
       <h1>Inbox</h1>

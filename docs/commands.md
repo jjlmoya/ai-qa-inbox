@@ -1,7 +1,7 @@
 # Command reference
 
 Run commands from the project root. Node.js 22.13 or newer is required.
-Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `add`, `capture`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
+Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `doctor`, `add`, `capture`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
 
 ## `init`
 
@@ -19,6 +19,14 @@ npx ai-qa-inbox init --update-skill
 The explicit flag replaces the existing project copy of the skill with the version bundled in the newly installed package.
 
 If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain.
+
+## `doctor`
+
+```sh
+npx ai-qa-inbox doctor
+```
+
+Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, the installed Agent Skill matches the package, and an existing queue database passes SQLite's quick integrity check. Missing or outdated setup is reported with the command to fix it. The diagnostic is read-only and does not create the queue or change project files.
 
 ## `add`
 

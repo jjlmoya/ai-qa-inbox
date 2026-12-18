@@ -8,6 +8,7 @@ import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
   ai-qa-inbox init [--update-skill]
+  ai-qa-inbox doctor
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
@@ -21,6 +22,10 @@ const commandHelp = {
 
 Ignore the local queue and install the bundled Agent Skill.
 --update-skill  Replace an existing project copy of the skill.`,
+  doctor: `Usage: ai-qa-inbox doctor
+
+Check the Node.js runtime and AI QA Inbox setup in this project.
+This command is read-only; it never creates or changes project files.`,
   add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
 
 Required:
@@ -65,6 +70,7 @@ async function main() {
 
   const commands = {
     init: { 'update-skill': { type: 'boolean' } },
+    doctor: {},
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
@@ -77,6 +83,7 @@ async function main() {
   const port = command === 'serve' ? parsePort(values.port) : null;
   const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'] });
+  if (command === 'doctor') return diagnoseProject();
   if (command === 'capture') return captureScreenshot(screenshotOptions);
 
   const { DatabaseSync } = await import('node:sqlite');
@@ -347,6 +354,81 @@ function initializeProject({ updateSkill = false } = {}) {
   console.log(`- ${alreadyIgnored ? 'Already ignored' : 'Added'} .ai-qa-inbox/ in .gitignore.`);
   console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill at ${skillPath}.`);
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
+}
+
+async function diagnoseProject() {
+  const failures = [];
+  console.log(`AI QA Inbox doctor · ${version}`);
+  const report = (state, message) => {
+    console.log(`  ${state} ${message}`);
+    if (state === 'FAIL') failures.push(message);
+  };
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major > 22 || (major === 22 && minor >= 13)) report('PASS', `Node.js ${process.versions.node}`);
+  else report('FAIL', `Node.js ${process.versions.node}; install 22.13 or newer.`);
+
+  try {
+    await import('node:sqlite');
+    report('PASS', 'Built-in SQLite module is available.');
+  } catch {
+    report('FAIL', 'Built-in SQLite is unavailable; use Node.js 22.13 or newer.');
+  }
+
+  let ignoreContent = '';
+  try {
+    ignoreContent = readFileSync('.gitignore', 'utf8');
+  } catch (error) {
+    if (error.code !== 'ENOENT') report('FAIL', `Could not read .gitignore: ${error.message}`);
+  }
+  const ignoreLines = ignoreContent.split(/\r?\n/).map(line => line.trim());
+  if (ignoreLines.some(line => ['.ai-qa-inbox', '.ai-qa-inbox/', '/.ai-qa-inbox/'].includes(line))) {
+    report('PASS', '.ai-qa-inbox/ is ignored by Git.');
+  } else {
+    report('WARN', 'The local queue is not ignored by Git; run `npx ai-qa-inbox init`.');
+  }
+
+  const skillPath = '.agents/skills/ai-qa-inbox/SKILL.md';
+  if (!existsSync(skillPath)) {
+    report('WARN', 'The Agent Skill is not installed; run `npx ai-qa-inbox init`.');
+  } else {
+    try {
+      const installedSkill = readFileSync(skillPath, 'utf8');
+      const bundledSkill = readFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), 'utf8');
+      if (installedSkill === bundledSkill) report('PASS', 'The installed Agent Skill matches this package.');
+      else report('WARN', 'The installed Agent Skill differs; review it or update with `npx ai-qa-inbox init --update-skill`.');
+    } catch (error) {
+      report('FAIL', `Could not read the Agent Skill: ${error.message}`);
+    }
+  }
+
+  const databasePath = '.ai-qa-inbox/queue.sqlite';
+  if (!existsSync(databasePath)) {
+    report('INFO', 'The queue database will be created when you run `add` or `serve`.');
+  } else {
+    let db;
+    try {
+      const { DatabaseSync } = await import('node:sqlite');
+      db = new DatabaseSync(resolve(databasePath), { readOnly: true });
+      const result = db.prepare('PRAGMA quick_check').get();
+      const integrity = result && Object.values(result)[0];
+      if (integrity !== 'ok') report('FAIL', `Queue database check failed: ${integrity || 'no result'}.`);
+      else {
+        const { count } = db.prepare('SELECT count(*) AS count FROM entries').get();
+        report('PASS', `Queue database is healthy (${count} ${count === 1 ? 'entry' : 'entries'}).`);
+      }
+    } catch (error) {
+      report('FAIL', `Could not read the queue database: ${error.message}`);
+    } finally {
+      db?.close();
+    }
+  }
+
+  if (failures.length) {
+    console.log(`${failures.length} required check${failures.length === 1 ? '' : 's'} failed.`);
+    process.exitCode = 1;
+  } else {
+    console.log('Runtime checks passed. Warnings above are optional setup improvements.');
+  }
 }
 
 function clearReviewed(db, dryRun = false) {

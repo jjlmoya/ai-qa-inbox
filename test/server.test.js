@@ -79,6 +79,7 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
 });
 
 test('CLI subcommand help shows relevant options without parsing them as arguments', () => {
+  assert.match(execFileSync(process.execPath, [cli, '--help'], { cwd: project, encoding: 'utf8' }), /ai-qa-inbox doctor/);
   const output = execFileSync(process.execPath, [cli, 'add', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(output, /Usage: ai-qa-inbox add/);
   assert.match(output, /--details-file <path>/);
@@ -87,8 +88,47 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
   assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
+  assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
+});
+
+test('doctor checks project setup without creating or changing files', () => {
+  const doctorProject = join(project, 'doctor-fixture');
+  mkdirSync(doctorProject);
+  const runDoctor = () => execFileSync(process.execPath, [cli, 'doctor'], { cwd: doctorProject, encoding: 'utf8' });
+  const database = join(doctorProject, '.ai-qa-inbox', 'queue.sqlite');
+  const missingSetup = runDoctor();
+  assert.match(missingSetup, /PASS Node\.js/);
+  assert.match(missingSetup, /Built-in SQLite module is available/);
+  assert.match(missingSetup, /not ignored by Git/);
+  assert.match(missingSetup, /Agent Skill is not installed/);
+  assert.match(missingSetup, /database will be created/);
+  assert.equal(existsSync(database), false);
+
+  const runInit = (...args) => execFileSync(process.execPath, [cli, 'init', ...args], { cwd: doctorProject, encoding: 'utf8' });
+  runInit();
+  const skill = join(doctorProject, '.agents', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  writeFileSync(skill, 'custom skill');
+  const customSkill = runDoctor();
+  assert.match(customSkill, /installed Agent Skill differs/);
+  assert.equal(readFileSync(skill, 'utf8'), 'custom skill');
+  assert.equal(existsSync(database), false);
+
+  runInit('--update-skill');
+  assert.match(runDoctor(), /installed Agent Skill matches this package/);
+  assert.equal(existsSync(database), false);
+});
+
+test('doctor checks an existing queue database without mutating its entries', () => {
+  const before = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+  const beforeCount = before.prepare('SELECT count(*) AS count FROM entries').get().count;
+  before.close();
+  const output = execFileSync(process.execPath, [cli, 'doctor'], { cwd: project, encoding: 'utf8' });
+  assert.match(output, new RegExp(`Queue database is healthy \\(${beforeCount} ${beforeCount === 1 ? 'entry' : 'entries'}\\)`));
+  const after = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+  assert.equal(after.prepare('SELECT count(*) AS count FROM entries').get().count, beforeCount);
+  after.close();
 });
 
 test('capture uses the project Playwright package and writes a bounded PNG', () => {
@@ -165,6 +205,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
 
 test('Reveal paints the clipped before image above the after image', () => {
   const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  assert.match(dashboard, /\.visual-panel\s*\{[^}]*margin:\s*0;/);
   assert.match(dashboard, /\.comparison-wipe-before-clip\s*\{[^}]*z-index:\s*1;[^}]*background:\s*#e9eeea;/);
   assert.match(dashboard, /\.comparison-wipe\s*\{[^}]*background:\s*#e9eeea;/);
   assert.match(dashboard, /\.comparison-wipe-divider, \.comparison-wipe-label\s*\{\s*z-index:\s*2;/);
@@ -203,6 +244,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.equal(settingsPage.status, 200);
   const settingsHtml = await settingsPage.text();
   const appVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+  assert.ok(html.includes(`<span class="app-version" id="app-version" title="AI QA Inbox v${appVersion}">v${appVersion}</span>`));
   assert.ok(settingsHtml.includes(`document.title = \`Settings · \${document.querySelector('#project-name').textContent} · AI QA Inbox v${appVersion}\`;`));
   assert.match(html, /id="comparison-capture-switch" role="group" aria-label="Choose viewport"/);
   assert.match(html, /id="comparison-before"/);
