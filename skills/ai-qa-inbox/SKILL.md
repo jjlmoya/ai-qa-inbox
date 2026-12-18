@@ -3,12 +3,27 @@ name: ai-qa-inbox
 description: Record finished changes for later human QA when working in a project that uses AI QA Inbox.
 ---
 
-After verifying each finished change, add one entry from the project root. Provide a short summary of what changed, the exact reachable local URL where the human can test it, and concise, actionable verification steps in `--details` (up to 1,000 characters) or `--details-file` for multiline instructions. Explain what to click, change, or confirm; do not repeat the summary. Keep any preview server you start running for later QA. If the reviewer must start it, include the exact command in the details; never invent a preview URL. For a visual frontend change, capture the affected component or area before editing and capture that same area after the change. Use the same route, viewport, and relevant UI state when possible; crop to the changed area rather than showing the whole page. Attach the finished capture with `--image` and the baseline with `--before-image`. Do not invent a baseline: if the previous state was not captured or cannot be reproduced reliably, attach only the finished screenshot with `--image`. Screenshots must be PNG, JPEG, or WebP and each under 3 MB. Include `--commit-url` with a commit page link and the commit ID when available so retries do not duplicate the entry.
+After verifying each finished change, add one entry from the project root. Provide a short summary of what changed, the exact reachable local URL where the human can test it, and concise, actionable verification steps in `--details` (up to 1,000 characters) or `--details-file` for multiline instructions. Explain what to click, change, or confirm; do not repeat the summary. Keep any preview server you start running for later QA. If the reviewer must start it, include the exact command in the details; never invent a preview URL. For a visual frontend change, capture the affected component or area before editing and capture that same area after the change. Use the same route, viewport, scroll position, and relevant UI state when possible; crop to the changed area rather than showing the whole page. For responsive work, capture matching desktop and mobile views and label each pair in a `--visuals-file` manifest. Otherwise attach one pair with `--image` and `--before-image`. Do not invent a baseline: if the previous state was not captured or cannot be reproduced reliably, attach only the finished screenshot with `--image`. Screenshots must be PNG, JPEG, or WebP and each under 3 MB. Include `--commit-url` with a commit page link and the commit ID when available so retries do not duplicate the entry.
 
 For first-time setup, run `npx --no-install ai-qa-inbox init` from the project root. It adds the local queue to `.gitignore` and installs this skill if it is missing.
 
 ```sh
 npx --no-install ai-qa-inbox add --summary "Show the new profile filter" --url http://localhost:4321/profiles/ --details "Filter by role and confirm every result matches." --before-image ./artifacts/profiles-before.png --image ./artifacts/profiles-after.png --commit abc123
+```
+
+For a responsive change, save a `qa-captures.json` manifest with one labelled pair per viewport and pass it with `--visuals-file`:
+
+```json
+{
+  "captures": [
+    { "label": "Desktop", "before": "artifacts/profile-desktop-before.png", "after": "artifacts/profile-desktop-after.png" },
+    { "label": "Mobile", "before": "artifacts/profile-mobile-before.png", "after": "artifacts/profile-mobile-after.png" }
+  ]
+}
+```
+
+```sh
+npx --no-install ai-qa-inbox add --summary "Improve profile responsiveness" --url http://localhost:4321/profiles/ --details "Check card spacing at desktop and mobile widths." --visuals-file ./qa-captures.json
 ```
 
 **A pending inbox entry is never a request for the agent to stop.** Continue with the next change already authorized by the user while entries wait for human review. Do not wait for a checkbox, ask the human to approve an entry before continuing, or mark the task blocked because an entry is still pending. The inbox is a handoff for later QA, not an approval gate.

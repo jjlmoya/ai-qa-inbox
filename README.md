@@ -52,8 +52,8 @@ The command records a link; it does not start your app's preview server. Keep th
 
 ## Your review loop
 
-1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if the server cannot stay running, the test notes should include the exact command to start it again.
-2. **You review when it suits you.** Open the preview, expand **Details** or **Before / after**, and follow the test notes. A visible **Compare** button opens a large viewer with three ways to inspect a frontend change: **Before**, **After**, and **Reveal**. In Reveal, drag the divider with a mouse or finger to sweep across the matching screenshots; arrow keys move the divider or switch images. Click either inline screenshot to open the viewer directly on that side.
+1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side; responsive changes can include labelled desktop and mobile pairs. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if the server cannot stay running, the test notes should include the exact command to start it again.
+2. **You review when it suits you.** Open the preview, expand **Details** or **Before / after**, and follow the test notes. A visible **Compare** button opens a large viewer with **Before**, **After**, and **Reveal** modes. If the entry includes multiple viewport pairs, switch between them in the same viewer. In Reveal, drag the divider with a mouse or finger to sweep across the matching screenshots; arrow keys move the divider or switch images. Click an inline screenshot to open the viewer directly on that side and viewport.
 3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. **Undo delete** restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. **Clear reviewed** is a separate, permanent bulk delete and always asks for confirmation.
 
 ## Make the inbox yours
@@ -69,13 +69,28 @@ The standalone **Settings** page keeps your review preferences together:
 
 ## Review visual changes at a glance
 
-For a frontend change, the agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under **Before / after**. Every paired entry gets a **Compare** action, even while its details are collapsed. Choose **Before** or **After** for a quick check, or sweep the **Reveal** divider across the images to inspect exactly where the interface changed. Drag with a mouse or finger, or use the arrow keys for precise movement. Zoom Reveal up to 400% to inspect small details; turn on **Pan image** to drag around the zoomed screenshots, then reset the view in one click. Reveal automatically fits the screenshot's proportions to the viewer and reports when the before and after dimensions differ, since that can make alignment less reliable. Capture the same route, viewport, scroll position, and UI state before and after; a focused crop keeps attention on the changed area. If a trustworthy baseline is unavailable, send the finished screenshot alone.
+For a frontend change, the agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under **Before / after**. Every paired entry gets a **Compare** action, even while its details are collapsed. Choose **Before** or **After** for a quick check, or sweep the **Reveal** divider across the images to inspect exactly where the interface changed. Drag with a mouse or finger, or use the arrow keys for precise movement. Zoom Reveal up to 400% to inspect small details; turn on **Pan image** to drag around the zoomed screenshots, then reset the view in one click. Reveal automatically fits the screenshot's proportions to the viewer and reports when the before and after dimensions differ, since that can make alignment less reliable. Capture the same route, viewport, scroll position, and UI state before and after; a focused crop keeps attention on the changed area. For responsive work, compare up to four labelled viewports in one entry. If a trustworthy baseline is unavailable, send the finished screenshot alone.
 
 ```sh
 npx ai-qa-inbox add --summary "Tighten the profile card layout" --url http://localhost:3000/profile/ --before-image ./artifacts/profile-before.png --image ./artifacts/profile-after.png --details "Open the profile page and check the card spacing at desktop and mobile widths."
 ```
 
 Each screenshot must be PNG, JPEG, or WebP and under 3 MB. `--before-image` requires `--image`; if a trustworthy baseline is unavailable, send the finished screenshot alone.
+
+For responsive work, a JSON manifest keeps desktop and mobile captures together. Save paths relative to the manifest file:
+
+```json
+{
+  "captures": [
+    { "label": "Desktop", "before": "artifacts/profile-desktop-before.png", "after": "artifacts/profile-desktop-after.png" },
+    { "label": "Mobile", "before": "artifacts/profile-mobile-before.png", "after": "artifacts/profile-mobile-after.png" }
+  ]
+}
+```
+
+```sh
+npx ai-qa-inbox add --summary "Improve profile responsiveness" --url http://localhost:3000/profile/ --details "Check card spacing at desktop and mobile widths." --visuals-file ./qa-captures.json
+```
 
 ## Connect your agent
 
@@ -95,7 +110,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | Command | What it does |
 | --- | --- |
 | `ai-qa-inbox init [--update-skill]` | Ignore the local database and install the Agent Skill; replace an existing copy only with `--update-skill` |
-| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or focused before/after comparison (each image up to 3 MB), and clickable commit |
+| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |

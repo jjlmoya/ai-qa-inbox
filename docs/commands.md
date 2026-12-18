@@ -23,7 +23,7 @@ If the inbox is empty, use **Copy agent setup prompt** and paste it into your co
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--before-image ./artifacts/before.png --image ./artifacts/after.png] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>]
+npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>]
 ```
 
 | Option | Required | Details |
@@ -34,8 +34,22 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
 | `--image` | No | PNG, JPEG, or WebP screenshot (up to 3 MB), copied into the local queue and shown in the disclosure |
 | `--before-image` | No | Baseline PNG, JPEG, or WebP screenshot (up to 3 MB each); requires `--image` and is shown side by side with it |
+| `--visuals-file` | No | JSON manifest for 1 to 4 labelled before/after viewport pairs; replaces `--image` and `--before-image`, with paths relative to the manifest |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
+
+Manifest shape:
+
+```json
+{
+  "captures": [
+    { "label": "Desktop", "before": "artifacts/before-desktop.png", "after": "artifacts/after-desktop.png" },
+    { "label": "Mobile", "before": "artifacts/before-mobile.png", "after": "artifacts/after-mobile.png" }
+  ]
+}
+```
+
+Labels must be unique and each image must be PNG, JPEG, or WebP under 3 MB. In the inbox, each viewport pair has its own thumbnails and **Compare** opens a viewer with a quick viewport switch. Reveal supports zoom, pan, and size-mismatch feedback for the selected pair.
 
 ## `serve`
 
@@ -47,7 +61,7 @@ Serves the dashboard on `127.0.0.1`. The default port is `4317`; if it is occupi
 
 ## Dashboard actions
 
-Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. Editing keeps the review mark and screenshots. A paired entry shows a **Compare** button even while details are collapsed; clicking it opens a large viewer with **Before / After** switching and a **Reveal** mode that uncovers the matching screenshots with a draggable divider. Left/right arrow keys switch images or move the divider. Clicking an inline screenshot opens the same viewer on that side. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. **Export view** downloads the currently visible changes as a Markdown QA report with review status, preview and commit links, test notes, and the active order, status view, and search. Set the default order and status view in **Settings**, then search to narrow the report. Screenshots remain in the local inbox and are listed in the report without embedding image data. **Settings** also controls the auto-refresh interval and row deletion behavior: ask before deleting (default), delete immediately, or auto-remove a row when it is marked reviewed. **Reset to defaults** restores all browser preferences and clears the saved search. Auto-removed rows keep their review mark if restored. **Undo delete** restores the latest single-row removal for 30 seconds, including a row auto-removed when marked reviewed, its screenshots, and its review mark; undo availability survives reloading the page. **Clear reviewed** always asks before permanently deleting checked rows; this bulk action cannot be undone.
+Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. Editing keeps the review mark and screenshots. A paired entry shows a **Compare** button even while details are collapsed; entries with multiple viewports show each labelled pair inline and let you switch viewports in the viewer. The large viewer provides **Before / After** switching and **Reveal**, which uncovers the screenshots with a draggable divider. Left/right arrow keys switch images or move the divider; Reveal also offers zoom up to 400%, pan, and screenshot-size feedback. Clicking an inline screenshot opens the viewer on that side and viewport. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. **Export view** downloads the currently visible changes as a Markdown QA report with review status, preview and commit links, test notes, and the active order, status view, and search. Set the default order and status view in **Settings**, then search to narrow the report. Screenshots remain in the local inbox and are listed in the report without embedding image data. **Settings** also controls the auto-refresh interval and row deletion behavior: ask before deleting (default), delete immediately, or auto-remove a row when it is marked reviewed. **Reset to defaults** restores all browser preferences and clears the saved search. Auto-removed rows keep their review mark if restored. **Undo delete** restores the latest single-row removal for 30 seconds, including a row auto-removed when marked reviewed, its screenshots, and its review mark; undo availability survives reloading the page. **Clear reviewed** always asks before permanently deleting checked rows; this bulk action cannot be undone.
 
 ## `clear`
 

@@ -84,6 +84,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--details-file <path>/);
   assert.match(output, /--image <path>/);
   assert.match(output, /--before-image <path>/);
+  assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
@@ -115,6 +116,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /visual-comparison/);
   assert.match(html, /Visual comparison for/);
   assert.match(html, /id="comparison-dialog"/);
+  assert.match(html, /id="comparison-capture-switch" role="group" aria-label="Choose viewport"/);
   assert.match(html, /id="comparison-before"/);
   assert.match(html, /id="comparison-after"/);
   assert.match(html, /id="comparison-reveal"/);
@@ -130,6 +132,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /function updateComparisonAspect\(\)/);
   assert.match(html, /function updateComparisonViewport\(\)/);
   assert.match(html, /function onComparisonPointerMove\(event\)/);
+  assert.match(html, /function comparisonCaptures\(entry\)/);
   assert.match(html, /Compare before and after for/);
   assert.match(html, /ArrowLeft/);
   assert.doesNotMatch(html, /id="order"|id="filter"|id="auto-refresh"/);
@@ -240,6 +243,58 @@ test('add enforces the dashboard summary limit', async () => {
   });
 });
 
+test('labelled viewport comparisons are served and survive undo', async () => {
+  const image = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64');
+  const captures = [
+    { label: 'Desktop', before: '../desktop-before.png', after: '../desktop-after.png' },
+    { label: 'Mobile', before: '../mobile-before.png', after: '../mobile-after.png' },
+  ];
+  for (const imagePath of ['desktop-before.png', 'desktop-after.png', 'mobile-before.png', 'mobile-after.png']) {
+    writeFileSync(join(project, imagePath), image);
+  }
+  const manifestDirectory = join(project, 'qa');
+  mkdirSync(manifestDirectory);
+  const manifestPath = join(manifestDirectory, 'visual-captures.json');
+  writeFileSync(manifestPath, JSON.stringify({ captures }, null, 2));
+  execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Compare desktop and mobile layouts', '--url', `${origin}/preview`,
+    '--visuals-file', manifestPath, '--commit', 'test-viewport-comparison',
+  ], { cwd: project, stdio: 'pipe' });
+
+  const entries = await fetch(`${origin}/entries`).then(response => response.json());
+  const entry = entries.find(item => item.commit_ref === 'test-viewport-comparison');
+  assert.equal(entry.image_label, 'Desktop');
+  assert.equal(entry.visuals.length, 1);
+  assert.equal(entry.visuals[0].label, 'Mobile');
+  for (const url of [entry.before_image_url, entry.image_url, entry.visuals[0].before_image_url, entry.visuals[0].image_url]) {
+    const response = await fetch(new URL(url, origin));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('content-type'), 'image/png');
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), image);
+  }
+
+  const deleted = await fetch(`${origin}/entries/${entry.id}`, {
+    method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' },
+  });
+  const { token } = await deleted.json();
+  assert.equal((await fetch(new URL(entry.visuals[0].image_url, origin))).status, 404);
+  const restored = await fetch(`${origin}/undo-delete/${token}`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
+  });
+  assert.equal(restored.status, 204);
+  const restoredEntry = (await fetch(`${origin}/entries`).then(response => response.json())).find(item => item.id === entry.id);
+  assert.deepEqual(restoredEntry.visuals.map(visual => visual.label), ['Mobile']);
+  assert.equal((await fetch(new URL(restoredEntry.visuals[0].image_url, origin))).status, 200);
+  assert.equal((await fetch(`${origin}/entries/${entry.id}/1`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' },
+  })).status, 204);
+  const cleared = await fetch(`${origin}/clear-reviewed`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'clear-reviewed' },
+  });
+  assert.deepEqual(await cleared.json(), { removed: 1 });
+  assert.equal((await fetch(new URL(restoredEntry.visuals[0].image_url, origin))).status, 404);
+});
+
 test('invalid add data and serve ports do not create an inbox', () => {
   const invalidAddProject = join(project, 'invalid-add');
   const invalidServeProject = join(project, 'invalid-serve');
@@ -251,6 +306,22 @@ test('invalid add data and serve ports do not create an inbox', () => {
   ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
     assert.equal(error.status, 1);
     assert.match(error.stderr.toString(), /absolute HTTP or HTTPS/);
+    return true;
+  });
+  assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
+
+  const validCapture = join(invalidAddProject, 'valid-capture.png');
+  writeFileSync(validCapture, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64'));
+  const invalidVisuals = join(invalidAddProject, 'invalid-visuals.json');
+  writeFileSync(invalidVisuals, JSON.stringify({ captures: [
+    { label: 'Desktop', before: 'valid-capture.png', after: 'valid-capture.png' },
+    { label: 'desktop', before: 'valid-capture.png', after: 'valid-capture.png' },
+  ] }));
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'A change', '--url', 'https://example.test/preview', '--visuals-file', invalidVisuals,
+  ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /Capture labels must be unique/);
     return true;
   });
   assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
@@ -338,15 +409,19 @@ test('upgrades an existing queue schema without losing entries', () => {
 
   const upgraded = new DatabaseSync(join(queueDirectory, 'queue.sqlite'));
   try {
-    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data FROM entries ORDER BY rowid').all();
+    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label FROM entries ORDER BY rowid').all();
     const undoColumns = upgraded.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
+    const visualTables = upgraded.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('entry_visuals', 'undo_visuals')").all().map(row => row.name);
     assert.equal(entries.length, 2);
     assert.equal(entries[0].summary, 'Existing queued change');
     assert.equal(entries[0].details, 'Keep this note.');
+    assert.equal(entries[0].image_label, 'Before / after');
     assert.deepEqual(Buffer.from(entries[1].before_image_data), image);
     assert.deepEqual(Buffer.from(entries[1].image_data), image);
     assert.ok(undoColumns.includes('before_image_mime'));
     assert.ok(undoColumns.includes('before_image_data'));
+    assert.ok(undoColumns.includes('image_label'));
+    assert.deepEqual(visualTables.sort(), ['entry_visuals', 'undo_visuals']);
   } finally {
     upgraded.close();
   }

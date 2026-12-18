@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 import { createServer } from 'node:http';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
   ai-qa-inbox init [--update-skill]
-  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png] [--image after.png] [--commit abc123] [--commit-url https://github.com/...]
+  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
 
@@ -30,6 +30,7 @@ Options:
 --details-file <path>  Read test notes from a file instead
 --image <path>         Final PNG, JPEG, or WebP screenshot (up to 3 MB)
 --before-image <path>  Baseline of the same changed area (pair with --image; up to 3 MB)
+--visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit`,
   serve: `Usage: ai-qa-inbox serve [--port <port>]
@@ -50,7 +51,7 @@ async function main() {
 
   const commands = {
     init: { 'update-skill': { type: 'boolean' } },
-    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
+    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
   };
@@ -70,14 +71,28 @@ async function main() {
       id TEXT PRIMARY KEY, summary TEXT NOT NULL, url TEXT NOT NULL,
       commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
       details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB,
-      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB
+      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
+      image_label TEXT NOT NULL DEFAULT 'Before / after'
     );
     CREATE TABLE IF NOT EXISTS undo_entry (
       slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
       id TEXT NOT NULL, summary TEXT NOT NULL, url TEXT NOT NULL, commit_ref TEXT,
       commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
       image_mime TEXT NOT NULL, image_data BLOB,
-      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB
+      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
+      image_label TEXT NOT NULL DEFAULT 'Before / after'
+    );
+    CREATE TABLE IF NOT EXISTS entry_visuals (
+      entry_id TEXT NOT NULL, visual_id TEXT NOT NULL, label TEXT NOT NULL, position INTEGER NOT NULL,
+      before_image_mime TEXT NOT NULL, before_image_data BLOB NOT NULL,
+      image_mime TEXT NOT NULL, image_data BLOB NOT NULL,
+      PRIMARY KEY(entry_id, visual_id)
+    );
+    CREATE TABLE IF NOT EXISTS undo_visuals (
+      slot INTEGER NOT NULL, visual_id TEXT NOT NULL, label TEXT NOT NULL, position INTEGER NOT NULL,
+      before_image_mime TEXT NOT NULL, before_image_data BLOB NOT NULL,
+      image_mime TEXT NOT NULL, image_data BLOB NOT NULL,
+      PRIMARY KEY(slot, visual_id)
     );
   `);
   let columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
@@ -89,15 +104,27 @@ async function main() {
   if (!columns.includes('image_data')) db.exec('ALTER TABLE entries ADD COLUMN image_data BLOB');
   if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE entries ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE entries ADD COLUMN before_image_data BLOB');
+  if (!columns.includes('image_label')) db.exec("ALTER TABLE entries ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
   columns = db.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
   if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE undo_entry ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE undo_entry ADD COLUMN before_image_data BLOB');
+  if (!columns.includes('image_label')) db.exec("ALTER TABLE undo_entry ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
 
   if (command === 'add') {
-    const result = db.prepare(`
-      INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      ON CONFLICT(commit_ref) DO NOTHING
-    `).run(randomUUID(), entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData);
+    const result = transaction(db, () => {
+      const inserted = db.prepare(`
+        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data, image_label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(commit_ref) DO NOTHING
+      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel);
+      if (!inserted.changes) return inserted;
+      const addVisual = db.prepare(`INSERT INTO entry_visuals
+        (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`);
+      entry.additionalVisuals.forEach((visual, index) => {
+        addVisual.run(entry.id, randomUUID(), visual.label, index + 1, visual.beforeImageMime, visual.beforeImageData, visual.imageMime, visual.imageData);
+      });
+      return inserted;
+    });
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
   }
 
@@ -142,10 +169,40 @@ function parseAdd(values) {
     throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url.');
   }
   if (parsedCommitUrl?.username || parsedCommitUrl?.password) throw new Error('Remove embedded username or password from the commit URL.');
+  if (values['visuals-file'] && (values.image || values['before-image'])) throw new Error('Use either --visuals-file or --image/--before-image, not both.');
+  if (values['visuals-file']) {
+    const manifestPath = resolve(values['visuals-file']);
+    if (statSync(manifestPath).size > 64 * 1024) throw new Error('Keep the visuals manifest under 64 KB.');
+    let manifest;
+    try { manifest = JSON.parse(readFileSync(manifestPath, 'utf8')); }
+    catch { throw new Error('The visuals manifest must contain valid JSON.'); }
+    const captures = manifest?.captures;
+    if (!Array.isArray(captures) || captures.length < 1 || captures.length > 4) throw new Error('The visuals manifest must contain 1 to 4 captures.');
+    const labels = new Set();
+    const visuals = captures.map((capture, index) => {
+      const label = typeof capture?.label === 'string' ? capture.label.trim() : '';
+      if (!label || label.length > 80) throw new Error('Give every capture a label of 1 to 80 characters.');
+      const key = label.toLocaleLowerCase();
+      if (labels.has(key)) throw new Error('Capture labels must be unique.');
+      labels.add(key);
+      if (typeof capture.before !== 'string' || typeof capture.after !== 'string' || !capture.before.trim() || !capture.after.trim()) {
+        throw new Error(`Capture “${label}” must provide before and after image paths.`);
+      }
+      const beforeImage = readImage(resolve(dirname(manifestPath), capture.before));
+      const afterImage = readImage(resolve(dirname(manifestPath), capture.after));
+      return { label, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data, imageMime: afterImage.mime, imageData: afterImage.data };
+    });
+    return {
+      id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '',
+      imageLabel: visuals[0].label, imageMime: visuals[0].imageMime, imageData: visuals[0].imageData,
+      beforeImageMime: visuals[0].beforeImageMime, beforeImageData: visuals[0].beforeImageData,
+      additionalVisuals: visuals.slice(1),
+    };
+  }
   if (values['before-image'] && !values.image) throw new Error('Provide --image with --before-image to complete the visual comparison.');
   const { mime: imageMime, data: imageData } = readImage(values.image);
   const { mime: beforeImageMime, data: beforeImageData } = readImage(values['before-image']);
-  return { summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageMime, imageData, beforeImageMime, beforeImageData };
+  return { id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageLabel: 'Before / after', imageMime, imageData, beforeImageMime, beforeImageData, additionalVisuals: [] };
 }
 
 function readImage(path) {
@@ -195,9 +252,11 @@ function initializeProject({ updateSkill = false } = {}) {
 }
 
 function clearReviewed(db, dryRun = false) {
-  return dryRun
-    ? db.prepare('SELECT count(*) AS count FROM entries WHERE reviewed = 1').get().count
-    : db.prepare('DELETE FROM entries WHERE reviewed = 1').run().changes;
+  if (dryRun) return db.prepare('SELECT count(*) AS count FROM entries WHERE reviewed = 1').get().count;
+  return transaction(db, () => {
+    db.prepare('DELETE FROM entry_visuals WHERE entry_id IN (SELECT id FROM entries WHERE reviewed = 1)').run();
+    return db.prepare('DELETE FROM entries WHERE reviewed = 1').run().changes;
+  });
 }
 
 function readJsonBody(request, limit = 8192) {
@@ -249,7 +308,10 @@ function serve(db, port, { fallback = false } = {}) {
   const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const html = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8')
     .replaceAll('@@PROJECT_NAME@@', escapeHtml(projectName));
-  const purgeExpiredUndo = () => db.prepare('DELETE FROM undo_entry WHERE deleted_at < ?').run(Date.now() - 30_000);
+  const purgeExpiredUndo = () => transaction(db, () => {
+    db.prepare('DELETE FROM undo_visuals WHERE slot IN (SELECT slot FROM undo_entry WHERE deleted_at < ?)').run(Date.now() - 30_000);
+    return db.prepare('DELETE FROM undo_entry WHERE deleted_at < ?').run(Date.now() - 30_000);
+  });
   purgeExpiredUndo();
   const undoCleanupTimer = setInterval(purgeExpiredUndo, 5_000);
   undoCleanupTimer.unref();
@@ -265,13 +327,37 @@ function serve(db, port, { fallback = false } = {}) {
       }
       if (request.method === 'GET' && request.url === '/entries') {
         purgeExpiredUndo();
+        const visualsByEntry = new Map();
+        for (const visual of db.prepare(`SELECT entry_id, visual_id AS id, label,
+          '/entries/' || entry_id || '/visuals/' || visual_id || '/image' AS image_url,
+          '/entries/' || entry_id || '/visuals/' || visual_id || '/before-image' AS before_image_url
+          FROM entry_visuals ORDER BY entry_id, position`).all()) {
+          if (!visualsByEntry.has(visual.entry_id)) visualsByEntry.set(visual.entry_id, []);
+          const { entry_id, ...capture } = visual;
+          visualsByEntry.get(entry_id).push(capture);
+        }
         const entries = db.prepare(`
-          SELECT id, summary, url, commit_ref, commit_url, reviewed, details,
+          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label,
             CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url,
             CASE WHEN length(before_image_data) > 0 THEN '/entries/' || id || '/before-image' ELSE NULL END AS before_image_url
           FROM entries ORDER BY rowid DESC
-        `).all();
+        `).all().map(entry => ({
+          ...entry,
+          visuals: visualsByEntry.get(entry.id) || [],
+        }));
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(entries));
+      }
+      const visualImage = /^\/entries\/([a-f0-9-]{36})\/visuals\/([a-f0-9-]{36})\/(image|before-image)$/.exec(request.url);
+      if (request.method === 'GET' && visualImage) {
+        const before = visualImage[3] === 'before-image';
+        const capture = db.prepare(`SELECT ${before ? 'before_image_mime AS image_mime, before_image_data AS image_data' : 'image_mime, image_data'}
+          FROM entry_visuals WHERE entry_id = ? AND visual_id = ?`).get(visualImage[1], visualImage[2]);
+        if (!capture?.image_data?.length || !['image/png', 'image/jpeg', 'image/webp'].includes(capture.image_mime)) return response.writeHead(404).end();
+        return response.writeHead(200, {
+          'Content-Type': capture.image_mime,
+          'Content-Length': capture.image_data.length,
+          'Content-Disposition': 'inline; filename="screenshot"',
+        }).end(capture.image_data);
       }
       const image = /^\/entries\/([a-f0-9-]{36})\/(image|before-image)$/.exec(request.url);
       if (request.method === 'GET' && image) {
@@ -328,11 +414,17 @@ function serve(db, port, { fallback = false } = {}) {
         const token = randomUUID();
         const deletedAt = Date.now();
         transaction(db, () => {
+          db.prepare('DELETE FROM undo_visuals').run();
           db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
           db.prepare(`INSERT INTO undo_entry
-            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data)
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data);
+            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label);
+          db.prepare(`INSERT INTO undo_visuals
+            (slot, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
+            SELECT 1, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
+            FROM entry_visuals WHERE entry_id = ?`).run(entry.id);
+          db.prepare('DELETE FROM entry_visuals WHERE entry_id = ?').run(entry.id);
           db.prepare('DELETE FROM entries WHERE id = ?').run(remove[1]);
         });
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ token, id: entry.id, summary: entry.summary, expires_at: deletedAt + 30_000 }));
@@ -361,9 +453,14 @@ function serve(db, port, { fallback = false } = {}) {
         }
         transaction(db, () => {
           db.prepare(`INSERT INTO entries
-            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data);
+            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label);
+          db.prepare(`INSERT INTO entry_visuals
+            (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
+            SELECT ?, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
+            FROM undo_visuals WHERE slot = 1`).run(entry.id);
+          db.prepare('DELETE FROM undo_visuals WHERE slot = 1').run();
           db.prepare('DELETE FROM undo_entry WHERE slot = 1 AND token = ?').run(undo[1]);
         });
         return response.writeHead(204).end();

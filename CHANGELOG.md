@@ -2,6 +2,14 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.10.0] - 2026-12-18
+
+### Added
+
+- A visual manifest can attach up to four labelled before/after viewport pairs to one change, with quick viewport switching in the comparison viewer.
+- Extra viewport captures survive single-row delete and undo, disappear with permanent reviewed cleanup, and remain stored locally in the project queue.
+- The Agent Skill, README, and command reference now show how to submit comparable desktop and mobile captures.
+
 ## [0.9.0] - 2026-12-17
 
 ### Added
