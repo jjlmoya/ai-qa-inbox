@@ -321,6 +321,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /aria-label="Reveal the before screenshot"/);
   assert.match(html, /aspect-ratio: var\(--comparison-aspect/);
   assert.match(html, /Different screenshot sizes:/);
+  assert.match(html, /Each side shows its saved capture as-is; pixels visible in Before are part of the before image/);
   assert.match(html, /comparisonView === 'reveal'/);
   assert.match(html, /function updateComparisonAspect\(\)/);
   assert.match(html, /function updateComparisonViewport\(\)/);

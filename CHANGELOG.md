@@ -2,6 +2,13 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.5] - 2026-12-19
+
+### Changed
+
+- The visual comparison warning now explains that each side shows its saved capture, so pixels in the Before image come from that baseline.
+- Updated the Agent Skill and troubleshooting guide to help agents verify the baseline before attaching a comparison.
+
 ## [0.11.4] - 2026-12-18
 
 ### Changed

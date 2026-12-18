@@ -925,7 +925,7 @@
       comparisonImageInfo.classList.toggle('mismatch', !matches);
       comparisonImageInfo.textContent = matches
         ? `${activeComparisonCapture.label}: both screenshots match at ${before.naturalWidth} × ${before.naturalHeight} px.`
-        : `Different screenshot sizes: ${activeComparisonCapture.label} before ${before.naturalWidth} × ${before.naturalHeight}, after ${after.naturalWidth} × ${after.naturalHeight}. Reveal may not align exactly; capture the same route, viewport, and scroll position for the clearest comparison.`;
+        : `Different screenshot sizes: ${activeComparisonCapture.label} before ${before.naturalWidth} × ${before.naturalHeight}, after ${after.naturalWidth} × ${after.naturalHeight}. Each side shows its saved capture as-is; pixels visible in Before are part of the before image. Capture the same route, viewport, and scroll position for the clearest comparison.`;
       comparisonImageInfo.hidden = false;
     }
 

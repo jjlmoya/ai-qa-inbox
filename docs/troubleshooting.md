@@ -14,6 +14,10 @@ Run `npx ai-qa-inbox serve` from the project root and open the URL it prints. Th
 
 Check the version badge in the top-right of the dashboard or run `npx ai-qa-inbox doctor --url http://127.0.0.1:4317/` to see which AI QA Inbox version the server loaded. An already-running `serve` process keeps the dashboard files it loaded at startup, even after the package is upgraded. Stop that process in its terminal, run `npx ai-qa-inbox serve` again, then refresh the page. The response also includes the running version in the `X-AI-QA-Inbox-Version` header.
 
+## The Before image already shows the changed state
+
+Choose **Before** in the comparison viewer to inspect the saved baseline by itself. The viewer shows each uploaded capture as-is; it does not add pixels from **After** to **Before**. If the changed state is already visible in **Before**, replace the baseline with a capture made before the change. Use the same route, viewport, scroll position, and UI state for both captures. If the original state cannot be reproduced reliably, submit the after screenshot without a before/after pair.
+
 ## My coding agent does not add changes to the inbox
 
 Run `npx ai-qa-inbox init` from the project root and confirm `.agents/skills/ai-qa-inbox/SKILL.md` exists. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with:
