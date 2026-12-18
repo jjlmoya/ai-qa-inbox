@@ -5,6 +5,13 @@ description: Record finished changes for later human QA when working in a projec
 
 After verifying each finished change, add one entry from the project root. Provide a short summary of what changed, the exact reachable local URL where the human can test it, and concise, actionable verification steps in `--details` (up to 1,000 characters) or `--details-file` for multiline instructions. Explain what to click, change, or confirm; do not repeat the summary. Keep any preview server you start running for later QA. If the reviewer must start it, include the exact command in the details; never invent a preview URL. For a visual frontend change, capture the affected component or area before editing and capture that same area after the change. Use the same route, viewport, scroll position, and relevant UI state when possible; crop to the changed area rather than showing the whole page. For responsive work, capture matching desktop and mobile views and label each pair in a `--visuals-file` manifest. Otherwise attach one pair with `--image` and `--before-image`. Do not invent a baseline: if the previous state was not captured or cannot be reproduced reliably, attach only the finished screenshot with `--image`. Screenshots must be PNG, JPEG, or WebP and each under 3 MB. Include `--commit-url` with a commit page link and the commit ID when available so retries do not duplicate the entry.
 
+When Playwright is installed in the project, use `ai-qa-inbox capture` to keep screenshot dimensions and crops consistent. For an authenticated app, pass its Playwright storage state and keep that file out of Git:
+
+```sh
+npx --no-install ai-qa-inbox capture --url http://localhost:4321/profiles/ --output ./artifacts/profiles-before.png --selector '[data-qa="profile-list"]' --viewport 1280x900
+# After editing, repeat the same URL, selector, and viewport with profiles-after.png.
+```
+
 For first-time setup, run `npx --no-install ai-qa-inbox init` from the project root. It adds the local queue to `.gitignore` and installs this skill if it is missing.
 
 ```sh

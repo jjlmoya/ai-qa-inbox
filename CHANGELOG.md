@@ -2,6 +2,14 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.0] - 2026-12-18
+
+### Added
+
+- An optional `capture` command uses Playwright installed in the current project to save viewport or single-element PNGs with a fixed viewport, readiness selector, and optional authentication state.
+- The command can use an installed Google Chrome, reports ambiguous selectors clearly, and keeps Playwright out of AI QA Inbox's dependencies.
+- The README, command reference, and Agent Skill now explain repeatable before/after captures.
+
 ## [0.10.1] - 2026-12-18
 
 ### Fixed

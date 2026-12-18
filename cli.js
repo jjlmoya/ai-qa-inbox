@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 import { createServer } from 'node:http';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { basename, dirname, extname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
   ai-qa-inbox init [--update-skill]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
+  ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
 
@@ -33,6 +35,18 @@ Options:
 --visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit`,
+  capture: `Usage: ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]
+
+Capture a preview using Playwright installed in the current project.
+--selector <css>       Capture only the matching element
+--wait-for <css>       Wait for a visible element before capturing
+--viewport <WxH>       Browser viewport (default 1280x800)
+--storage-state <file> Playwright storage state for an authenticated preview
+--browser <name>       chromium (default) or chrome (installed Google Chrome)
+--timeout <ms>         Navigation and selector timeout (default 10000)
+
+Playwright is optional. Install it in this project with npm install --save-dev playwright;
+install its browser with npx playwright install chromium, or use --browser chrome.`,
   serve: `Usage: ai-qa-inbox serve [--port <port>]
 
 Serve this project's local inbox on 127.0.0.1. The default port is 4317;
@@ -52,6 +66,7 @@ async function main() {
   const commands = {
     init: { 'update-skill': { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
+    capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
   };
@@ -60,7 +75,9 @@ async function main() {
   const { values, tokens } = parseArgs({ args, options: commands[command], tokens: true });
   const entry = command === 'add' ? parseAdd(values) : null;
   const port = command === 'serve' ? parsePort(values.port) : null;
+  const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'] });
+  if (command === 'capture') return captureScreenshot(screenshotOptions);
 
   const { DatabaseSync } = await import('node:sqlite');
   mkdirSync('.ai-qa-inbox', { recursive: true });
@@ -146,6 +163,87 @@ function parsePort(value) {
   const port = Number(value);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.');
   return port;
+}
+
+function parseCapture(values) {
+  let url;
+  try { url = new URL(values.url ?? ''); }
+  catch { throw new Error('Provide an absolute HTTP or HTTPS preview URL with --url.'); }
+  if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Provide an absolute HTTP or HTTPS preview URL with --url.');
+  if (url.username || url.password) throw new Error('Remove embedded username or password from the preview URL.');
+  const output = values.output?.trim();
+  if (!output) throw new Error('Provide a PNG output path with --output.');
+  if (extname(output).toLowerCase() !== '.png') throw new Error('Save Playwright captures as PNG files with a .png extension.');
+  const viewport = /^(\d{2,5})x(\d{2,5})$/i.exec(values.viewport);
+  if (!viewport) throw new Error('Set --viewport as WIDTHxHEIGHT, for example 1280x800.');
+  const width = Number(viewport[1]);
+  const height = Number(viewport[2]);
+  if (width < 200 || width > 8192 || height < 200 || height > 8192) throw new Error('Keep each viewport dimension between 200 and 8192 pixels.');
+  const timeout = Number(values.timeout);
+  if (!Number.isInteger(timeout) || timeout < 500 || timeout > 120_000) throw new Error('Set --timeout between 500 and 120000 milliseconds.');
+  const browser = values.browser.toLowerCase();
+  if (!['chromium', 'chrome'].includes(browser)) throw new Error('Choose --browser chromium or --browser chrome.');
+  const selector = values.selector?.trim() || '';
+  const waitFor = values['wait-for']?.trim() || '';
+  if (values.selector !== undefined && !selector) throw new Error('Provide a non-empty CSS selector with --selector.');
+  if (values['wait-for'] !== undefined && !waitFor) throw new Error('Provide a non-empty CSS selector with --wait-for.');
+  const storageState = values['storage-state'] ? resolve(values['storage-state']) : null;
+  if (storageState && !existsSync(storageState)) throw new Error(`Storage state file not found: ${values['storage-state']}`);
+  return { url: url.href, output: resolve(output), width, height, selector, waitFor, storageState, browser, timeout };
+}
+
+function loadProjectPlaywright() {
+  const requireFromProject = createRequire(resolve(process.cwd(), 'package.json'));
+  for (const packageName of ['playwright', 'playwright-core']) {
+    try {
+      const playwright = requireFromProject(packageName);
+      if (playwright?.chromium?.launch) return playwright;
+    } catch (error) {
+      if (error.code !== 'MODULE_NOT_FOUND') throw error;
+    }
+  }
+  throw new Error('Install Playwright in this project first: npm install --save-dev playwright');
+}
+
+async function captureScreenshot(options) {
+  const playwright = loadProjectPlaywright();
+  let browser;
+  try {
+    try {
+      browser = await playwright.chromium.launch({
+        headless: true,
+        ...(options.browser === 'chrome' ? { channel: 'chrome' } : {}),
+      });
+    } catch (error) {
+      const installHint = options.browser === 'chrome'
+        ? 'Install Google Chrome or run with --browser chromium.'
+        : 'Install the Playwright browser with `npx playwright install chromium`, or run with --browser chrome if Google Chrome is installed.';
+      throw new Error(`Could not launch ${options.browser}. ${installHint}\n${error.message}`);
+    }
+    const context = await browser.newContext({
+      viewport: { width: options.width, height: options.height },
+      ...(options.storageState ? { storageState: options.storageState } : {}),
+    });
+    const page = await context.newPage();
+    await page.goto(options.url, { waitUntil: 'domcontentloaded', timeout: options.timeout });
+    if (options.waitFor) await page.locator(options.waitFor).waitFor({ state: 'visible', timeout: options.timeout });
+    const screenshotOptions = { type: 'png', animations: 'disabled', timeout: options.timeout };
+    let screenshot;
+    if (options.selector) {
+      const target = page.locator(options.selector);
+      const matches = await target.count();
+      if (matches !== 1) throw new Error(`The --selector must match exactly one element; it matched ${matches}. Use a more specific CSS selector.`);
+      screenshot = await target.screenshot(screenshotOptions);
+    } else {
+      screenshot = await page.screenshot(screenshotOptions);
+    }
+    if (screenshot.length > 3 * 1024 * 1024) throw new Error('The screenshot exceeds 3 MB. Capture a smaller area with --selector or reduce --viewport.');
+    mkdirSync(dirname(options.output), { recursive: true });
+    writeFileSync(options.output, screenshot);
+    console.log(`Captured ${options.selector ? `element “${options.selector}”` : 'viewport'} to ${options.output} (${options.width}×${options.height}).`);
+  } finally {
+    await browser?.close();
+  }
 }
 
 function parseAdd(values) {

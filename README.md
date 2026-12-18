@@ -77,6 +77,18 @@ npx ai-qa-inbox add --summary "Tighten the profile card layout" --url http://loc
 
 Each screenshot must be PNG, JPEG, or WebP and under 3 MB. `--before-image` requires `--image`; if a trustworthy baseline is unavailable, send the finished screenshot alone.
 
+To make captures repeatable, install Playwright in the project and use the optional `capture` command. It can save the whole viewport or just the changed element, and keeps the selected viewport the same between runs:
+
+```sh
+npm install --save-dev playwright
+npx playwright install chromium
+npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-before.png --selector '[data-qa="profile-card"]' --viewport 1280x900
+# Make the change, then run the same command with profile-after.png as the output.
+npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-after.png --selector '[data-qa="profile-card"]' --viewport 1280x900
+```
+
+Pass `--storage-state ./playwright/.auth/state.json` for an authenticated preview and `--wait-for '[data-qa="profile-ready"]'` when the area needs to finish loading. Keep storage-state files out of version control. If Google Chrome is already installed, `--browser chrome` uses it without downloading a Playwright browser. `capture` is optional and does not add a dependency to AI QA Inbox. Then attach both files with `--before-image` and `--image`, or create labelled desktop and mobile pairs with `--visuals-file`.
+
 For responsive work, a JSON manifest keeps desktop and mobile captures together. Save paths relative to the manifest file:
 
 ```json
@@ -111,12 +123,13 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | --- | --- |
 | `ai-qa-inbox init [--update-skill]` | Ignore the local database and install the Agent Skill; replace an existing copy only with `--update-skill` |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit |
+| `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
 
 See the [command reference](docs/commands.md) for all flags and behavior, or [troubleshooting](docs/troubleshooting.md) for setup help.
-For quick terminal guidance, run `npx ai-qa-inbox --help` or `npx ai-qa-inbox add --help` for the options on a specific command. Check the installed version with `npx ai-qa-inbox --version`.
+For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox add --help`, or `npx ai-qa-inbox capture --help` for command options. Check the installed version with `npx ai-qa-inbox --version`.
 
 ## Requirements and privacy
 

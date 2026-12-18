@@ -86,8 +86,81 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--before-image <path>/);
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
+  assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
+});
+
+test('capture uses the project Playwright package and writes a bounded PNG', () => {
+  const captureProject = join(project, 'capture-command');
+  const playwrightDirectory = join(captureProject, 'node_modules', 'playwright');
+  mkdirSync(playwrightDirectory, { recursive: true });
+  writeFileSync(join(captureProject, 'package.json'), JSON.stringify({ name: 'capture-fixture' }));
+  writeFileSync(join(playwrightDirectory, 'package.json'), JSON.stringify({ name: 'playwright', main: 'index.cjs' }));
+  writeFileSync(join(captureProject, 'storage-state.json'), JSON.stringify({ cookies: [], origins: [] }));
+  const logPath = join(captureProject, 'playwright-log.json');
+  const screenshot = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64');
+  writeFileSync(join(playwrightDirectory, 'index.cjs'), `
+    const fs = require('node:fs');
+    const png = Buffer.from('${screenshot.toString('base64')}', 'base64');
+    const note = (key, value) => {
+      let log = {};
+      try { log = JSON.parse(fs.readFileSync(process.env.QA_CAPTURE_LOG, 'utf8')); } catch {}
+      log[key] = value;
+      fs.writeFileSync(process.env.QA_CAPTURE_LOG, JSON.stringify(log));
+    };
+    exports.chromium = { launch: async options => {
+      note('launch', options);
+      return {
+        newContext: async options => {
+          note('context', options);
+          return { newPage: async () => ({
+            goto: async (url, options) => note('goto', { url, options }),
+            locator: selector => ({
+              count: async () => Number(process.env.QA_CAPTURE_MATCHES || 1),
+              waitFor: async options => note('waitFor', { selector, options }),
+              screenshot: async options => { note('elementScreenshot', { selector, options }); return png; },
+            }),
+            screenshot: async options => { note('pageScreenshot', options); return png; },
+          }) };
+        },
+        close: async () => note('closed', true),
+      };
+    } };
+  `);
+  const output = join(captureProject, 'artifacts', 'profile.png');
+  const result = execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', output,
+    '--selector', '[data-qa="profile-card"]', '--wait-for', '#profile-ready',
+    '--viewport', '390x844', '--storage-state', 'storage-state.json', '--timeout', '8000',
+  ], { cwd: captureProject, encoding: 'utf8', env: { ...process.env, QA_CAPTURE_LOG: logPath } });
+  const log = JSON.parse(readFileSync(logPath, 'utf8'));
+  assert.deepEqual(log.launch, { headless: true });
+  assert.deepEqual(log.context.viewport, { width: 390, height: 844 });
+  assert.equal(log.context.storageState, join(captureProject, 'storage-state.json'));
+  assert.deepEqual(log.goto, { url: 'http://localhost:3000/profile/', options: { waitUntil: 'domcontentloaded', timeout: 8000 } });
+  assert.deepEqual(log.waitFor, { selector: '#profile-ready', options: { state: 'visible', timeout: 8000 } });
+  assert.equal(log.elementScreenshot.selector, '[data-qa="profile-card"]');
+  assert.equal(log.elementScreenshot.options.timeout, 8000);
+  assert.equal(log.closed, true);
+  assert.deepEqual(readFileSync(output), screenshot);
+  assert.match(result, /Captured element/);
+  assert.equal(existsSync(join(captureProject, '.ai-qa-inbox')), false);
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'https://example.test/', '--output', 'multiple.png', '--selector', '.row',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath, QA_CAPTURE_MATCHES: '3' } }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /matched 3.*more specific CSS selector/);
+    return true;
+  });
+  assert.equal(existsSync(join(captureProject, 'multiple.png')), false);
+
+  rmSync(logPath);
+  execFileSync(process.execPath, [cli, 'capture', '--url', 'https://example.test/', '--output', 'page.png'], {
+    cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath },
+  });
+  assert.ok(JSON.parse(readFileSync(logPath, 'utf8')).pageScreenshot);
 });
 
 test('Reveal paints the clipped before image above the after image', () => {
@@ -376,6 +449,22 @@ test('invalid add data and serve ports do not create an inbox', () => {
   ], { cwd: invalidServeProject, stdio: 'pipe' }), error => {
     assert.equal(error.status, 1);
     assert.match(error.stderr.toString(), /Invalid port/);
+    return true;
+  });
+  assert.equal(existsSync(join(invalidServeProject, '.ai-qa-inbox')), false);
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'javascript:alert(1)', '--output', 'capture.png',
+  ], { cwd: invalidServeProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /absolute HTTP or HTTPS/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'https://example.test/', '--output', 'capture.jpg', '--viewport', '10x10',
+  ], { cwd: invalidServeProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /PNG files/);
     return true;
   });
   assert.equal(existsSync(join(invalidServeProject, '.ai-qa-inbox')), false);

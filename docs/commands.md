@@ -1,7 +1,7 @@
 # Command reference
 
 Run commands from the project root. Node.js 22.13 or newer is required.
-Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `add`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
+Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `add`, `capture`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
 
 ## `init`
 
@@ -50,6 +50,32 @@ Manifest shape:
 ```
 
 Labels must be unique and each image must be PNG, JPEG, or WebP under 3 MB. In the inbox, each viewport pair has its own thumbnails and **Compare** opens a viewer with a quick viewport switch. Reveal supports zoom, pan, and size-mismatch feedback for the selected pair.
+
+## `capture`
+
+```sh
+npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-after.png [options]
+```
+
+`capture` launches Playwright from the current project's `node_modules`; AI QA Inbox does not install or bundle a browser. Install Playwright in the project and its Chromium browser once:
+
+```sh
+npm install --save-dev playwright
+npx playwright install chromium
+```
+
+| Option | Required | Details |
+| --- | --- | --- |
+| `--url` | Yes | Absolute HTTP or HTTPS preview URL; embedded usernames and passwords are rejected |
+| `--output` | Yes | PNG path; parent folders are created as needed and files larger than 3 MB are rejected |
+| `--selector` | No | Capture the visible element matching this CSS selector; it must match exactly one element. Without it, capture the viewport |
+| `--wait-for` | No | Wait for a CSS selector to become visible before capturing |
+| `--viewport` | No | `WIDTHxHEIGHT` in pixels, from 200 to 8192; defaults to `1280x800` |
+| `--storage-state` | No | Playwright JSON storage state for a signed-in preview; keep the file out of version control |
+| `--browser` | No | `chromium` (default) or `chrome` to use an installed Google Chrome |
+| `--timeout` | No | Navigation and selector timeout in milliseconds, from 500 to 120000; defaults to `10000` |
+
+Capture the same route, selector, viewport, and UI state before and after editing. Use `--storage-state` when authentication is required. If the project already has Google Chrome, `--browser chrome` avoids installing a separate browser. Save the two PNG files and pass them to `add` with `--before-image` and `--image`, or include them in a labelled `--visuals-file` manifest.
 
 ## `serve`
 
