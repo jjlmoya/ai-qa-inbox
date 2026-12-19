@@ -80,7 +80,21 @@ try {
     }
   }
 
-  runCli(['add', '--summary', 'Published package smoke test', '--url', 'https://example.test/', '--details', 'Added by the package smoke test.']);
+  const added = JSON.parse(runCli([
+    'add', '--summary', 'Published package smoke test', '--url', 'https://example.test/',
+    '--details', 'Added by the package smoke test.', '--commit', 'package-smoke-commit', '--json',
+  ]));
+  assert.equal(added.result, 'added', 'The installed add --json command did not create an entry.');
+  assert.equal(added.commit, 'package-smoke-commit');
+  assert.deepEqual(added.warnings, []);
+  const updated = JSON.parse(runCli([
+    'update', '--commit', 'package-smoke-commit', '--details', 'Updated by the package smoke test.', '--json',
+  ]));
+  assert.equal(updated.result, 'updated', 'The installed update --json command did not update the entry.');
+  assert.equal(updated.id, added.id);
+  assert.equal(updated.commit, 'package-smoke-commit');
+  assert.deepEqual(updated.updated, ['details']);
+  assert.deepEqual(updated.warnings, []);
   runCli(['doctor']);
 
   server = spawn(process.execPath, [cli, 'serve', '--port', '0'], {

@@ -31,14 +31,17 @@ If the inbox is empty, use **Copy agent setup prompt** and paste it into your co
 ```sh
 npx ai-qa-inbox doctor
 npx ai-qa-inbox doctor --url http://127.0.0.1:4317/
+npx ai-qa-inbox doctor --previews --json
 ```
 
 Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, every installed Agent Skill in `.agents/skills`, `.claude/skills`, `.github/skills`, `.cursor/skills`, and `.cline/skills` matches the package, Playwright and its Chromium browser executable are available for optional screenshot capture, and an existing queue database passes SQLite's quick integrity check. If Playwright is installed but its Chromium browser is missing, `doctor` prints the install command; Google Chrome can also be used with `capture --browser chrome`. Pass `--url` to compare a running local Inbox server's `X-AI-QA-Inbox-Version` with this CLI. Because this is an explicit version check, `doctor` exits with an error if the server is unreachable, outdated, or does not report its version. The URL must point to the root of a server on `127.0.0.1`, `localhost`, or `[::1]`; remote hosts and paths are rejected. Use `--previews` to check pending local preview links; external URLs are skipped. Diagnostics show the local origin and route while omitting query strings and fragments. Wildcard bind URLs such as `0.0.0.0` and `[::]` fail without being probed because reviewers cannot open them. An unreachable local preview or most HTTP errors make `doctor` exit with an error. Authentication responses, redirects, and servers that reject `HEAD` with 405 or 501 are reported as warnings and need a manual browser check. The checks are read-only and never change entries or stop processes.
 
+Add `--json` when a script or agent needs to consume the result without parsing terminal text. Standard output contains one object with the package `version`, an overall `status` (`pass`, `warning`, or `fail`), counts in `summary` (`pass`, `info`, `warn`, and `fail`), and a `checks` array of `{ "status", "code", "message", "remediation?" }` objects. Treat `code` as the stable identifier; `remediation` is present when a check suggests a recovery step. Warnings keep the exit code at 0; failed checks still exit with code 1.
+
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>]
+npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>] [--json]
 ```
 
 | Option | Required | Details |
@@ -52,8 +55,11 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--visuals-file` | No | JSON manifest for 1 to 4 labelled before/after viewport pairs; replaces `--image` and `--before-image`, with paths relative to the manifest |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored. Use `update --commit <sha>` to change that entry's preview URL or test notes |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
+| `--json` | No | Print exactly one JSON object with `result` (`added` or `duplicate`), entry `id`, `commit`, and any structured `warnings`; useful when another tool consumes the handoff |
 
 If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
+
+With `--json`, these conditions are returned in `warnings` instead of human-readable log lines. Warning objects have a stable `code` and `message`; local preview warnings also include their `severity` and suggested `remediation`. A duplicate commit returns the existing entry ID and does not replace the saved handoff.
 
 Manifest shape:
 
@@ -73,10 +79,41 @@ When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a n
 ## `update`
 
 ```sh
-npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md]
+npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md] [--json]
 ```
 
 Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--details`, or both. Use an empty `--details ""` to clear the notes; the command then warns that the handoff has no test steps but still saves it. Replacement notes are limited to 1,000 characters, and `--details` and `--details-file` cannot be combined. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, commit details, reviewer feedback, and review state.
+
+For scripts and agent integrations, add `--json` to print one object with `result: "updated"`, the entry `id`, `commit`, changed field names, and structured `warnings`. Each warning has a stable `code`, `severity`, and `message`; supported warnings also include `remediation`. A successful update with an unavailable local preview, for example, returns `preview_unavailable` and the recovery guidance used by `add --json`.
+
+If the command fails, it exits with code 1 and prints a JSON error object instead. Input errors use `input.invalid`; a commit that does not match an Inbox entry uses `entry.not_found` with a recovery step. Agents should branch on the top-level `result` and `code`, and use `message` only for display.
+
+```json
+{
+  "result": "error",
+  "command": "update",
+  "code": "entry.not_found",
+  "message": "No inbox entry matches that commit reference.",
+  "remediation": "Check the exact commit reference shown on the Inbox card, then retry the update."
+}
+```
+
+```json
+{
+  "result": "updated",
+  "id": "<entry-id>",
+  "commit": "abc123",
+  "updated": ["url", "details"],
+  "warnings": [
+    {
+      "code": "preview_unavailable",
+      "severity": "FAIL",
+      "message": "Local preview could not be reached (ECONNREFUSED). Start its server and verify the URL. If it moved to another port, run `ai-qa-inbox update --commit <sha> --url <url>` or edit the Preview URL in the Inbox.",
+      "remediation": "Start the app server and verify the URL. If it moved to another port, run `ai-qa-inbox update --commit <sha> --url <url>` or edit the Preview URL in the Inbox."
+    }
+  ]
+}
+```
 
 ## `capture`
 

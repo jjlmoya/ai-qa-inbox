@@ -2,12 +2,17 @@
 
 # AI QA Inbox
 
-**A local review queue for AI coding agents.**
+**Keep your focus. Let finished agent work wait for QA.**
 
-Let your coding agent keep working while finished changes wait in one place for your QA.
+When a coding agent says “done,” the useful context is easy to lose in a terminal or chat. AI QA Inbox turns that moment into a reviewable handoff: what changed, where to see it, and how to try it. Your agent can move on while each finished change waits in one local inbox for you.
+
+For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or Cline.
+
+[Get started](#get-started) · [See the review loop](#your-review-loop) · [Connect an agent](#connect-your-agent) · [Leer en español](README.es.md)
 
 [![npm version](https://img.shields.io/npm/v/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
 [![npm downloads](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
+[![GitHub stars](https://img.shields.io/github/stars/jjlmoya/ai-qa-inbox?style=social)](https://github.com/jjlmoya/ai-qa-inbox/stargazers)
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 [![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
@@ -32,11 +37,13 @@ Let your coding agent keep working while finished changes wait in one place for 
 
 </div>
 
-When an AI coding agent finishes a change, AI QA Inbox gives it a place to leave a review handoff: a summary, a link to the running preview, and steps to try. For frontend work, the agent can also attach before and after shots of the affected area so you can see exactly what changed. Open the change whenever you're ready, follow the notes, and mark it reviewed or leave feedback for the agent to pick up from the project queue.
+Instead of stopping to review every agent task as it finishes, collect the handoffs and review them when you have a clear moment. Each entry keeps the preview, test steps, screenshots, and reviewer feedback with the change in your project. There is no account to create and no hosted service to configure.
 
 **Agent finishes a change → inbox entry appears → you review the preview → mark it reviewed or send feedback for the next iteration.**
 
 Large inboxes render 50 changes at a time to keep the page responsive. Search and export still cover every matching change; choose **Show more changes** to add the next batch to the list.
+
+If this makes reviewing agent work easier, [give the project a star](https://github.com/jjlmoya/ai-qa-inbox) or share the README with someone building with coding agents. It helps more developers find the project.
 
 ## Get started
 
@@ -49,19 +56,35 @@ npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
 
-Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). Leave that terminal running while you review; use a second terminal for `add`, `capture`, and other commands. Press **Ctrl+C** in the `serve` terminal to stop it cleanly. `init` keeps the inbox database out of Git and installs the bundled Agent Skill, which teaches compatible coding agents how to leave review handoffs in this project. After upgrading AI QA Inbox, restart its existing `serve` process; the top-right badge and browser tab title show which version the server loaded.
+Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Leave that terminal running while you review; press **Ctrl+C** there to stop it cleanly. After a package upgrade, restart `serve`; the version badge and browser tab title show which version it loaded.
 
-To try the review flow manually, first start your app's preview server. Then add an entry from a second terminal, replacing the example URL with the actual page you want to review:
+For scripts or agents that need to act on setup problems, run `npx ai-qa-inbox doctor --previews --json`. Each check includes a stable code and optional recovery step so automation can act without interpreting message text; failures still exit with code 1.
+
+`init` keeps the inbox database out of Git and installs the bundled Agent Skill. Choose the folder your agent discovers:
+
+- **Codex, Gemini CLI, GitHub Copilot, or Cursor:** the default `.agents/skills/` folder is shared by these agents; run `npx ai-qa-inbox init`.
+- **Claude Code:** replace the `init` line above with `npx ai-qa-inbox init --agent claude`.
+- **Cline:** replace the `init` line above with `npx ai-qa-inbox init --agent cline`.
+
+Then ask your agent to use the skill for this project. For a first run, you can paste this:
+
+```text
+Use the ai-qa-inbox skill in this project. After each finished change, leave a handoff with the exact preview URL and clear steps I can follow to verify it. For visual frontend changes, capture the same area before and after when possible.
+```
+
+The empty Inbox also has **Copy agent setup prompt** with the install and handoff instructions. If clipboard access is blocked, it selects the prompt for manual copying.
+
+Prefer to try the review flow without an agent? Start your app's preview server, then add an entry from a second terminal. Replace the example URL with the actual page you want to review:
 
 ```sh
 npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
 ```
 
-The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. In your coding agent, ask it to use the **ai-qa-inbox** skill in this project and include short, actionable test steps with every entry. If an entry omits test steps, the CLI warns but still saves it. You can also use **Copy agent setup prompt** in an empty inbox to copy ready-to-use instructions. If clipboard access is blocked, the prompt opens selected for manual copying.
+The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. Include short, actionable test steps; if they are missing, the CLI warns but still saves the handoff.
 
 ## Your review loop
 
-1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. The Inbox shows when each handoff arrived, so newest-first or oldest-first order has a clear time reference. For local URLs, `add` checks that the preview responds and warns about a stopped server, redirect, or HTTP error without discarding the entry. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side; responsive changes can include labelled desktop and mobile pairs. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if it restarts on another port, update the existing entry with `ai-qa-inbox update --commit <sha> --url <new-url>` or use **Edit** in the Inbox. If the server cannot stay running, the test notes should include the exact command to start it again.
+1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. The Inbox shows when each handoff arrived, so newest-first or oldest-first order has a clear time reference. For local URLs, `add` checks that the preview responds and warns about a stopped server, redirect, or HTTP error without discarding the entry. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side; responsive changes can include labelled desktop and mobile pairs. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if it restarts on another port, use **Edit** and **Check preview** to verify a local URL before saving it, or run `ai-qa-inbox update --commit <sha> --url <new-url>`. External preview hosts cannot be checked automatically. If the server cannot stay running, the test notes should include the exact command to start it again.
 2. **You review when it suits you.** Search summaries, test notes, viewport labels such as **Desktop** or **Mobile**, commits, and preview URLs to find a change. Each search word can match anywhere in the entry, and accents are ignored. Use `/`, `Ctrl+K`, or `⌘K` to jump to search; press `Escape` to clear it. If a search hides every entry, clear it from the empty state; if the status view hides everything, open **Settings** to change it. Open a preview, expand **Details** or **Before / after**, and follow the test notes. A visible **Compare** button opens a large viewer with **Before**, **After**, and **Reveal** modes. Expand **Change notes & test steps** inside the viewer to read the handoff without closing the comparison. If the entry includes multiple viewport pairs, switch between them in the same viewer. In Reveal, drag the divider with a mouse or finger to sweep across the matching screenshots; arrow keys move the divider or switch images. Click an inline screenshot to open the viewer directly on that side and viewport.
 3. **You choose what happens next.** Mark a row reviewed, send a note back to the coding agent with **Request changes**, export the current view as a Markdown QA report, or clear reviewed rows. Pending feedback stays with its change, and the agent can read it with `ai-qa-inbox feedback`. Exported reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. **Undo delete** restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. **Clear reviewed** is a separate, permanent bulk delete and always asks for confirmation.
 
@@ -142,17 +165,17 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | Command | What it does |
 | --- | --- |
 | `ai-qa-inbox init [--agent agents\|codex\|gemini\|claude\|copilot\|cursor\|cline] [--update-skill]` | Ignore the local database and install the Agent Skill in the selected agent's project skill folder; replace an existing copy only with `--update-skill` |
-| `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
+| `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
 | `ai-qa-inbox feedback [--json]` | Read reviewer notes on pending changes so an agent can address them in the next authorized iteration |
-| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit |
-| `ai-qa-inbox update --commit <sha> [--url <url>] [--details <text> or --details-file <path>]` | Correct an existing entry's preview URL or test notes without replacing screenshots or review state |
+| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>] [--json]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit; `--json` returns the result, entry ID, commit, and structured warnings |
+| `ai-qa-inbox update --commit <sha> [--url <url>] [--details <text> or --details-file <path>] [--json]` | Correct an existing entry's preview URL or test notes without replacing screenshots or review state; `--json` returns changed fields, structured warnings, and error codes |
 | `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
 
 See the [command reference](docs/commands.md) for all flags and behavior, or [troubleshooting](docs/troubleshooting.md) for setup help.
-For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox doctor --previews` to check pending local preview links (the output omits query strings), `npx ai-qa-inbox feedback` to read reviewer notes, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. Check the installed version with `npx ai-qa-inbox --version`.
+For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox doctor --previews` to check pending local preview links (the output omits query strings), `npx ai-qa-inbox feedback` to read reviewer notes, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. `add --json`, `update --json`, and `doctor --json` give integrations stable result fields and warning codes with recovery instructions; failed `add` and `update` commands also return structured error codes. Check the installed version with `npx ai-qa-inbox --version`.
 
 ## Requirements and privacy
 
@@ -164,6 +187,6 @@ For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doct
 
 ## Contributing and releases
 
-Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for the development and release workflow. Pushes to any branch and pull requests run the test suite on Linux, Windows, and macOS with Node.js 22.13 and 24 and smoke-test the packed package. GitHub Actions publishes matching `vX.Y.Z` tags, verifies the registry installation in a clean project, and creates the GitHub release.
+Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for the development and release workflow. Pushes to any branch and pull requests run CI on Linux, Windows, and macOS with Node.js 22.13 and 24, including visual checks and a packed-package smoke test. These checks do not publish; npm publishing runs only for matching `vX.Y.Z` tags or a manual release run on `main`, then verifies the registry installation and creates the GitHub release.
 
 [npm package](https://www.npmjs.com/package/ai-qa-inbox) · [GitHub repository](https://github.com/jjlmoya/ai-qa-inbox) · [Releases](https://github.com/jjlmoya/ai-qa-inbox/releases)

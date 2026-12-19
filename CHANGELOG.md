@@ -2,6 +2,19 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [Unreleased]
+
+## [0.13.0] - 2026-12-19
+
+### Improved
+
+- Check a local preview URL from the Inbox edit form before saving it, and explain when external URLs are skipped.
+- Return a structured `add --json` result so agent integrations can distinguish new handoffs and duplicates, with suggested recovery steps for preview warnings.
+- Return structured `doctor --json` diagnostics with stable check codes and suggested recovery steps so agents can act without parsing terminal text.
+- Return structured `update --json` results, warnings, and command errors with stable codes, so agents can create, diagnose, and repair handoffs without parsing terminal text.
+- Clarify agent-specific skill setup and add a ready-to-use first task prompt to the README quickstart.
+- Sharpen the README's product message, add a clear path to key workflows, invite GitHub stars and sharing, and include a Spanish quickstart landing page.
+
 ## [0.12.0] - 2026-12-19
 
 ### Improved

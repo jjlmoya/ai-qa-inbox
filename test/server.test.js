@@ -52,7 +52,7 @@ test('primary Inbox text colors keep readable contrast against their surfaces', 
 });
 
 test('reader-facing Markdown keeps its local links valid', () => {
-  for (const relativePath of ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/troubleshooting.md', 'skills/ai-qa-inbox/SKILL.md']) {
+  for (const relativePath of ['README.md', 'README.es.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/troubleshooting.md', 'skills/ai-qa-inbox/SKILL.md']) {
     const markdownPath = join(root, relativePath);
     const markdown = readFileSync(markdownPath, 'utf8');
     for (const match of markdown.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
@@ -229,12 +229,14 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--before-image <path>/);
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
+  assert.match(output, /--json\s+Print the result and structured warnings with recovery steps/);
   assert.match(output, /Local preview URLs get a brief reachability check/);
   assert.match(output, /If you omit --details and --details-file.*no test steps but still saves the handoff/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   const updateHelp = execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(updateHelp, /Usage: ai-qa-inbox update --commit <sha>/);
   assert.match(updateHelp, /without replacing its screenshots or review state/);
+  assert.match(updateHelp, /--json\s+Print the update result and structured warnings for agents/);
   const emptyFeedbackProject = join(project, 'empty-feedback-project');
   mkdirSync(emptyFeedbackProject);
   assert.equal(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: emptyFeedbackProject, encoding: 'utf8' }), '[]\n');
@@ -256,6 +258,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(doctorHelp, /optional Playwright\/Chromium capture setup and queue integrity/);
   assert.match(doctorHelp, /Unreachable routes and most HTTP errors fail/);
   assert.match(doctorHelp, /HTTP 401\/403, redirects, and 405\/501 are warnings/);
+  assert.match(doctorHelp, /--json\s+Include stable check codes and optional recovery steps in the JSON output/);
   const serveHelp = execFileSync(process.execPath, [cli, 'serve', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(serveHelp, /Keep this process running[\s\S]*press Ctrl\+C to stop it cleanly/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
@@ -277,6 +280,13 @@ test('doctor checks project setup without creating or changing files', () => {
   assert.match(missingSetup, /Optional screenshot capture is not set up/);
   assert.match(missingSetup, /database will be created/);
   assert.equal(existsSync(database), false);
+  const missingSetupJson = JSON.parse(execFileSync(process.execPath, [cli, 'doctor', '--json'], { cwd: doctorProject, encoding: 'utf8' }));
+  assert.equal(missingSetupJson.status, 'warning');
+  assert.equal(missingSetupJson.version, JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
+  assert.equal(missingSetupJson.summary.warn, missingSetupJson.checks.filter(check => check.status === 'warn').length);
+  assert.ok(missingSetupJson.checks.every(check => /^[a-z][a-z0-9_.]+$/.test(check.code)));
+  assert.ok(missingSetupJson.checks.some(check => check.status === 'warn' && check.code === 'gitignore.queue_not_ignored' && check.remediation.includes('ai-qa-inbox init')));
+  assert.equal(existsSync(database), false, 'JSON diagnostics must remain read-only.');
 
   const runInit = (...args) => execFileSync(process.execPath, [cli, 'init', ...args], { cwd: doctorProject, encoding: 'utf8' });
   runInit();
@@ -337,6 +347,14 @@ test('doctor fails safely on a corrupt queue database without changing it', () =
   assert.throws(() => execFileSync(process.execPath, [cli, 'doctor'], { cwd: doctorProject, encoding: 'utf8' }), error => {
     assert.equal(error.status, 1);
     assert.match(error.stdout, /FAIL Could not read the queue database/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [cli, 'doctor', '--json'], { cwd: doctorProject, encoding: 'utf8' }), error => {
+    assert.equal(error.status, 1);
+    const diagnostics = JSON.parse(error.stdout.toString());
+    assert.equal(diagnostics.status, 'fail');
+    assert.equal(diagnostics.summary.fail, 1);
+    assert.ok(diagnostics.checks.some(check => check.status === 'fail' && check.code === 'queue.unreadable' && check.remediation.includes('Back up')));
     return true;
   });
   assert.deepEqual(readFileSync(database), corruptBytes);
@@ -999,7 +1017,7 @@ test('a timed-out Inbox request reports the timeout and releases Refresh', async
 test('single-row delete modes stay separate from confirmed bulk cleanup', () => {
   const dashboard = readDashboard();
   const deleteStart = dashboard.indexOf("list.addEventListener('click', event => {");
-  const deleteEnd = dashboard.indexOf("\n\n    editCancel.addEventListener", deleteStart);
+  const deleteEnd = dashboard.indexOf("\n\n    editForm.elements.url.addEventListener('input'", deleteStart);
   const bulkStart = dashboard.indexOf("clearButton.addEventListener('click', () => {");
   const bulkEnd = dashboard.indexOf("\n    undoDeleteButton.addEventListener", bulkStart);
   assert.ok(deleteStart >= 0 && deleteEnd > deleteStart);
@@ -1560,6 +1578,26 @@ test('add reminds the agent to include test steps without blocking the handoff',
   ], { cwd: fixture, encoding: 'utf8' });
   assert.match(provided, /Added to the QA inbox/);
   assert.doesNotMatch(provided, /WARN No test steps were provided/);
+
+  const structuredFixture = join(project, 'structured-add-fixture');
+  mkdirSync(structuredFixture);
+  const added = JSON.parse(execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Structured handoff', '--url', 'https://example.test/profile/',
+    '--commit', 'test-structured-add', '--json',
+  ], { cwd: structuredFixture, encoding: 'utf8' }));
+  assert.equal(added.result, 'added');
+  assert.match(added.id, /^[a-f0-9-]{36}$/);
+  assert.equal(added.commit, 'test-structured-add');
+  assert.deepEqual(added.warnings, [{
+    code: 'missing_test_steps',
+    message: 'No test steps were provided. Add --details or --details-file so the reviewer knows what to check.',
+  }]);
+
+  const duplicate = JSON.parse(execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Ignored duplicate', '--url', 'https://example.test/other/',
+    '--commit', 'test-structured-add', '--json',
+  ], { cwd: structuredFixture, encoding: 'utf8' }));
+  assert.deepEqual(duplicate, { result: 'duplicate', id: added.id, commit: 'test-structured-add', warnings: [] });
 });
 
 test('add warns about a broken local preview without blocking the inbox entry', async () => {
@@ -1602,6 +1640,16 @@ test('add warns about a broken local preview without blocking the inbox entry', 
 
     const missingRoute = await add('/missing', 'test-preview-missing-route');
     assert.match(missingRoute, /WARN Local preview returned HTTP 404/);
+    const structuredPreviewWarning = await runCli(
+      'add', '--summary', 'Structured broken preview', '--url', `http://127.0.0.1:${port}/missing`,
+      '--details', 'Open the route.', '--commit', 'test-structured-preview-warning', '--json',
+    );
+    assert.equal(structuredPreviewWarning.code, 0);
+    assert.deepEqual(JSON.parse(structuredPreviewWarning.output).warnings, [{
+      code: 'preview_unavailable', severity: 'FAIL',
+      message: 'Local preview returned HTTP 404. Check the route before handing it to QA.',
+      remediation: 'Start the app server, correct the preview route, and verify that it returns a successful response.',
+    }]);
     assert.match(await add('/private', 'test-preview-auth'), /WARN Local preview returned HTTP 401/);
     assert.match(await add('/redirect', 'test-preview-redirect'), /WARN Local preview redirected/);
     assert.match(await add('/head-unsupported', 'test-preview-head-unsupported'), /WARN Local preview returned HTTP 405/);
@@ -1615,13 +1663,28 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/redirect for .*redirected/);
     assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/head-unsupported for .*Local preview returned HTTP 405/);
     assert.doesNotMatch(queuedChecks.output, /qa-secret-must-not-appear/);
+    const queuedChecksJson = await runCli('doctor', '--previews', '--json');
+    assert.equal(queuedChecksJson.code, 1);
+    const failedPreviews = JSON.parse(queuedChecksJson.output);
+    assert.equal(failedPreviews.status, 'fail');
+    assert.ok(failedPreviews.checks.some(check => check.status === 'fail' && check.code === 'preview.http_error' && check.remediation.includes('correct the preview route')));
+    assert.doesNotMatch(queuedChecksJson.output, /qa-secret-must-not-appear/);
 
     const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'));
     database.prepare('DELETE FROM entries WHERE commit_ref = ?').run('test-preview-missing-route');
+    database.prepare('DELETE FROM entries WHERE commit_ref = ?').run('test-structured-preview-warning');
     database.close();
     const warningOnlyChecks = await runCli('doctor', '--previews');
     assert.equal(warningOnlyChecks.code, 0);
     assert.match(warningOnlyChecks.output, /\d+ warnings found; review the setup/);
+    const warningOnlyJson = await runCli('doctor', '--previews', '--json');
+    assert.equal(warningOnlyJson.code, 0);
+    const diagnostics = JSON.parse(warningOnlyJson.output);
+    assert.equal(diagnostics.status, 'warning');
+    assert.equal(diagnostics.summary.warn, diagnostics.checks.filter(check => check.status === 'warn').length);
+    assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.code === 'preview.authentication_required' && check.remediation.includes('reviewer')));
+    assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.code === 'preview.head_unsupported' && check.remediation.includes('HEAD checks')));
+    assert.doesNotMatch(warningOnlyJson.output, /qa-secret-must-not-appear/);
   } finally {
     await new Promise((resolve, reject) => preview.close(error => error ? reject(error) : resolve()));
   }
@@ -1687,6 +1750,18 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.image_url}`)).arrayBuffer()), afterImage);
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.before_image_url}`)).arrayBuffer()), beforeImage);
 
+  const jsonUpdate = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--url', updatedUrl,
+    '--details', 'Check the current page.', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.equal(jsonUpdate.result, 'updated');
+  assert.equal(jsonUpdate.id, entry.id);
+  assert.equal(jsonUpdate.commit, 'test-update-preview');
+  assert.deepEqual(jsonUpdate.updated, ['url', 'details']);
+  assert.deepEqual(jsonUpdate.warnings.map(({ code, severity, remediation }) => ({ code, severity, remediation: Boolean(remediation) })), [
+    { code: 'preview_unavailable', severity: 'FAIL', remediation: true },
+  ]);
+
   const clearedNotes = execFileSync(process.execPath, [cli, 'update', '--commit', 'test-update-preview', '--details', ''], {
     cwd: project, encoding: 'utf8',
   });
@@ -1696,6 +1771,15 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.equal(updated.url, updatedUrl, 'Updating notes alone must preserve the preview URL.');
   assert.equal(updated.reviewed, 1);
   assert.equal(updated.review_feedback, 'Keep the focused capture.');
+
+  const jsonMissingSteps = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--details', '', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.equal(jsonMissingSteps.result, 'updated');
+  assert.deepEqual(jsonMissingSteps.updated, ['details']);
+  assert.deepEqual(jsonMissingSteps.warnings.map(({ code, severity, remediation }) => ({ code, severity, remediation: Boolean(remediation) })), [
+    { code: 'missing_test_steps', severity: 'WARN', remediation: true },
+  ]);
 
   const duplicate = execFileSync(process.execPath, [
     cli, 'add', '--summary', 'Replacement summary should be ignored', '--url', `${origin}/`,
@@ -1713,6 +1797,17 @@ test('update repairs a preview by commit while preserving screenshots, review st
     assert.equal(error.status, 1);
     assert.match(error.stderr.toString(), /No inbox entry matches that commit reference/);
     assert.doesNotMatch(error.stderr.toString(), /\u001b/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'missing-update', '--url', updatedUrl, '--json',
+  ], { cwd: project, encoding: 'utf8', stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.deepEqual(JSON.parse(error.stdout), {
+      result: 'error', command: 'update', code: 'entry.not_found',
+      message: 'No inbox entry matches that commit reference.',
+      remediation: 'Check the exact commit reference shown on the Inbox card, then retry the update.',
+    });
     return true;
   });
 });
@@ -1780,6 +1875,16 @@ test('invalid add data and serve ports do not create an inbox', () => {
   ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
     assert.equal(error.status, 1);
     assert.match(error.stderr.toString(), /absolute HTTP or HTTPS/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'A change', '--url', 'javascript:alert(1)', '--json',
+  ], { cwd: invalidAddProject, encoding: 'utf8', stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.deepEqual(JSON.parse(error.stdout), {
+      result: 'error', command: 'add', code: 'input.invalid',
+      message: 'Provide an absolute HTTP or HTTPS test URL with --url.',
+    });
     return true;
   });
   assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
@@ -2077,6 +2182,7 @@ test('editing validates fields, protects the route, and preserves review state',
   const editable = entries.find(entry => entry.commit_ref === 'test-edit-fixture');
   const conflict = entries.find(entry => entry.commit_ref === 'test-conflict-fixture');
   const headers = { Origin: origin, 'X-QA-Action': 'edit', 'Content-Type': 'application/json' };
+  const previewCheckHeaders = { Origin: origin, 'X-QA-Action': 'check-preview', 'Content-Type': 'application/json' };
   const payload = {
     summary: 'Updated change summary',
     url: 'https://example.test/preview',
@@ -2086,6 +2192,35 @@ test('editing validates fields, protects the route, and preserves review state',
   };
 
   assert.match(await (await fetch(origin)).text(), /id="edit-dialog"/);
+  assert.match(await (await fetch(origin)).text(), /id="edit-check-preview"/);
+  assert.equal((await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: 'https://example.test/' }),
+  })).status, 403);
+  assert.equal((await fetch(`${origin}/entries/00000000-0000-0000-0000-000000000000/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: 'https://example.test/' }),
+  })).status, 404);
+  assert.equal((await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: 'javascript:alert(1)' }),
+  })).status, 400);
+  const preview = createServer((request, response) => response.writeHead(200).end());
+  preview.listen(0, '127.0.0.1');
+  await once(preview, 'listening');
+  const livePreviewUrl = `http://127.0.0.1:${preview.address().port}/profile/`;
+  const checkedLocalPreview = await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: livePreviewUrl }),
+  });
+  assert.deepEqual(await checkedLocalPreview.json(), { checked: true, severity: 'PASS' });
+  const uncheckedExternalPreview = await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: 'https://example.test/profile/' }),
+  });
+  assert.deepEqual(await uncheckedExternalPreview.json(), { checked: false });
+  assert.equal((await list()).find(entry => entry.id === editable.id).url, editable.url, 'Checking a preview must not save the candidate URL.');
+  await new Promise(resolve => preview.close(resolve));
+  const unavailableLocalPreview = await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: livePreviewUrl }),
+  });
+  assert.deepEqual(await unavailableLocalPreview.json(), { checked: true, severity: 'FAIL' });
+
   assert.equal((await fetch(`${origin}/entries/${editable.id}`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'edit' }, body: JSON.stringify(payload),
   })).status, 403);
