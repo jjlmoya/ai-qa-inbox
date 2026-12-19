@@ -115,7 +115,7 @@ npx ai-qa-inbox add --summary "Improve profile responsiveness" --url http://loca
 
 ## Connect your agent
 
-`init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`, the default location used by Codex and supported by GitHub Copilot. Choose another native project skill folder with `--agent claude` or `--agent copilot`:
+`init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`, the default location used by Codex and supported by GitHub Copilot. The empty-inbox setup prompt includes the right command for each agent. You can also choose another native project skill folder with `--agent claude` or `--agent copilot`:
 
 ```sh
 npx ai-qa-inbox init --agent claude  # .claude/skills/ai-qa-inbox/
