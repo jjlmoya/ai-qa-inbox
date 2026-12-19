@@ -246,7 +246,9 @@ async function main() {
       });
       return inserted;
     });
-    console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
+    console.log(result.changes
+      ? 'Added to the QA inbox.'
+      : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL or test notes.');
     if (result.changes) {
       entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${warning}`));
       const previewWarning = await checkLocalPreview(entry.url);

@@ -50,7 +50,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--image` | No | PNG, JPEG, or WebP screenshot (up to 3 MB), copied into the local queue and shown in the disclosure |
 | `--before-image` | No | Baseline PNG, JPEG, or WebP screenshot (up to 3 MB each); requires `--image` and is shown side by side with it |
 | `--visuals-file` | No | JSON manifest for 1 to 4 labelled before/after viewport pairs; replaces `--image` and `--before-image`, with paths relative to the manifest |
-| `--commit` | No | Commit identifier; duplicate identifiers are ignored |
+| `--commit` | No | Commit identifier; duplicate identifiers are ignored. Use `update --commit <sha>` to change that entry's preview URL or test notes |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
 
 For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.

@@ -1579,6 +1579,16 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.equal(updated.reviewed, 1);
   assert.equal(updated.review_feedback, 'Keep the focused capture.');
 
+  const duplicate = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Replacement summary should be ignored', '--url', `${origin}/`,
+    '--details', 'Replacement notes should be ignored.', '--commit', 'test-update-preview',
+  ], { cwd: project, encoding: 'utf8' });
+  assert.match(duplicate, /already in the QA inbox.*ai-qa-inbox update --commit <sha>/);
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.summary, 'Updateable preview');
+  assert.equal(updated.url, updatedUrl);
+  assert.equal(updated.details, '', 'A duplicate add must not overwrite data; the update command is explicit.');
+
   assert.throws(() => execFileSync(process.execPath, [
     cli, 'update', '--commit', 'missing-update-target', '--url', updatedUrl,
   ], { cwd: project, stdio: 'pipe' }), error => {
