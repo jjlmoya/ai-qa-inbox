@@ -1116,11 +1116,13 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
 
   const emptyInbox = createInbox({ search: '', filter: 'all', filtered: false });
   const setupPrompt = emptyInbox.nodes.find(node => node.tagName === 'textarea').value;
+  assert.match(setupPrompt, /init --agent codex.*Codex/);
+  assert.match(setupPrompt, /init --agent gemini.*Gemini CLI/);
   assert.match(setupPrompt, /init --agent claude.*Claude Code/);
   assert.match(setupPrompt, /npx ai-qa-inbox init --agent copilot.*GitHub Copilot/);
   assert.match(setupPrompt, /npx ai-qa-inbox init --agent cursor.*Cursor/);
   assert.match(setupPrompt, /npx ai-qa-inbox init --agent cline.*Cline/);
-  assert.match(setupPrompt, /init` for Codex, Gemini CLI, and other agents/);
+  assert.match(setupPrompt, /init` for other agents that support/);
   assert.match(setupPrompt, /capture the same affected area before and after the edit with the same route, viewport, and UI state/);
   assert.match(setupPrompt, /Inspect the Before image by itself; if there is no reliable baseline, attach only the after screenshot/);
   const promptCode = emptyInbox.nodes.find(node => node.tagName === 'textarea');
