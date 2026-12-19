@@ -72,6 +72,7 @@ The standalone **Settings** page keeps your review preferences together:
 - **Default status:** show all changes, only changes to review, or reviewed changes.
 - **Default order:** newest first or oldest first.
 - **Auto refresh:** turn it off or check every 5 seconds to 5 minutes.
+- **Background tab awareness:** while Inbox is in another browser tab, its title shows the number of pending changes and updates when the queue refreshes; returning to Inbox restores the normal title.
 - **Single-row behavior:** ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.
 - **Back up settings:** export these review preferences as a JSON file and import them in another browser or local Inbox address. Search text, queue entries, and screenshots are never included.
 

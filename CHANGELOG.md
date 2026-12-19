@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Show the pending review count in the Inbox browser tab title while it is in the background, and restore the normal title when the reviewer returns.
 - Warn when a handoff has no test steps after `add` or `update`, while still saving it so agents can repair or supplement it later.
 - Add `ai-qa-inbox update` to correct a queued entry's preview URL or test notes by commit without replacing screenshots or review state.
 - Let reviewers leave notes on a pending change and give coding agents a read-only `feedback` command to pick them up on the next authorized iteration.

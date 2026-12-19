@@ -1070,6 +1070,8 @@ test('Inbox announces the number of loaded and matching changes without replacin
       clearButton: { hidden: false },
       count: { textContent: '', setAttribute(name, value) { this[name] = value; } },
       exportViewButton: { hidden: true },
+      pendingCount: 0,
+      updateDocumentTitle() {},
       filteredEntries: entries => entries.slice(0, visibleCount),
       visibleLimit,
       status: {
@@ -1085,6 +1087,30 @@ test('Inbox announces the number of loaded and matching changes without replacin
   assert.equal(run(100, 123), '100 pending · 123 total · showing 100 of 123');
   assert.equal(run(50, 3), '100 pending · 123 total · 3 matching');
   assert.equal(run(100, 123, 'Refresh failed; showing saved changes.'), 'Refresh failed; showing saved changes.');
+});
+
+test('Inbox tab title shows pending count only while the Inbox is in the background', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function updateDocumentTitle()');
+  const end = dashboard.indexOf('\n    document.addEventListener(\'visibilitychange\'', start);
+  assert.ok(start >= 0 && end > start);
+  const source = dashboard.slice(start, end);
+  const context = {
+    isSettingsPage: false,
+    pendingCount: 3,
+    inboxTitle: 'QA Inbox · demo · AI QA Inbox v0.11.9',
+    document: { hidden: true, title: '' },
+  };
+  runInNewContext(`${source}; updateDocumentTitle()`, context);
+  assert.equal(context.document.title, '(3 pending) QA Inbox · demo · AI QA Inbox v0.11.9');
+  context.document.hidden = false;
+  runInNewContext(`${source}; updateDocumentTitle()`, context);
+  assert.equal(context.document.title, context.inboxTitle);
+  context.isSettingsPage = true;
+  context.document.title = 'Settings · demo · AI QA Inbox v0.11.9';
+  context.document.hidden = true;
+  runInNewContext(`${source}; updateDocumentTitle()`, context);
+  assert.equal(context.document.title, 'Settings · demo · AI QA Inbox v0.11.9');
 });
 
 test('empty filtered Inbox offers direct ways to recover the list', async () => {

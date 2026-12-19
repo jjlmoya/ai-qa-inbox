@@ -102,6 +102,17 @@ try {
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    const projectName = await page.locator('#project-name').textContent();
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(await page.title(), `(1 pending) QA Inbox · ${projectName} · AI QA Inbox v@@VERSION@@`, `${viewport.name}: the background Inbox tab must show its pending count`);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(await page.title(), `QA Inbox · ${projectName} · AI QA Inbox v@@VERSION@@`, `${viewport.name}: the active Inbox tab must keep its normal title`);
     const untrustedRow = page.locator('.row').first();
     assert.ok((await untrustedRow.textContent()).includes(fixture[0].summary), `${viewport.name}: agent text must render literally`);
     assert.equal(await untrustedRow.locator('img[onerror], svg[onload]').count(), 0, `${viewport.name}: agent text must not create active HTML`);

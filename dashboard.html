@@ -501,10 +501,17 @@
     autoRefreshControl.value = savedInterval;
     searchControl.value = savedSearch;
     const isSettingsPage = location.pathname === '/settings';
+    const inboxTitle = `QA Inbox · ${document.querySelector('#project-name').textContent} · AI QA Inbox v@@VERSION@@`;
     inboxPage.hidden = isSettingsPage;
     settingsPage.hidden = !isSettingsPage;
     document.body.classList.toggle('on-settings-page', isSettingsPage);
     if (isSettingsPage) document.title = `Settings · ${document.querySelector('#project-name').textContent} · AI QA Inbox v@@VERSION@@`;
+    let pendingCount = 0;
+    function updateDocumentTitle() {
+      if (isSettingsPage) return;
+      document.title = document.hidden && pendingCount > 0 ? `(${pendingCount} pending) ${inboxTitle}` : inboxTitle;
+    }
+    document.addEventListener('visibilitychange', updateDocumentTitle);
     for (const control of deleteModeControls) control.checked = control.value === savedDeleteMode;
     let updates = 0;
     let mutationVersion = 0;
@@ -1049,6 +1056,8 @@
 
     function updateSummary(entries) {
       const pending = entries.filter(entry => !entry.reviewed).length;
+      pendingCount = pending;
+      updateDocumentTitle();
       count.textContent = `${pending} to review`;
       count.setAttribute('aria-label', `${pending} ${pending === 1 ? 'change' : 'changes'} pending review`);
       clearButton.hidden = !entries.some(entry => entry.reviewed);
