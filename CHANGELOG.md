@@ -25,7 +25,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Select the setup prompt text when clipboard access is unavailable so it can be copied with the keyboard or touch.
 - Give `capture` actionable navigation and `--wait-for` errors without printing URL query strings or fragments.
 - Have `doctor` detect when Playwright is installed but its Chromium browser executable is missing.
-- Render Inbox, Settings, and the Before / After / draggable Reveal comparison in Chromium at desktop and mobile widths as part of pull request checks; verify the Settings controls still save and reset preferences.
+- Render Inbox, Settings, and the Before / After / draggable Reveal comparison in Chromium at desktop and mobile widths as part of pull request checks; verify touch and keyboard divider control plus Settings save, import, and reset behavior.
 - Generate the README's Inbox, Settings, and comparison screenshots from the current dashboard and version with a repeatable browser script.
 - Run tests and packed-package smoke checks on pull requests and pushes to `main`; cover Linux, Windows, and macOS with the minimum supported Node.js version and current LTS before publishing.
 - Keep npm OIDC permissions on the publishing job only, which runs for release tags or manual dispatches on `main`.

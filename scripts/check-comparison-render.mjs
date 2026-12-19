@@ -133,6 +133,32 @@ try {
     pixel = await sample(page.locator('#comparison-wipe'), 0.85, 0.75);
     assert.ok(colorIs(pixel, 'green'), `${viewport.name}: dragging the divider must keep After visible beyond it; got ${pixel}`);
 
+    if (viewport.hasTouch) {
+      const touch = await context.newCDPSession(page);
+      const touchY = bounds.y + bounds.height * 0.75;
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ id: 1, x: bounds.x + bounds.width * 0.75, y: touchY }],
+      });
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ id: 1, x: bounds.x + bounds.width * 0.3, y: touchY }],
+      });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await touch.detach();
+      pixel = await sample(page.locator('#comparison-wipe'), 0.2, 0.75);
+      assert.ok(colorIs(pixel, 'red'), `${viewport.name}: touch dragging must move the before edge; got ${pixel}`);
+      pixel = await sample(page.locator('#comparison-wipe'), 0.4, 0.75);
+      assert.ok(colorIs(pixel, 'green'), `${viewport.name}: touch dragging must keep After visible beyond it; got ${pixel}`);
+    }
+
+    await page.locator('#comparison-wipe-range').press('ArrowRight');
+    assert.equal(
+      await page.locator('#comparison-wipe-range').getAttribute('aria-valuetext'),
+      viewport.hasTouch ? '35% before, 65% after' : '80% before, 20% after',
+      `${viewport.name}: keyboard input must update the accessible divider value`,
+    );
+
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
     await page.locator('.entry-feedback').click();
