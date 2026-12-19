@@ -1162,8 +1162,10 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   assert.match(setupPrompt, /npx ai-qa-inbox init --agent cursor.*Cursor/);
   assert.match(setupPrompt, /npx ai-qa-inbox init --agent cline.*Cline/);
   assert.match(setupPrompt, /init` for other agents that support/);
+  assert.match(setupPrompt, /if this session has not loaded it, read its SKILL\.md from the project skill folder/);
   assert.match(setupPrompt, /capture the same affected area before and after the edit with the same route, viewport, and UI state/);
   assert.match(setupPrompt, /Inspect the Before image by itself; if there is no reliable baseline, attach only the after screenshot/);
+  assert.match(setupPrompt, /continue only with the next task already authorized by the user/);
   const promptCode = emptyInbox.nodes.find(node => node.tagName === 'textarea');
   const copyButton = emptyInbox.nodes.find(node => node.textContent === 'Copy agent setup prompt');
   await copyButton.listeners.click();

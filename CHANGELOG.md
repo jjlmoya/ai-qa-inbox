@@ -12,6 +12,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Let `init` install the bundled Agent Skill in shared, Claude Code, GitHub Copilot, Cursor, or Cline project skill folders, with Codex and Gemini CLI aliases for the shared folder; have `doctor` check each supported location.
 - Smoke-test every supported `init --agent` target from the packed npm artifact and confirm `doctor` recognizes each installed copy.
 - Tailor the empty-inbox setup prompt so agents install the skill in the folder their tool discovers.
+- Tell agents to load the newly installed skill in the current session and limit follow-up work to tasks already authorized by the user.
 - Reorganize the bundled Agent Skill into clear handoff, preview-check, visual-capture, and setup steps.
 - Offer a direct way to clear a search or change the status view when Inbox filters hide every entry.
 - Render long inboxes in batches of 50 while keeping search and Markdown export across the complete queue, and announce the loaded and matching counts to screen readers.
