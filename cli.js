@@ -96,11 +96,12 @@ async function printReviewerFeedback(asJson) {
     if (asJson) console.log(JSON.stringify(feedback, null, 2));
     else if (!feedback.length) console.log('No reviewer feedback is waiting for the agent.');
     else {
+      const terminalText = value => value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, ' ');
       console.log(`Reviewer feedback waiting for the agent (${feedback.length}):`);
       for (const item of feedback) {
-        console.log(`\n${item.summary}${item.commit_ref ? ` · commit ${item.commit_ref}` : ''}`);
+        console.log(`\n${terminalText(item.summary)}${item.commit_ref ? ` · commit ${terminalText(item.commit_ref)}` : ''}`);
         console.log(`ID: ${item.id}`);
-        console.log(item.feedback);
+        console.log(terminalText(item.feedback));
       }
     }
   } finally {

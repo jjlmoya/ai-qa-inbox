@@ -1823,7 +1823,7 @@ test('review feedback reopens a change for the agent and survives undo', async (
   const entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
   const endpoint = `${origin}/entries/${entry.id}/feedback`;
   const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
-  const note = 'Keep the preview open and fix the mobile card spacing.';
+  const note = 'Keep the preview open and fix the mobile card spacing.\u001b[31m\u0007';
 
   assert.equal((await fetch(endpoint, { method: 'POST', headers: { ...headers, Origin: 'http://example.test' }, body: JSON.stringify({ feedback: note }) })).status, 403);
   assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 42 }) })).status, 400);
@@ -1834,7 +1834,9 @@ test('review feedback reopens a change for the agent and survives undo', async (
   let saved = (await list()).find(item => item.id === entry.id);
   assert.equal(saved.review_feedback, note);
   assert.equal(saved.reviewed, 0);
-  assert.match(execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' }), /Feedback change[\s\S]*Keep the preview open/);
+  const readable = execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' });
+  assert.match(readable, /Feedback change[\s\S]*Keep the preview open/);
+  assert.doesNotMatch(readable, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
   const json = JSON.parse(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: project, encoding: 'utf8' }));
   assert.deepEqual(json.map(({ summary, commit_ref, feedback }) => ({ summary, commit_ref, feedback })), [
     { summary: 'Feedback change', commit_ref: 'test-feedback-fixture', feedback: note },
