@@ -743,7 +743,15 @@
 
     function orderedVisibleEntries(entries) {
       const visible = filteredEntries(entries);
-      return orderControl.value === 'oldest' ? [...visible].reverse() : visible;
+      const oldestFirst = orderControl.value === 'oldest';
+      return visible.map((entry, index) => ({ entry, index })).sort((a, b) => {
+        const aTime = Number.isSafeInteger(a.entry.created_at) && a.entry.created_at > 0 ? a.entry.created_at : null;
+        const bTime = Number.isSafeInteger(b.entry.created_at) && b.entry.created_at > 0 ? b.entry.created_at : null;
+        if (aTime === null && bTime !== null) return oldestFirst ? -1 : 1;
+        if (aTime !== null && bTime === null) return oldestFirst ? 1 : -1;
+        if (aTime !== null && bTime !== null && aTime !== bTime) return oldestFirst ? aTime - bTime : bTime - aTime;
+        return oldestFirst ? b.index - a.index : a.index - b.index;
+      }).map(item => item.entry);
     }
 
     function pageEntries(entries, limit = PAGE_SIZE) {

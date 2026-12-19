@@ -1058,6 +1058,28 @@ test('Inbox pages visible changes in batches without limiting search or export d
   assert.deepEqual(Array.from(result), [50, 100, 123]);
 });
 
+test('Inbox order uses arrival timestamps and keeps unknown legacy dates at the oldest end', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function orderedVisibleEntries(');
+  const end = dashboard.indexOf('\n    function pageEntries(', start);
+  assert.ok(start >= 0 && end > start);
+  const source = dashboard.slice(start, end);
+  const entries = [
+    { id: 'newer', created_at: 300 },
+    { id: 'unknown-old-a', created_at: 0 },
+    { id: 'older', created_at: 100 },
+    { id: 'unknown-old-b' },
+    { id: 'newest', created_at: 400 },
+  ];
+  const ids = order => Array.from(runInNewContext(`${source}; orderedVisibleEntries(entries).map(entry => entry.id)`, {
+    entries,
+    filteredEntries: value => value,
+    orderControl: { value: order },
+  }));
+  assert.deepEqual(ids('newest'), ['newest', 'newer', 'older', 'unknown-old-a', 'unknown-old-b']);
+  assert.deepEqual(ids('oldest'), ['unknown-old-b', 'unknown-old-a', 'older', 'newer', 'newest']);
+});
+
 test('Inbox announces the number of loaded and matching changes without replacing errors', () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('function updateSummary(');
