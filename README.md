@@ -49,7 +49,9 @@ npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
 
-Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). Leave that terminal running while you review; use a second terminal for `add`, `capture`, and other commands. Press **Ctrl+C** in the `serve` terminal to stop it cleanly. `init` keeps the inbox database out of Git and installs the bundled Agent Skill, which teaches compatible coding agents how to leave review handoffs in this project. After upgrading AI QA Inbox, restart its existing `serve` process; the top-right badge and browser tab title show which version the server loaded.
+Open the local address printed by `serve` (usually <http://127.0.0.1:4317/>). Leave that terminal running while you review; use a second terminal for `add`, `capture`, and other commands. Press **Ctrl+C** in the `serve` terminal to stop it cleanly. `init` keeps the inbox database out of Git and installs the bundled Agent Skill. Its default `.agents/skills/` folder works with Codex, Gemini CLI, GitHub Copilot, and Cursor. For Claude Code or Cline, install into the native folder with `npx ai-qa-inbox init --agent claude` or `npx ai-qa-inbox init --agent cline`. After upgrading AI QA Inbox, restart its existing `serve` process; the top-right badge and browser tab title show which version the server loaded.
+
+Then ask your coding agent: **“Use the ai-qa-inbox skill in this project. After each finished change, leave a handoff with the exact preview URL and clear steps I can follow to verify it. For visual frontend changes, capture the same area before and after when possible.”** The empty Inbox also has **Copy agent setup prompt** if you want ready-to-paste setup instructions.
 
 To try the review flow manually, first start your app's preview server. Then add an entry from a second terminal, replacing the example URL with the actual page you want to review:
 
@@ -57,7 +59,7 @@ To try the review flow manually, first start your app's preview server. Then add
 npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
 ```
 
-The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. In your coding agent, ask it to use the **ai-qa-inbox** skill in this project and include short, actionable test steps with every entry. If an entry omits test steps, the CLI warns but still saves it. You can also use **Copy agent setup prompt** in an empty inbox to copy ready-to-use instructions. If clipboard access is blocked, the prompt opens selected for manual copying.
+The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. Include short, actionable test steps with every entry; if they are missing, the CLI warns but still saves it. If clipboard access is blocked, **Copy agent setup prompt** opens selected for manual copying.
 
 ## Your review loop
 
