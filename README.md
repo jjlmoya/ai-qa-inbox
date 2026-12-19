@@ -57,7 +57,7 @@ To try the review flow manually, first start your app's preview server. Then add
 npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
 ```
 
-The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. In your coding agent, ask it to use the **ai-qa-inbox** skill in this project and include short, actionable test steps with every entry. You can also use **Copy agent setup prompt** in an empty inbox to copy ready-to-use instructions. If clipboard access is blocked, the prompt opens selected for manual copying.
+The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. In your coding agent, ask it to use the **ai-qa-inbox** skill in this project and include short, actionable test steps with every entry. If an entry omits test steps, the CLI warns but still saves it. You can also use **Copy agent setup prompt** in an empty inbox to copy ready-to-use instructions. If clipboard access is blocked, the prompt opens selected for manual copying.
 
 ## Your review loop
 

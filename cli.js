@@ -256,6 +256,7 @@ async function main() {
       ? 'Added to the QA inbox.'
       : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL or test notes.');
     if (result.changes) {
+      if (!entry.details) console.log('WARN No test steps were provided. Add --details or --details-file so the reviewer knows what to check.');
       entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${terminalText(warning)}`));
       const previewWarning = await checkLocalPreview(entry.url);
       if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);

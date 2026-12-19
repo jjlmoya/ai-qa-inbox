@@ -45,7 +45,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | --- | --- | --- |
 | `--summary` | Yes | Short description shown in the inbox (up to 500 characters) |
 | `--url` | Yes | Absolute `http:` or `https:` URL for the running change; embedded usernames and passwords are rejected |
-| `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in the entry and the comparison viewer's collapsed notes disclosure |
+| `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in the entry and the comparison viewer's collapsed notes disclosure; if omitted, the CLI warns but still saves the handoff |
 | `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
 | `--image` | No | PNG, JPEG, or WebP screenshot (up to 3 MB), copied into the local queue and shown in the disclosure |
 | `--before-image` | No | Baseline PNG, JPEG, or WebP screenshot (up to 3 MB each); requires `--image` and is shown side by side with it |
@@ -53,7 +53,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored. Use `update --commit <sha>` to change that entry's preview URL or test notes |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
 
-For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
+If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
 
 Manifest shape:
 

@@ -1450,6 +1450,23 @@ test('add warns about mismatched screenshot dimensions for PNG, JPEG, all WebP v
   assert.doesNotMatch(manifest, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
 });
 
+test('add reminds the agent to include test steps without blocking the handoff', () => {
+  const fixture = join(project, 'test-steps-warning-fixture');
+  mkdirSync(fixture);
+  const missing = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Update the profile card', '--url', `${origin}/profile/`, '--commit', 'test-steps-missing',
+  ], { cwd: fixture, encoding: 'utf8' });
+  assert.match(missing, /Added to the QA inbox/);
+  assert.match(missing, /WARN No test steps were provided\. Add --details or --details-file so the reviewer knows what to check/);
+
+  const provided = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Check the profile card', '--url', `${origin}/profile/`,
+    '--details', 'Open the profile and check the card spacing.', '--commit', 'test-steps-provided',
+  ], { cwd: fixture, encoding: 'utf8' });
+  assert.match(provided, /Added to the QA inbox/);
+  assert.doesNotMatch(provided, /WARN No test steps were provided/);
+});
+
 test('add warns about a broken local preview without blocking the inbox entry', async () => {
   const fixture = join(project, 'preview-health-fixture');
   mkdirSync(fixture);
