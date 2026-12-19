@@ -1,0 +1,135 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const dashboardPath = fileURLToPath(new URL('../dashboard.html', import.meta.url));
+const packagePath = fileURLToPath(new URL('../package.json', import.meta.url));
+const screenshotDirectory = fileURLToPath(new URL('../docs/images/', import.meta.url));
+const beforeId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
+const entries = [
+  {
+    id: beforeId,
+    summary: 'Polish the profile card layout',
+    url: 'http://localhost:3000/profile/',
+    details: 'Open /profile and check the updated card spacing, team label, and edit action. Confirm it fits at mobile widths.',
+    review_feedback: 'The card still overflows on narrow phones. Please tighten the spacing below 390 px.',
+    commit_ref: 'a1b2c3d',
+    commit_url: 'https://github.com/example-app/web/commit/a1b2c3d',
+    reviewed: 0,
+    created_at: Date.UTC(2026, 11, 18, 19, 30),
+    image_label: 'Desktop',
+    image_url: `/entries/${beforeId}/image`,
+    before_image_url: `/entries/${beforeId}/before-image`,
+    visuals: [],
+  },
+  {
+    id: '84cbd35e-f70c-4c7f-aa12-a2c71d294193',
+    summary: 'Make project filters easier to scan',
+    url: 'http://localhost:3000/projects/',
+    details: 'Check the filter labels at desktop and mobile widths.',
+    commit_ref: 'd4e5f6a',
+    commit_url: 'https://github.com/example-app/web/commit/d4e5f6a',
+    reviewed: 1,
+    created_at: Date.UTC(2026, 11, 17, 15, 0),
+    image_label: null,
+    image_url: null,
+    before_image_url: null,
+    visuals: [],
+  },
+];
+
+function profileImage(after) {
+  const avatar = after ? '#17634c' : '#bad3c4';
+  const role = after ? 'Senior product designer' : 'Product designer';
+  const tag = after ? 'Design systems' : 'Member';
+  const button = after
+    ? '<rect x="844" y="192" width="148" height="42" rx="8" fill="#17634c"/><text x="918" y="219" text-anchor="middle" fill="white" font-size="16" font-weight="700">Edit profile</text>'
+    : '<rect x="844" y="192" width="148" height="42" rx="8" fill="white" stroke="#d7e2da"/><text x="918" y="219" text-anchor="middle" fill="#17634c" font-size="16" font-weight="700">Edit profile</text>';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+    <rect width="1280" height="720" fill="#f2f5f2"/>
+    <rect width="1280" height="76" fill="white"/>
+    <circle cx="70" cy="38" r="17" fill="#17634c"/>
+    <text x="101" y="45" fill="#18241e" font-family="Arial,sans-serif" font-size="22" font-weight="700">Acme Studio</text>
+    <text x="1110" y="44" text-anchor="end" fill="#718078" font-family="Arial,sans-serif" font-size="15">Profile settings</text>
+    <rect x="180" y="125" width="920" height="525" rx="24" fill="white" stroke="#dce4de"/>
+    ${button}
+    <rect x="270" y="260" width="740" height="300" rx="20" fill="#f7faf8" stroke="#dce4de"/>
+    <circle cx="385" cy="350" r="52" fill="${avatar}"/>
+    <text x="385" y="360" text-anchor="middle" fill="white" font-family="Arial,sans-serif" font-size="26" font-weight="700">AM</text>
+    <text x="470" y="335" fill="#18241e" font-family="Arial,sans-serif" font-size="26" font-weight="700">Alex Morgan</text>
+    <text x="470" y="370" fill="#718078" font-family="Arial,sans-serif" font-size="17">${role}</text>
+    <rect x="470" y="390" width="132" height="30" rx="15" fill="#e7f2eb"/>
+    <text x="536" y="410" text-anchor="middle" fill="#17634c" font-family="Arial,sans-serif" font-size="14" font-weight="700">${tag}</text>
+    <path d="M310 458H970" stroke="#dce4de"/>
+    <text x="315" y="495" fill="#718078" font-family="Arial,sans-serif" font-size="12" font-weight="700">EMAIL</text>
+    <text x="315" y="525" fill="#26362d" font-family="Arial,sans-serif" font-size="16">alex.morgan@example.com</text>
+    <text x="690" y="495" fill="#718078" font-family="Arial,sans-serif" font-size="12" font-weight="700">TIME ZONE</text>
+    <text x="690" y="525" fill="#26362d" font-family="Arial,sans-serif" font-size="16">${after ? 'Pacific Time (UTC−8)' : 'Eastern Time (UTC−5)'}</text>
+  </svg>`;
+}
+
+const html = (await readFile(dashboardPath, 'utf8'))
+  .replaceAll('@@PROJECT_NAME@@', 'example-app')
+  .replaceAll('@@VERSION@@', JSON.parse(await readFile(packagePath, 'utf8')).version);
+const browser = await chromium.launch({ headless: true });
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1050 }, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  await page.addInitScript(timestamp => {
+    const NativeDate = Date;
+    class StableDate extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [timestamp])); }
+      static now() { return timestamp; }
+    }
+    window.Date = StableDate;
+  }, Date.UTC(2026, 11, 19, 20, 20));
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  await page.route('http://qa-inbox.test/**', async route => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/' || pathname === '/settings') {
+      return route.fulfill({ contentType: 'text/html', body: html });
+    }
+    if (pathname === '/entries') {
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(entries) });
+    }
+    if (pathname === '/undo-delete') return route.fulfill({ status: 404 });
+    if (pathname === `/entries/${beforeId}/before-image`) {
+      return route.fulfill({ contentType: 'image/svg+xml', body: profileImage(false) });
+    }
+    if (pathname === `/entries/${beforeId}/image`) {
+      return route.fulfill({ contentType: 'image/svg+xml', body: profileImage(true) });
+    }
+    return route.fulfill({ status: 404, body: 'Not found' });
+  });
+
+  await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.locator('.row').first().waitFor();
+  assert.equal(await page.locator('.row').first().locator('.entry-time').textContent().then(value => value.startsWith('Added ')), true);
+  assert.equal(await page.locator('.entry-time').filter({ hasText: 'Date unavailable' }).count(), 0);
+  await page.locator('.row').first().locator('.details > summary').click();
+  await page.locator('.row').first().locator('.details-image').first().waitFor();
+  await page.screenshot({ path: `${screenshotDirectory}dashboard.png`, fullPage: true, animations: 'disabled' });
+
+  await page.locator('.entry-compare').first().click();
+  await page.locator('#comparison-before').waitFor();
+  await page.locator('#comparison-reveal').click();
+  await page.waitForFunction(() => {
+    const before = document.querySelector('#comparison-wipe-before');
+    const after = document.querySelector('#comparison-wipe-after');
+    return before?.complete && before.naturalWidth && after?.complete && after.naturalWidth;
+  });
+  await page.screenshot({ path: `${screenshotDirectory}comparison.png`, animations: 'disabled' });
+
+  await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
+  await page.locator('#settings-page:not([hidden])').waitFor();
+  await page.screenshot({ path: `${screenshotDirectory}settings.png`, fullPage: true, animations: 'disabled' });
+
+  assert.deepEqual(pageErrors, [], 'README screenshot pages should render without browser errors');
+  await context.close();
+  console.log('Updated docs/images/dashboard.png, settings.png, and comparison.png.');
+} finally {
+  await browser.close();
+}

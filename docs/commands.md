@@ -1,24 +1,30 @@
 # Command reference
 
 Run commands from the project root. Node.js 22.13 or newer is required.
-Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `doctor`, `add`, `capture`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
+Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `doctor`, `add`, `update`, `feedback`, `capture`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
 
 ## `init`
 
 ```sh
 npx ai-qa-inbox init
+npx ai-qa-inbox init --agent claude
+npx ai-qa-inbox init --agent copilot
+npx ai-qa-inbox init --agent cursor
+npx ai-qa-inbox init --agent cline
+npx ai-qa-inbox init --agent codex
+npx ai-qa-inbox init --agent gemini
 ```
 
-Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill at `.agents/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
+Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`, shared by Codex and recognized by Gemini CLI, GitHub Copilot, and Cursor. Pass `--agent codex` or `--agent gemini` to name the shared target explicitly. Use `--agent claude`, `--agent copilot`, `--agent cursor`, or `--agent cline` to use the native `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, or `.cline/skills/` folder. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
 
 ```sh
 npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
 
-The explicit flag replaces the existing project copy of the skill with the version bundled in the newly installed package.
+The explicit flag replaces the existing project copy of the skill in the selected agent folder with the version bundled in the newly installed package. See [Claude Code's skills guide](https://code.claude.com/docs/en/skills), [GitHub Copilot's skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [Gemini CLI's skills guide](https://geminicli.com/docs/cli/skills/), [Cursor's Agent Skills guide](https://cursor.com/docs/context/skills), and [Cline's skills guide](https://docs.cline.bot/customization/skills) for discovery behavior.
 
-If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain.
+If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain. If clipboard access is blocked, the prompt opens selected for manual copying.
 
 ## `doctor`
 
@@ -27,7 +33,7 @@ npx ai-qa-inbox doctor
 npx ai-qa-inbox doctor --url http://127.0.0.1:4317/
 ```
 
-Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, the installed Agent Skill matches the package, optional Playwright screenshot capture is installed, and an existing queue database passes SQLite's quick integrity check. Pass `--url` to compare a running local Inbox server's `X-AI-QA-Inbox-Version` with this CLI. Because this is an explicit version check, `doctor` exits with an error if the server is unreachable, outdated, or does not report its version. The URL must point to the root of a server on `127.0.0.1`, `localhost`, or `[::1]`; remote hosts and paths are rejected. Use `--previews` to probe pending entries that point to loopback addresses and find stopped servers or broken routes; external URLs are skipped. These preview checks are read-only and report warnings without changing entries. Missing or outdated setup is reported with the command to fix it. The diagnostic never stops processes or changes project files.
+Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, every installed Agent Skill in `.agents/skills`, `.claude/skills`, `.github/skills`, `.cursor/skills`, and `.cline/skills` matches the package, Playwright and its Chromium browser executable are available for optional screenshot capture, and an existing queue database passes SQLite's quick integrity check. If Playwright is installed but its Chromium browser is missing, `doctor` prints the install command; Google Chrome can also be used with `capture --browser chrome`. Pass `--url` to compare a running local Inbox server's `X-AI-QA-Inbox-Version` with this CLI. Because this is an explicit version check, `doctor` exits with an error if the server is unreachable, outdated, or does not report its version. The URL must point to the root of a server on `127.0.0.1`, `localhost`, or `[::1]`; remote hosts and paths are rejected. Use `--previews` to check pending local preview links; external URLs are skipped. Diagnostics show the local origin and route while omitting query strings and fragments. Wildcard bind URLs such as `0.0.0.0` and `[::]` fail without being probed because reviewers cannot open them. An unreachable local preview or most HTTP errors make `doctor` exit with an error. Authentication responses, redirects, and servers that reject `HEAD` with 405 or 501 are reported as warnings and need a manual browser check. The checks are read-only and never change entries or stop processes.
 
 ## `add`
 
@@ -39,15 +45,15 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | --- | --- | --- |
 | `--summary` | Yes | Short description shown in the inbox (up to 500 characters) |
 | `--url` | Yes | Absolute `http:` or `https:` URL for the running change; embedded usernames and passwords are rejected |
-| `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in a collapsed disclosure |
+| `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in the entry and the comparison viewer's collapsed notes disclosure; if omitted, the CLI warns but still saves the handoff |
 | `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
 | `--image` | No | PNG, JPEG, or WebP screenshot (up to 3 MB), copied into the local queue and shown in the disclosure |
 | `--before-image` | No | Baseline PNG, JPEG, or WebP screenshot (up to 3 MB each); requires `--image` and is shown side by side with it |
 | `--visuals-file` | No | JSON manifest for 1 to 4 labelled before/after viewport pairs; replaces `--image` and `--before-image`, with paths relative to the manifest |
-| `--commit` | No | Commit identifier; duplicate identifiers are ignored |
+| `--commit` | No | Commit identifier; duplicate identifiers are ignored. Use `update --commit <sha>` to change that entry's preview URL or test notes |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
 
-For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
+If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
 
 Manifest shape:
 
@@ -63,6 +69,14 @@ Manifest shape:
 Labels must be unique and each image must be PNG, JPEG, or WebP under 3 MB. In the inbox, each viewport pair has its own thumbnails and **Compare** opens a viewer with a quick viewport switch. Reveal supports zoom, pan, and size-mismatch feedback for the selected pair. If aspect ratios differ, it keeps the before layer opaque so after pixels do not bleed through its empty margins.
 
 When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a non-blocking warning for each pair with different sizes. Capture the same component at the same viewport and state to make the comparison easier to align; intentionally different sizes are still accepted.
+
+## `update`
+
+```sh
+npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md]
+```
+
+Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--details`, or both. Use an empty `--details ""` to clear the notes; the command then warns that the handoff has no test steps but still saves it. Replacement notes are limited to 1,000 characters, and `--details` and `--details-file` cannot be combined. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, commit details, reviewer feedback, and review state.
 
 ## `capture`
 
@@ -96,11 +110,20 @@ Capture the same route, selector, viewport, and UI state before and after editin
 npx ai-qa-inbox serve [--port <port>]
 ```
 
-Serves the dashboard on `127.0.0.1`. The default port is `4317`; if it is occupied, the command tries higher ports until it finds one and prints the URL. An explicit port stays exact and reports an error if it is occupied. Use `--port 0` to let the operating system choose an available port. Choose another explicit port to run multiple project inboxes at once; each dashboard title and header identifies the project folder so the queues are easy to tell apart. By default, entries appear newest-first, all review states are shown, and the inbox refreshes every 30 seconds. Set the default order, status view, and auto-refresh interval on the dedicated **Settings** page. Auto-refresh offers intervals from 5 seconds to 5 minutes, or can be turned off. Search matches summaries, test notes, labelled screenshot viewports, commit references, and preview or commit URLs without requiring accent marks. Each word can match a different field, and search applies within the saved status view. Press `/` to focus search and `Escape` to clear it. When a reviewed row leaves the current status view, keyboard focus moves to the next visible row or back to Search. The dashboard shows the last successful refresh time and keeps existing entries visible when a later refresh fails. These preferences are saved in the current browser.
+Serves the dashboard on `127.0.0.1` and stays in the foreground. Leave this terminal open during review; use another terminal for `add`, `capture`, and other commands. The default port is `4317`; if it is occupied, the command tries higher ports until it finds one and prints the URL. An explicit port stays exact and reports an error if it is occupied. Use `--port 0` to let the operating system choose an available port. Choose another explicit port to run multiple project inboxes at once; each dashboard title and header identifies the project folder so the queues are easy to tell apart. Press **Ctrl+C** to close the listener and release the queue database cleanly. By default, entries appear newest-first, all review states are shown, and the inbox refreshes every 30 seconds. Long inboxes render 50 changes at a time; **Show more changes** adds the next batch. Search and Markdown export still cover every matching change. Set the default order, status view, auto-refresh interval, and row deletion behavior on the dedicated **Settings** page. Auto-refresh offers intervals from 5 seconds to 5 minutes, or can be turned off. Export settings to carry those preferences to another browser or local Inbox address; import accepts only a validated settings file and does not include search text or queue data. Preferences sync across open Inbox tabs in the same browser when they use the same local address. Search matches summaries, test notes, labelled screenshot viewports, commits, and preview or commit URLs without requiring accent marks. Each word can match a different field, and search applies within the saved status view. Press `/`, `Ctrl+K`, or `⌘K` to focus search, and `Escape` to clear it. When a reviewed row leaves the current status view, keyboard focus moves to the next visible row or back to Search. The dashboard shows the last successful refresh time and keeps existing entries visible when a later refresh fails. These preferences are saved in the current browser.
 
 ## Dashboard actions
 
-Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. Editing keeps the review mark and screenshots. A paired entry shows a **Compare** button even while details are collapsed; entries with multiple viewports show each labelled pair inline and let you switch viewports in the viewer. The large viewer provides **Before / After** switching and **Reveal**, which uncovers the screenshots with a draggable divider. Left/right arrow keys switch images or move the divider; Reveal also offers zoom up to 400%, pan, and screenshot-size feedback. Clicking an inline screenshot opens the viewer on that side and viewport. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. **Export view** downloads the currently visible changes as a Markdown QA report with review status, preview and commit links, test notes, and the active order, status view, and search. Set the default order and status view in **Settings**, then search to narrow the report. Screenshots remain in the local inbox and are listed in the report without embedding image data. **Settings** also controls the auto-refresh interval and row deletion behavior: ask before deleting (default), delete immediately, or auto-remove a row when it is marked reviewed. **Reset to defaults** restores all browser preferences and clears the saved search. Auto-removed rows keep their review mark if restored. **Undo delete** restores the latest single-row removal for 30 seconds, including a row auto-removed when marked reviewed, its screenshots, and its review mark; undo availability survives reloading the page. **Clear reviewed** always asks before permanently deleting checked rows; this bulk action cannot be undone.
+Use **Edit** on a row to correct its summary, preview URL, test notes, or commit details. **Request changes** saves a separate note with the entry, returns it to the pending queue, and makes it available to the coding agent through `ai-qa-inbox feedback`; the agent cannot mark it reviewed or clear it. Editing keeps the review mark and screenshots. A paired entry shows a **Compare** button even while details are collapsed; entries with multiple viewports show each labelled pair inline and let you switch viewports in the viewer. The large viewer provides **Before / After** switching and **Reveal**, which uncovers the screenshots with a draggable divider. Left/right arrow keys switch images or move the divider; Reveal also offers zoom up to 400%, pan, and screenshot-size feedback. Clicking an inline screenshot opens the viewer on that side and viewport. Summary and notes are limited to 500 and 1,000 characters; preview and commit links must use HTTP or HTTPS, and a commit reference can belong to only one row. **Export view** downloads the currently visible changes as a Markdown QA report with review status, preview and commit links, test notes, and the active order, status view, and search. Recognizable tokens and credentials in URL query strings or fragments are replaced with `[redacted]`; ordinary parameters such as `tab` and `view` are preserved. Set the default order and status view in **Settings**, then search to narrow the report. If the current search hides every entry, clear it from the empty state; if the status view hides everything, use the link there to open **Settings**. Screenshots remain in the local inbox and are listed in the report without embedding image data. **Settings** also controls the auto-refresh interval and row deletion behavior: ask before deleting (default), delete immediately, or auto-remove a row when it is marked reviewed. **Reset to defaults** restores all browser preferences and clears the saved search. Auto-removed rows keep their review mark if restored. **Undo delete** restores the latest single-row removal for 30 seconds, including a row auto-removed when marked reviewed, its screenshots, and its review mark; undo availability survives reloading the page. **Clear reviewed** always asks before permanently deleting checked rows; this bulk action cannot be undone.
+
+## `feedback`
+
+```sh
+npx ai-qa-inbox feedback
+npx ai-qa-inbox feedback --json
+```
+
+Reads reviewer notes attached to pending changes in the current project. Use the plain text output in an agent session; `--json` returns an array with each entry's ID, summary, optional commit, and feedback. Saving a note reopens a reviewed entry as pending. The command is read-only; the reviewer clears the note or marks the entry reviewed in the Inbox.
 
 ## `clear`
 

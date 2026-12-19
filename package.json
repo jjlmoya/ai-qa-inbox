@@ -1,13 +1,15 @@
 {
   "name": "ai-qa-inbox",
-  "version": "0.11.9",
+  "version": "0.12.0",
   "description": "A local review queue for AI coding agents. Review changes later with a summary, preview link, test notes, screenshots or a focused before/after comparison.",
   "type": "module",
   "bin": {
     "ai-qa-inbox": "cli.js"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "test:visual": "node scripts/check-comparison-render.mjs",
+    "docs:screenshots": "node scripts/capture-readme-screenshots.mjs"
   },
   "engines": {
     "node": ">=22.13"

@@ -2,6 +2,59 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.12.0] - 2026-12-19
+
+### Improved
+
+- Add a local pixel-difference view that highlights changed pixels in magenta for same-size captures, while keeping mismatched captures on the safe Before, After, and Reveal views.
+- Show when each handoff arrived, preserve that time in Markdown exports, and use an honest fallback for entries created before timestamp tracking.
+- Give keyboard users a visible-on-focus jump to the active Inbox or Settings page.
+- Show the pending review count in the Inbox browser tab title while it is in the background, and restore the normal title when the reviewer returns.
+- Warn when a handoff has no test steps after `add` or `update`, while still saving it so agents can repair or supplement it later.
+- Add `ai-qa-inbox update` to correct a queued entry's preview URL or test notes by commit without replacing screenshots or review state.
+- Let reviewers leave notes on a pending change and give coding agents a read-only `feedback` command to pick them up on the next authorized iteration.
+- Export and import a validated settings backup to carry review preferences between browsers or local Inbox addresses without including search text or queue data.
+- Let `init` install the bundled Agent Skill in shared, Claude Code, GitHub Copilot, Cursor, or Cline project skill folders, with Codex and Gemini CLI aliases for the shared folder; have `doctor` check each supported location.
+- Smoke-test every supported `init --agent` target from the packed npm artifact and confirm `doctor` recognizes each installed copy.
+- Tailor the empty-inbox setup prompt so agents install the skill in the folder their tool discovers.
+- Tell agents to load the newly installed skill in the current session and limit follow-up work to tasks already authorized by the user.
+- Reorganize the bundled Agent Skill into clear handoff, preview-check, visual-capture, and setup steps.
+- Offer a direct way to clear a search or change the status view when Inbox filters hide every entry.
+- Render long inboxes in batches of 50 while keeping search and Markdown export across the complete queue, and announce the loaded and matching counts to screen readers.
+- Sync saved order, status, auto-refresh, search, and delete behavior across open Inbox and Settings tabs on the same local address.
+- Focus Inbox search with `/`, `Ctrl+K`, or `⌘K`, without intercepting typing or moving focus behind open dialogs.
+- Decode screenshot thumbnails asynchronously while keeping them lazy-loaded, so large captures are less likely to stall the Inbox.
+- Respect reduced-motion preferences in the loading skeleton.
+- Teach agents in the empty-inbox setup prompt to verify a Before capture on its own and attach only a reliable baseline.
+- Select the setup prompt text when clipboard access is unavailable so it can be copied with the keyboard or touch.
+- Give `capture` actionable navigation and `--wait-for` errors without printing URL query strings or fragments.
+- Have `doctor` detect when Playwright is installed but its Chromium browser executable is missing.
+- Render Inbox, Settings, and the Before / After / draggable Reveal comparison in Chromium at desktop and mobile widths as part of pull request checks; verify agent text stays inert, touch and keyboard divider control, and Settings save, import, and reset behavior.
+- Generate the README's Inbox, Settings, and comparison screenshots from the current dashboard and version with a repeatable browser script.
+- Run tests and packed-package smoke checks on pull requests and pushes to `main`; cover Linux, Windows, and macOS with the minimum supported Node.js version and current LTS before publishing.
+- Keep npm OIDC permissions on the publishing job only, which runs for release tags or manual dispatches on `main`.
+- Smoke-test the packed package before publishing and the registry-installed package afterward, covering `init`, `doctor`, `add`, and `serve` in disposable projects.
+
+### Fixed
+
+- Strip terminal control characters from agent-provided labels, preview summaries, selectors, and CLI errors before displaying them.
+- Keep an unknown commit reference out of terminal errors from `update` so untrusted terminal control codes are not echoed.
+- Keep change notes and test steps available in the visual comparison viewer without closing it.
+- Report when browser storage prevents Settings from saving or clearing preferences.
+- Announce when browser storage cannot save the Inbox search, and clear the error after storage recovers.
+- Tell reviewers to use **Refresh** after an inbox reload fails, even when automatic refresh is off.
+- Announce when a later inbox load recovers after a network failure.
+- Point reviewers to the row's **Delete** action when auto-removal after review fails.
+- Preserve visible error notices during list updates and clear stale errors after a successful review action.
+- Abort inbox loads that do not respond within 15 seconds, preserve the current list, and leave Refresh available.
+- Redact recognizable tokens and credentials from preview and commit URLs in exported QA reports.
+- Close the local server and release the queue database cleanly when `serve` receives Ctrl+C or SIGTERM.
+- Ignore late screenshot loads from a closed or switched comparison view so they cannot show a stale size warning.
+- Clarify wildcard, unreachable-route, HTTP-error, and warning-only behavior in `doctor --previews --help`.
+- Show the local route in preview diagnostics while keeping URL query strings and fragments out of terminal output.
+- Make `doctor --previews` fail for unreachable local previews and most HTTP errors; authentication and unsupported-`HEAD` responses remain warnings.
+- Flag wildcard bind addresses that cannot work as reviewer preview URLs.
+
 ## [0.11.9] - 2026-12-19
 
 ### Improved

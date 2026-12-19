@@ -8,7 +8,7 @@ Use Node.js 22.13 or newer, then check `node --version` in the same terminal whe
 
 ## The dashboard does not open
 
-Run `npx ai-qa-inbox serve` from the project root and open the URL it prints. The default starts at port `4317` and tries higher ports if that one is occupied. If you request an explicit port with `--port` and it is occupied, choose another port or use `--port 0` for an operating-system-selected port.
+Run `npx ai-qa-inbox serve` from the project root and open the URL it prints. The default starts at port `4317` and tries higher ports if that one is occupied. If you request an explicit port with `--port` and it is occupied, choose another port or use `--port 0` for an operating-system-selected port. If an Inbox load times out after 15 seconds, the last loaded list stays visible; check that the server is responding, then select **Refresh**.
 
 ## The dashboard still looks like an older version
 
@@ -20,16 +20,24 @@ Choose **Before** in the comparison viewer to inspect the saved baseline by itse
 
 If the CLI reports different screenshot dimensions when adding the pair, check that both files show the same component at the same viewport. The warning is advisory; the pair is still added so intentionally different sizes remain supported.
 
+## A screenshot capture fails
+
+Run `npx ai-qa-inbox doctor` to check whether Playwright and its Chromium browser executable are installed. If either is missing, follow the install steps in the [capture command reference](commands.md#capture). Then check that the preview server is running and that the route in `--url` opens in a browser. Capture errors show the origin and route while omitting query strings and fragments. If navigation times out, check the route or increase `--timeout`. A `--wait-for` selector must match an element that becomes visible; verify the CSS selector and that the page reaches that state.
+
 ## My coding agent does not add changes to the inbox
 
-Run `npx ai-qa-inbox init` from the project root and confirm `.agents/skills/ai-qa-inbox/SKILL.md` exists. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with:
+Run `npx ai-qa-inbox init` from the project root, then `npx ai-qa-inbox doctor` to check the installed skill. The default `.agents/skills/ai-qa-inbox/SKILL.md` works with Codex, Gemini CLI, GitHub Copilot, and Cursor. For an explicit shared target, use `init --agent codex` or `init --agent gemini`; for a native folder, use `init --agent claude`, `copilot`, `cursor`, or `cline`. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with the matching agent option and `--update-skill`:
 
 ```sh
 npm install --save-dev ai-qa-inbox@latest
-npx ai-qa-inbox init --update-skill
+npx ai-qa-inbox init --agent claude --update-skill
 ```
 
 If the agent still does not use repository skills, ask it to follow the `add` example in the [command reference](commands.md); an entry needs a summary, a reachable preview URL, and short test notes.
+
+## My coding agent cannot find reviewer feedback
+
+Run `npx ai-qa-inbox feedback` from the same project root used by `serve`. The command lists notes attached to pending changes; feedback on reviewed changes is hidden until a reviewer opens **Edit feedback** in the Inbox and saves the note again. Use `--json` for machine-readable output.
 
 ## A change is missing
 
@@ -37,7 +45,7 @@ Run `npx ai-qa-inbox add` from the same project root used by `serve`. Check that
 
 ## A preview link does not open
 
-The preview server may have stopped after the agent finished. Run `npx ai-qa-inbox doctor --previews` to check every pending loopback preview link, then expand **Details** and run the provided start command if available. Ask the agent to keep its preview server running for QA or add the exact command and URL to the entry. When `add` receives a local URL, it warns if the server is unreachable or the route returns an HTTP error; this warning does not discard the entry. Restart the app server, correct the URL if needed, and refresh the Inbox.
+The preview server may have stopped after the agent finished. Run `npx ai-qa-inbox doctor --previews` to check every pending loopback preview link, then expand **Details** and run the provided start command if available. Ask the agent to keep its preview server running for QA or add the exact command and URL to the entry. When `add` receives a local URL, it warns if the server is unreachable or the route returns an HTTP error; this warning does not discard the entry. If the app is already running on a different port, use the exact URL it prints and run `npx ai-qa-inbox update --commit <sha> --url <new-url>` to repair the existing entry. This preserves its screenshots and review state. If there is no commit reference, choose **Edit** on the Inbox row instead. Repeating `add` with the same commit will not replace that entry. Refresh the Inbox after correcting the link.
 
 ## A review mark disappeared
 

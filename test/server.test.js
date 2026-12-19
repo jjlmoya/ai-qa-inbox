@@ -1,20 +1,79 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { after, before, test } from 'node:test';
+import { after, afterEach, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext, Script } from 'node:vm';
+import { resolveInstalledPackageRoot } from '../scripts/resolve-installed-package.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const cli = join(root, 'cli.js');
 const project = mkdtempSync(join(tmpdir(), 'ai-qa-inbox-test-'));
-const temporaryRoot = resolve(tmpdir()).toLowerCase() + '\\';
+const temporaryRoot = resolve(tmpdir()).toLowerCase() + sep;
+const dashboardPath = join(root, 'dashboard.html');
 let server;
 let origin;
+
+function readDashboard() {
+  return readFileSync(dashboardPath, 'utf8').replace(/\r\n/g, '\n');
+}
+
+test('dashboard inline script parses as JavaScript', () => {
+  const dashboard = readDashboard();
+  const scriptStart = dashboard.indexOf('<script>');
+  const scriptEnd = dashboard.indexOf('</script>', scriptStart);
+  assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
+  const source = dashboard.slice(scriptStart + '<script>'.length, scriptEnd);
+  assert.doesNotThrow(() => new Script(source));
+});
+
+test('primary Inbox text colors keep readable contrast against their surfaces', () => {
+  const dashboard = readDashboard();
+  const colors = Object.fromEntries([...dashboard.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{3,8})/gi)].map(match => [match[1], match[2]]));
+  const luminance = color => {
+    let hex = color.slice(1);
+    if (hex.length === 3) hex = [...hex].map(channel => channel + channel).join('');
+    const [red, green, blue] = hex.match(/../g).map(channel => parseInt(channel, 16) / 255)
+      .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const contrast = (foreground, background) => {
+    const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  };
+  assert.ok(contrast(colors.muted, colors.paper) >= 4.5, 'Muted supporting text must meet WCAG AA normal-text contrast.');
+  assert.ok(contrast(colors.green, colors.paper) >= 4.5, 'Green links and actions must meet WCAG AA normal-text contrast.');
+  assert.ok(contrast('#53665b', '#f4faf6') >= 4.5, 'Reviewer feedback text must meet WCAG AA normal-text contrast.');
+});
+
+test('reader-facing Markdown keeps its local links valid', () => {
+  for (const relativePath of ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/troubleshooting.md', 'skills/ai-qa-inbox/SKILL.md']) {
+    const markdownPath = join(root, relativePath);
+    const markdown = readFileSync(markdownPath, 'utf8');
+    for (const match of markdown.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
+      const destination = decodeURIComponent(match[1].split(/[?#]/, 1)[0]);
+      if (!destination || /^(https?:|mailto:|data:)/i.test(destination)) continue;
+      assert.ok(existsSync(resolve(dirname(markdownPath), destination)), `Broken local link in ${relativePath}: ${match[1]}`);
+    }
+  }
+});
+
+test('package smoke test resolves the install from its current working directory', () => {
+  const installDirectory = join(tmpdir(), 'ai-qa-inbox-publish-job');
+  assert.equal(
+    resolveInstalledPackageRoot(installDirectory),
+    resolve(installDirectory, 'node_modules', 'ai-qa-inbox'),
+  );
+  assert.equal(
+    resolveInstalledPackageRoot(),
+    resolve(process.cwd(), 'node_modules', 'ai-qa-inbox'),
+  );
+});
 
 function addEntry(summary, commit, image, beforeImage) {
   const args = [cli, 'add', '--summary', summary, '--url', 'http://127.0.0.1:4317/', '--commit', commit];
@@ -107,8 +166,15 @@ function startServer() {
 }
 
 before(async () => {
-  addEntry('Individual delete fixture', 'test-delete-fixture');
   origin = await startServer();
+});
+
+afterEach(() => {
+  if (!origin) return;
+  const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+  database.exec('PRAGMA busy_timeout = 5000');
+  database.exec('DELETE FROM entry_visuals; DELETE FROM undo_visuals; DELETE FROM entries; DELETE FROM undo_entry;');
+  database.close();
 });
 
 test('init refreshes the bundled skill only when explicitly requested', () => {
@@ -118,6 +184,10 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   const skillPath = join(initProject, '.agents', 'skills', 'ai-qa-inbox', 'SKILL.md');
   const bundledSkill = readFileSync(join(root, 'skills', 'ai-qa-inbox', 'SKILL.md'), 'utf8');
 
+  assert.match(bundledSkill, /# Hand off finished changes/);
+  assert.match(bundledSkill, /## Check the preview link/);
+  assert.match(bundledSkill, /## Attach before and after captures/);
+  assert.match(bundledSkill, /Do not wait for a checkbox/);
   assert.match(runInit(), /Installed agent skill/);
   assert.match(readFileSync(join(initProject, '.gitignore'), 'utf8'), /\.ai-qa-inbox\//);
   assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
@@ -127,6 +197,27 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   assert.match(runInit('--update-skill'), /Updated agent skill/);
   assert.equal(readFileSync(skillPath, 'utf8'), bundledSkill);
   assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
+  assert.match(runInit('--agent', 'codex'), /Kept existing agent skill for Codex/);
+  assert.match(runInit('--agent', 'gemini'), /Kept existing agent skill for Gemini CLI/);
+
+  const claudeSkillPath = join(initProject, '.claude', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'claude'), /Installed agent skill for Claude Code/);
+  assert.equal(readFileSync(claudeSkillPath, 'utf8'), bundledSkill);
+  writeFileSync(claudeSkillPath, 'custom Claude skill');
+  assert.match(runInit('--agent', 'claude'), /Kept existing agent skill for Claude Code/);
+  assert.match(runInit('--agent', 'claude', '--update-skill'), /Updated agent skill for Claude Code/);
+  assert.equal(readFileSync(claudeSkillPath, 'utf8'), bundledSkill);
+
+  const copilotSkillPath = join(initProject, '.github', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'copilot'), /Installed agent skill for GitHub Copilot/);
+  assert.equal(readFileSync(copilotSkillPath, 'utf8'), bundledSkill);
+  const cursorSkillPath = join(initProject, '.cursor', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'cursor'), /Installed agent skill for Cursor/);
+  assert.equal(readFileSync(cursorSkillPath, 'utf8'), bundledSkill);
+  const clineSkillPath = join(initProject, '.cline', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'cline'), /Installed agent skill for Cline/);
+  assert.equal(readFileSync(clineSkillPath, 'utf8'), bundledSkill);
+  assert.throws(() => runInit('--agent', 'unknown'), /Unknown skill target/);
 });
 
 test('CLI subcommand help shows relevant options without parsing them as arguments', () => {
@@ -139,10 +230,34 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
   assert.match(output, /Local preview URLs get a brief reachability check/);
+  assert.match(output, /If you omit --details and --details-file.*no test steps but still saves the handoff/);
+  assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
+  const updateHelp = execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(updateHelp, /Usage: ai-qa-inbox update --commit <sha>/);
+  assert.match(updateHelp, /without replacing its screenshots or review state/);
+  const emptyFeedbackProject = join(project, 'empty-feedback-project');
+  mkdirSync(emptyFeedbackProject);
+  assert.equal(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: emptyFeedbackProject, encoding: 'utf8' }), '[]\n');
+  assert.equal(existsSync(join(emptyFeedbackProject, '.ai-qa-inbox')), false, 'Reading feedback must not create an inbox.');
+  assert.throws(() => execFileSync(process.execPath, [cli, 'update', '--commit', 'missing', '--url', 'http://localhost:4321/'], {
+    cwd: emptyFeedbackProject, stdio: 'pipe',
+  }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /No inbox database exists/);
+    return true;
+  });
+  assert.equal(existsSync(join(emptyFeedbackProject, '.ai-qa-inbox')), false, 'Updating a missing entry must not create an inbox.');
   assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /local-inbox-url/);
-  assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /--previews/);
+  const doctorHelp = execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(doctorHelp, /--previews/);
+  assert.match(doctorHelp, /flag wildcard bind addresses/);
+  assert.match(doctorHelp, /optional Playwright\/Chromium capture setup and queue integrity/);
+  assert.match(doctorHelp, /Unreachable routes and most HTTP errors fail/);
+  assert.match(doctorHelp, /HTTP 401\/403, redirects, and 405\/501 are warnings/);
+  const serveHelp = execFileSync(process.execPath, [cli, 'serve', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(serveHelp, /Keep this process running[\s\S]*press Ctrl\+C to stop it cleanly/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
 });
@@ -150,7 +265,9 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
 test('doctor checks project setup without creating or changing files', () => {
   const doctorProject = join(project, 'doctor-fixture');
   mkdirSync(doctorProject);
-  const runDoctor = () => execFileSync(process.execPath, [cli, 'doctor'], { cwd: doctorProject, encoding: 'utf8' });
+  const runDoctor = (env = {}) => execFileSync(process.execPath, [cli, 'doctor'], {
+    cwd: doctorProject, encoding: 'utf8', env: { ...process.env, ...env },
+  });
   const database = join(doctorProject, '.ai-qa-inbox', 'queue.sqlite');
   const missingSetup = runDoctor();
   assert.match(missingSetup, /PASS Node\.js/);
@@ -174,11 +291,27 @@ test('doctor checks project setup without creating or changing files', () => {
   assert.match(runDoctor(), /installed Agent Skill matches this package/);
   assert.equal(existsSync(database), false);
 
+  runInit('--agent', 'claude');
+  const claudeSkill = join(doctorProject, '.claude', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  runInit('--agent', 'cursor');
+  runInit('--agent', 'cline');
+  assert.match(runDoctor(), /installed Claude Code skill matches this package/);
+  assert.match(runDoctor(), /installed Cursor skill matches this package/);
+  assert.match(runDoctor(), /installed Cline skill matches this package/);
+  writeFileSync(claudeSkill, 'custom Claude skill');
+  assert.match(runDoctor(), /installed Claude Code skill differs/);
+  assert.match(runInit('--agent', 'claude', '--update-skill'), /Updated agent skill for Claude Code/);
+  assert.match(runDoctor(), /installed Claude Code skill matches this package/);
+  assert.equal(existsSync(database), false);
+
   const playwrightPath = join(doctorProject, 'node_modules', 'playwright');
   mkdirSync(playwrightPath, { recursive: true });
   writeFileSync(join(playwrightPath, 'package.json'), JSON.stringify({ name: 'playwright', main: 'index.js' }));
-  writeFileSync(join(playwrightPath, 'index.js'), 'exports.chromium = { launch() {} };');
-  assert.match(runDoctor(), /Playwright is installed for optional screenshot capture/);
+  writeFileSync(join(playwrightPath, 'index.js'), 'exports.chromium = { launch() { throw new Error("doctor must not launch the browser"); }, executablePath() { return process.env.QA_CHROMIUM_PATH; } };');
+  const chromiumPath = join(doctorProject, 'chromium');
+  writeFileSync(chromiumPath, 'browser fixture');
+  assert.match(runDoctor({ QA_CHROMIUM_PATH: chromiumPath }), /Playwright and its Chromium browser executable are installed/);
+  assert.match(runDoctor({ QA_CHROMIUM_PATH: join(doctorProject, 'missing-chromium') }), /Playwright is installed, but its Chromium browser is missing/);
   assert.equal(existsSync(database), false);
 });
 
@@ -311,10 +444,16 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
         newContext: async options => {
           note('context', options);
           return { newPage: async () => ({
-            goto: async (url, options) => note('goto', { url, options }),
+            goto: async (url, options) => {
+              if (process.env.QA_CAPTURE_NAV_FAILURE) throw new Error('page.goto: net::ERR_CONNECTION_REFUSED at ' + url);
+              note('goto', { url, options });
+            },
             locator: selector => ({
               count: async () => Number(process.env.QA_CAPTURE_MATCHES || 1),
-              waitFor: async options => note('waitFor', { selector, options }),
+              waitFor: async options => {
+                if (process.env.QA_CAPTURE_WAIT_FAILURE) throw Object.assign(new Error('Timeout 8000ms exceeded.'), { name: 'TimeoutError' });
+                note('waitFor', { selector, options });
+              },
               screenshot: async options => { note('elementScreenshot', { selector, options }); return png; },
             }),
             screenshot: async options => { note('pageScreenshot', options); return png; },
@@ -333,7 +472,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   const log = JSON.parse(readFileSync(logPath, 'utf8'));
   assert.deepEqual(log.launch, { headless: true });
   assert.deepEqual(log.context.viewport, { width: 390, height: 844 });
-  assert.equal(log.context.storageState, join(captureProject, 'storage-state.json'));
+  assert.equal(log.context.storageState, join(realpathSync(captureProject), 'storage-state.json'));
   assert.deepEqual(log.goto, { url: 'http://localhost:3000/profile/', options: { waitUntil: 'domcontentloaded', timeout: 8000 } });
   assert.deepEqual(log.waitFor, { selector: '#profile-ready', options: { state: 'visible', timeout: 8000 } });
   assert.equal(log.elementScreenshot.selector, '[data-qa="profile-card"]');
@@ -342,6 +481,33 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   assert.deepEqual(readFileSync(output), screenshot);
   assert.match(result, /Captured element/);
   assert.equal(existsSync(join(captureProject, '.ai-qa-inbox')), false);
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'http://localhost:3000/profile/?token=qa-capture-secret#profile', '--output', 'unreachable.png',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath, QA_CAPTURE_NAV_FAILURE: '1' } }), error => {
+    assert.equal(error.status, 1);
+    const message = error.stderr.toString();
+    assert.match(message, /Could not open preview http:\/\/localhost:3000\/profile\/ \(connection refused\)/);
+    assert.match(message, /Check the preview URL and server, or increase --timeout/);
+    assert.doesNotMatch(message, /qa-capture-secret/);
+    return true;
+  });
+  assert.equal(existsSync(join(captureProject, 'unreachable.png')), false);
+  assert.equal(JSON.parse(readFileSync(logPath, 'utf8')).closed, true);
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', 'not-ready.png',
+    '--wait-for', '[data-qa="profile-ready"]\u001b[31m', '--timeout', '8000',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath, QA_CAPTURE_WAIT_FAILURE: '1' } }), error => {
+    assert.equal(error.status, 1);
+    const message = error.stderr.toString();
+    assert.match(message, /--wait-for selector “\[data-qa="profile-ready"\] \[31m” was not visible within 8000 ms/);
+    assert.doesNotMatch(message, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
+    assert.match(message, /Check the CSS selector or increase --timeout/);
+    assert.equal(JSON.parse(readFileSync(logPath, 'utf8')).closed, true);
+    return true;
+  });
+  assert.equal(existsSync(join(captureProject, 'not-ready.png')), false);
 
   assert.throws(() => execFileSync(process.execPath, [
     cli, 'capture', '--url', 'https://example.test/', '--output', 'multiple.png', '--selector', '.row',
@@ -360,12 +526,813 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
 });
 
 test('Reveal paints the clipped before image above the after image', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   assert.match(dashboard, /\.visual-panel\s*\{[^}]*margin:\s*0;/);
   assert.match(dashboard, /\.comparison-wipe-before-clip\s*\{[^}]*z-index:\s*1;[^}]*background:\s*#e9eeea;/);
   assert.match(dashboard, /\.comparison-wipe\s*\{[^}]*background:\s*#e9eeea;/);
   assert.match(dashboard, /\.comparison-wipe-divider, \.comparison-wipe-label\s*\{\s*z-index:\s*2;/);
   assert.match(dashboard, /<div class="comparison-wipe-before-clip"><img id="comparison-wipe-before"[^>]*><\/div>\s*<img id="comparison-wipe-after"/);
+});
+
+test('screenshot thumbnails load lazily and use asynchronous decoding', () => {
+  const dashboard = readDashboard();
+  assert.equal((dashboard.match(/image\.loading = 'lazy'; image\.decoding = 'async';/g) || []).length, 2);
+  assert.equal((dashboard.match(/decoding="async"/g) || []).length, 3);
+});
+
+test('Loading skeleton respects reduced-motion preference', () => {
+  const dashboard = readDashboard();
+  assert.match(dashboard, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*, \*::before, \*::after\s*\{[^}]*animation-iteration-count:\s*1 !important;[^}]*\}\s*\.skeleton\s*\{\s*animation:\s*none;\s*background:\s*#f5f8f5;/);
+});
+
+test('Settings reports when browser storage cannot save or clear preferences', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function persistPreference(');
+  const end = dashboard.indexOf('\n    function readSetting(', start);
+  assert.ok(start >= 0 && end > start);
+  const helpers = dashboard.slice(start, end);
+  const stored = new Map([['ai-qa-inbox.order', 'oldest']]);
+  const savedClasses = new Set();
+  const successful = {
+    localStorage: {
+      setItem: (key, value) => stored.set(key, value),
+      removeItem: key => stored.delete(key),
+    },
+    settingsSaved: {
+      textContent: '',
+      classList: {
+        add: value => savedClasses.add(value),
+        remove: value => savedClasses.delete(value),
+        toggle: (value, enabled) => enabled ? savedClasses.add(value) : savedClasses.delete(value),
+      },
+    },
+  };
+
+  const clearResult = runInNewContext(`${helpers}; persistPreference('ai-qa-inbox.order', 'newest', 'Inbox order saved'); clearSavedPreferences(['order'])`, successful);
+  assert.equal(clearResult, true);
+  assert.equal(stored.has('ai-qa-inbox.order'), false);
+  assert.equal(successful.settingsSaved.textContent, 'Inbox order saved');
+  assert.equal(savedClasses.has('error'), false);
+
+  const failedClasses = new Set();
+  const failing = {
+    localStorage: {
+      setItem() { throw new Error('Storage disabled'); },
+      removeItem(key) { if (key.endsWith('.filter')) throw new Error('Storage disabled'); },
+    },
+    settingsSaved: {
+      textContent: '',
+      classList: {
+        add: value => failedClasses.add(value),
+        remove: value => failedClasses.delete(value),
+        toggle: (value, enabled) => enabled ? failedClasses.add(value) : failedClasses.delete(value),
+      },
+    },
+  };
+  const failedClearResult = runInNewContext(`${helpers}; persistPreference('ai-qa-inbox.order', 'oldest', 'Inbox order saved'); clearSavedPreferences(['order', 'filter'])`, failing);
+  assert.equal(failedClearResult, false);
+  assert.equal(failing.settingsSaved.textContent, 'Could not save this setting. It will not carry over to the Inbox.');
+  assert.equal(failedClasses.has('error'), true);
+});
+
+test('Settings backups accept only supported preference values and exclude other data', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function createPreferencesBackup(');
+  const end = dashboard.indexOf('\n    function persistPreference(', start);
+  assert.ok(start >= 0 && end > start);
+  const helpers = dashboard.slice(start, end);
+  const preferences = { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate' };
+  const valid = runInNewContext(`${helpers}; parsePreferencesBackup(JSON.stringify(createPreferencesBackup(preferences)))`, { preferences });
+  assert.deepEqual({ ...valid }, preferences);
+
+  for (const backup of [
+    { format: 'other', version: 1, preferences },
+    { format: 'ai-qa-inbox-settings', version: 2, preferences },
+    { format: 'ai-qa-inbox-settings', version: 1, preferences: { ...preferences, search: 'private query' } },
+    { format: 'ai-qa-inbox-settings', version: 1, preferences: { ...preferences, order: 'random' } },
+  ]) {
+    assert.throws(() => runInNewContext(`${helpers}; parsePreferencesBackup(serialized)`, { serialized: JSON.stringify(backup) }));
+  }
+  assert.throws(() => runInNewContext(`${helpers}; parsePreferencesBackup(serialized)`, { serialized: '{' }));
+});
+
+test('open Inbox tabs sync Settings changes and reset their visible page', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function syncPreferencesFromStorage(');
+  const end = dashboard.indexOf('\n    window.addEventListener', start);
+  assert.ok(start >= 0 && end > start);
+  const syncPreferences = dashboard.slice(start, end);
+  const stored = new Map([
+    ['ai-qa-inbox.order', 'oldest'],
+    ['ai-qa-inbox.filter', 'reviewed'],
+    ['ai-qa-inbox.auto-refresh', '5'],
+    ['ai-qa-inbox.search', 'profile'],
+    ['ai-qa-inbox.delete-mode', 'immediate'],
+  ]);
+  const localStorage = { getItem: key => stored.get(key) ?? null };
+  let renders = 0;
+  let scheduled = 0;
+  const ui = {
+    localStorage,
+    defaults: { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm' },
+    readSetting(key, allowed, fallback) {
+      const value = localStorage.getItem(key);
+      return value !== null && (allowed === null || allowed.includes(value)) ? value : fallback;
+    },
+    orderControl: { value: 'newest' },
+    filterControl: { value: 'all' },
+    autoRefreshControl: { value: '30' },
+    searchControl: { value: '' },
+    deleteModeControls: [{ value: 'confirm', checked: true }, { value: 'immediate', checked: false }],
+    visibleLimit: 150,
+    renderedSignature: 'old-view',
+    isSettingsPage: false,
+    currentEntries: [{ id: 'existing' }],
+    scheduleRefresh() { scheduled++; },
+    renderEntries(entries) { renders++; assert.equal(entries[0].id, 'existing'); },
+    PAGE_SIZE: 50,
+  };
+
+  runInNewContext(`${syncPreferences}; syncPreferencesFromStorage({ key: 'ai-qa-inbox.filter', storageArea: localStorage })`, ui);
+
+  assert.equal(ui.orderControl.value, 'oldest');
+  assert.equal(ui.filterControl.value, 'reviewed');
+  assert.equal(ui.autoRefreshControl.value, '5');
+  assert.equal(ui.searchControl.value, 'profile');
+  assert.equal(ui.deleteModeControls[0].checked, false);
+  assert.equal(ui.deleteModeControls[1].checked, true);
+  assert.equal(ui.visibleLimit, 50);
+  assert.equal(ui.renderedSignature, null);
+  assert.equal(renders, 1);
+  assert.equal(scheduled, 0);
+
+  runInNewContext(`${syncPreferences}; syncPreferencesFromStorage({ key: 'ai-qa-inbox.auto-refresh', storageArea: localStorage })`, ui);
+  assert.equal(scheduled, 1);
+
+  ui.visibleLimit = 120;
+  ui.renderedSignature = 'current-view';
+  runInNewContext(`${syncPreferences}; syncPreferencesFromStorage({ key: 'ai-qa-inbox.delete-mode', storageArea: localStorage })`, ui);
+  assert.equal(ui.visibleLimit, 120);
+  assert.equal(ui.renderedSignature, 'current-view');
+  assert.equal(renders, 1);
+  assert.equal(scheduled, 1);
+
+  stored.clear();
+  runInNewContext(`${syncPreferences}; syncPreferencesFromStorage({ key: null, storageArea: localStorage })`, ui);
+  assert.equal(ui.orderControl.value, 'newest');
+  assert.equal(ui.filterControl.value, 'all');
+  assert.equal(ui.autoRefreshControl.value, '30');
+  assert.equal(ui.searchControl.value, '');
+  assert.equal(ui.deleteModeControls[0].checked, true);
+  assert.equal(ui.deleteModeControls[1].checked, false);
+  assert.equal(ui.visibleLimit, 50);
+  assert.equal(renders, 2);
+  assert.equal(scheduled, 2);
+});
+
+test('search shortcuts support slash and Ctrl or Command K without stealing typing', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function handleKeyboardShortcut(event) {');
+  const end = dashboard.indexOf('\n    document.addEventListener', start);
+  assert.ok(start >= 0 && end > start);
+  const handler = dashboard.slice(start, end);
+  class Element {
+    constructor(tagName) { this.tagName = tagName; this.isContentEditable = false; }
+  }
+  const dispatch = (event, openDialog = '') => {
+    let focused = 0;
+    const searchControl = { focus() { focused++; }, value: '' };
+    const context = {
+      HTMLElement: Element,
+      confirmDialog: { open: openDialog === 'confirm' },
+      editDialog: { open: openDialog === 'edit' },
+      comparisonDialog: { open: openDialog === 'comparison' },
+      searchControl,
+      document: { activeElement: null },
+    };
+    runInNewContext(`${handler}; handleKeyboardShortcut(event)`, { ...context, event });
+    return focused;
+  };
+  const shortcut = (key, modifiers = {}, target = {}, openDialog = '') => {
+    let prevented = 0;
+    const focused = dispatch({ key, target, preventDefault() { prevented++; }, ...modifiers }, openDialog);
+    return { focused, prevented };
+  };
+
+  assert.deepEqual(shortcut('/'), { focused: 1, prevented: 1 });
+  assert.deepEqual(shortcut('k', { ctrlKey: true }), { focused: 1, prevented: 1 });
+  assert.deepEqual(shortcut('K', { metaKey: true }), { focused: 1, prevented: 1 });
+  assert.deepEqual(shortcut('k'), { focused: 0, prevented: 0 });
+  assert.deepEqual(shortcut('k', { ctrlKey: true }, new Element('INPUT')), { focused: 0, prevented: 0 });
+  assert.deepEqual(shortcut('k', { ctrlKey: true, altKey: true }), { focused: 0, prevented: 0 });
+  assert.deepEqual(shortcut('/', {}, {}, 'confirm'), { focused: 0, prevented: 0 });
+  assert.deepEqual(shortcut('k', { ctrlKey: true }, {}, 'edit'), { focused: 0, prevented: 0 });
+  assert.deepEqual(shortcut('k', { metaKey: true }, {}, 'comparison'), { focused: 0, prevented: 0 });
+});
+
+test('Inbox announces failed search persistence and clears the notice after recovery', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf("searchControl.addEventListener('input', () => {");
+  const end = dashboard.indexOf('\n    });', start);
+  assert.ok(start >= 0 && end > start);
+  const listenerSource = dashboard.slice(start, end + '\n    });'.length);
+  const runInput = ({ storageFails, initialError = false }) => {
+    const classes = new Set(initialError ? ['error'] : []);
+    const errorText = 'Search could not be saved; it will reset when you reopen the Inbox.';
+    const status = {
+      textContent: initialError ? errorText : '',
+      classList: {
+        add: value => classes.add(value),
+        remove: value => classes.delete(value),
+      },
+    };
+    const searchControl = { value: 'profile', addEventListener(type, handler) { this.handler = handler; } };
+    const context = {
+      searchControl,
+      PAGE_SIZE: 50,
+      visibleLimit: 100,
+      status,
+      searchStorageError: errorText,
+      localStorage: { setItem() { if (storageFails) throw new Error('Storage disabled'); } },
+      currentEntries: [],
+      renderEntries() { status.textContent = 'Inbox view updated'; },
+    };
+    runInNewContext(listenerSource, context);
+    searchControl.handler();
+    return { status, classes, visibleLimit: context.visibleLimit };
+  };
+
+  const failed = runInput({ storageFails: true });
+  assert.equal(failed.status.textContent, 'Search could not be saved; it will reset when you reopen the Inbox.');
+  assert.equal(failed.classes.has('error'), true);
+  assert.equal(failed.visibleLimit, 50);
+  const recovered = runInput({ storageFails: false, initialError: true });
+  assert.equal(recovered.status.textContent, 'Inbox view updated');
+  assert.equal(recovered.classes.has('error'), false);
+});
+
+test('Before and After modes load only their selected screenshot', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function showComparisonSide(');
+  const end = dashboard.indexOf('\n    function showComparisonReveal()', start);
+  assert.ok(start >= 0 && end > start);
+  const switchMode = dashboard.slice(start, end);
+  const revealStart = end + 1;
+  const revealEnd = dashboard.indexOf('\n    function updateComparisonWipe()', revealStart);
+  assert.ok(revealEnd > revealStart);
+  const revealMode = dashboard.slice(revealStart, revealEnd);
+  const button = side => ({ dataset: { side }, pressed: null, setAttribute(name, value) { if (name === 'aria-pressed') this.pressed = value; } });
+  const ui = {
+    activeComparisonCapture: { before_image_url: '/before.png', image_url: '/after.png', label: 'Desktop' },
+    comparingEntry: { summary: 'Profile card layout' },
+    comparisonImage: { hidden: true, src: '', alt: '' },
+    comparisonStage: { hidden: true },
+    comparisonDiffImage: { hidden: false },
+    comparisonWipe: { hidden: false },
+    comparisonWipeBefore: { src: '', alt: '', addEventListener() {} },
+    comparisonWipeAfter: { src: '', alt: '', addEventListener() {} },
+    comparisonWipeRange: { value: '50', focus() {} },
+    comparisonHint: { hidden: false },
+    comparisonTools: { hidden: false },
+    comparisonImageInfo: { hidden: false },
+    comparisonCaption: { textContent: '' },
+    comparisonSwitchButtons: [button('before'), button('after')],
+    comparisonRevealButton: button('reveal'),
+    comparisonDiffButton: button('diff'),
+    comparisonView: 'side',
+    comparisonSide: 'after',
+    comparisonDiffRequest: 0,
+    resetComparisonViewport() {},
+    updateComparisonAspect() {},
+    updateComparisonDimensions() {},
+    updateComparisonWipe() {},
+  };
+
+  runInNewContext(`${switchMode}; showComparisonSide('before')`, ui);
+  assert.equal(ui.comparisonImage.src, '/before.png');
+  assert.equal(ui.comparisonImage.alt, 'Before Desktop screenshot for Profile card layout');
+  assert.equal(ui.comparisonImage.hidden, false);
+  assert.equal(ui.comparisonStage.hidden, false);
+  assert.equal(ui.comparisonDiffImage.hidden, true);
+  assert.equal(ui.comparisonWipe.hidden, true);
+  assert.equal(ui.comparisonSwitchButtons[0].pressed, 'true');
+  assert.equal(ui.comparisonSwitchButtons[1].pressed, 'false');
+  assert.equal(ui.comparisonDiffButton.pressed, 'false');
+
+  runInNewContext(`${switchMode}; showComparisonSide('after')`, ui);
+  assert.equal(ui.comparisonImage.src, '/after.png');
+  assert.equal(ui.comparisonImage.alt, 'After Desktop screenshot for Profile card layout');
+  assert.equal(ui.comparisonImage.hidden, false);
+  assert.equal(ui.comparisonStage.hidden, false);
+  assert.equal(ui.comparisonDiffImage.hidden, true);
+  assert.equal(ui.comparisonWipe.hidden, true);
+  assert.equal(ui.comparisonSwitchButtons[0].pressed, 'false');
+  assert.equal(ui.comparisonSwitchButtons[1].pressed, 'true');
+
+  runInNewContext(`${revealMode}; showComparisonReveal()`, ui);
+  assert.equal(ui.comparisonView, 'reveal');
+  assert.equal(ui.comparisonStage.hidden, false);
+  assert.equal(ui.comparisonImage.hidden, true);
+  assert.equal(ui.comparisonWipe.hidden, false);
+  assert.equal(ui.comparisonWipeBefore.src, '/before.png');
+  assert.equal(ui.comparisonWipeBefore.alt, 'Before Desktop screenshot for Profile card layout');
+  assert.equal(ui.comparisonWipeAfter.src, '/after.png');
+  assert.equal(ui.comparisonWipeAfter.alt, 'After Desktop screenshot for Profile card layout');
+  assert.equal(ui.comparisonRevealButton.pressed, 'true');
+});
+
+test('late comparison image loads cannot update another viewport or side view', () => {
+  const dashboard = readDashboard();
+  const aspectStart = dashboard.indexOf('function updateComparisonAspect(');
+  const dimensionsStart = dashboard.indexOf('function updateComparisonDimensions(', aspectStart);
+  const capturesStart = dashboard.indexOf('\n    function comparisonCaptures(', dimensionsStart);
+  assert.ok(aspectStart >= 0 && dimensionsStart > aspectStart && capturesStart > dimensionsStart);
+  const helpers = dashboard.slice(aspectStart, capturesStart);
+  assert.match(dashboard, /addEventListener\('load', \(\) => updateComparisonDimensions\(capture\), \{ once: true \}\)/);
+  const oldCapture = { label: 'Old desktop' };
+  const activeCapture = { label: 'Mobile' };
+  const run = (view, capture) => {
+    const info = { hidden: true, textContent: '', classList: { toggle() {} } };
+    const context = {
+      comparisonView: view,
+      activeComparisonCapture: activeCapture,
+      comparisonWipeBefore: { complete: true, naturalWidth: 40, naturalHeight: 24 },
+      comparisonWipeAfter: { complete: true, naturalWidth: 48, naturalHeight: 24 },
+      comparisonWipe: { style: { setProperty() {} } },
+      comparisonImageInfo: info,
+    };
+    runInNewContext(`${helpers}; updateComparisonAspect(capture); updateComparisonDimensions(capture)`, { ...context, capture });
+    return info;
+  };
+
+  assert.equal(run('reveal', oldCapture).hidden, true);
+  assert.equal(run('side', activeCapture).hidden, true);
+  const currentReveal = run('reveal', activeCapture);
+  assert.equal(currentReveal.hidden, false);
+  assert.match(currentReveal.textContent, /Different screenshot sizes: Mobile before 40 × 24, after 48 × 24/);
+});
+
+test('comparison viewer keeps non-empty QA notes collapsed and hides empty notes', () => {
+  const dashboard = readDashboard();
+  const noteStyles = dashboard.match(/\.comparison-notes p\s*\{([^}]*)\}/)?.[1];
+  assert.ok(noteStyles);
+  assert.doesNotMatch(noteStyles, /max-height|overflow\s*:/);
+  assert.match(noteStyles, /white-space:\s*pre-wrap/);
+  const start = dashboard.indexOf('function renderComparisonNotes(');
+  const end = dashboard.indexOf('\n    function openComparison(', start);
+  assert.ok(start >= 0 && end > start);
+  const renderNotes = dashboard.slice(start, end);
+  const ui = { comparisonNotes: { hidden: true, open: true }, comparisonNotesText: { textContent: 'stale notes' } };
+
+  runInNewContext(`${renderNotes}; renderComparisonNotes('  Check the mobile menu  ')`, ui);
+  assert.equal(ui.comparisonNotes.hidden, false);
+  assert.equal(ui.comparisonNotes.open, false);
+  assert.equal(ui.comparisonNotesText.textContent, 'Check the mobile menu');
+
+  runInNewContext(`${renderNotes}; renderComparisonNotes('  ')`, ui);
+  assert.equal(ui.comparisonNotes.hidden, true);
+  assert.equal(ui.comparisonNotes.open, false);
+  assert.equal(ui.comparisonNotesText.textContent, '');
+});
+
+test('failed inbox refresh preserves loaded entries and points to Refresh', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('async function load(');
+  const end = dashboard.indexOf('\n    function scheduleRefresh()', start);
+  assert.ok(start >= 0 && end > start);
+  const loadInbox = dashboard.slice(start, end);
+  const responses = [
+    { ok: true, json: async () => [{ id: 'existing-change' }] },
+    { ok: false },
+    { ok: true, json: async () => [{ id: 'latest-change' }] },
+  ];
+  const statusClasses = new Set();
+  let renderCalls = 0;
+  let renderedEntries = [];
+  const ui = {
+    loading: false,
+    updates: 0,
+    refresh: { disabled: false },
+    status: { classList: { add: value => statusClasses.add(value), remove: value => statusClasses.delete(value), contains: value => statusClasses.has(value) }, textContent: '' },
+    mutationVersion: 0,
+    hasLoaded: false,
+    inboxLoadFailed: false,
+    INBOX_REQUEST_TIMEOUT_MS: 15_000,
+    AbortController,
+    window: { setTimeout: () => 1, clearTimeout() {} },
+    fetch: async () => responses.shift(),
+    lastUpdated: { textContent: '', title: '' },
+    renderEntries(entries) {
+      renderCalls++;
+      renderedEntries = entries;
+      ui.currentEntries = entries;
+      ui.status.textContent = '0 pending · 1 total';
+    },
+    list: { replaceChildren() { throw new Error('A failed refresh must preserve the rendered list.'); } },
+    currentEntries: [],
+    renderedSignature: 'existing',
+    count: { textContent: '1' },
+  };
+
+  await runInNewContext(`${loadInbox}; (async () => { await load(); await load({ silent: true }); })()`, ui);
+
+  assert.equal(renderCalls, 1);
+  assert.equal(renderedEntries[0].id, 'existing-change');
+  assert.equal(ui.currentEntries.length, 1);
+  assert.equal(ui.status.textContent, 'Could not refresh the inbox. Showing the last loaded changes; select Refresh to try again.');
+  assert.equal(statusClasses.has('error'), true);
+  assert.equal(ui.refresh.disabled, false);
+  assert.equal(ui.loading, false);
+
+  await runInNewContext(`${loadInbox}; load({ silent: true })`, ui);
+  assert.equal(renderCalls, 2);
+  assert.equal(renderedEntries[0].id, 'latest-change');
+  assert.equal(statusClasses.has('error'), false);
+  assert.equal(ui.inboxLoadFailed, false);
+  assert.equal(ui.status.textContent, 'Inbox connection restored; the latest changes are loaded.');
+});
+
+test('a timed-out Inbox request reports the timeout and releases Refresh', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('async function load(');
+  const end = dashboard.indexOf('\n    function scheduleRefresh()', start);
+  assert.ok(start >= 0 && end > start);
+  const loadInbox = dashboard.slice(start, end);
+  const statusClasses = new Set();
+  let aborted = false;
+  const ui = {
+    loading: false,
+    updates: 0,
+    refresh: { disabled: false },
+    status: { classList: { add: value => statusClasses.add(value), remove: value => statusClasses.delete(value) }, textContent: '' },
+    mutationVersion: 0,
+    hasLoaded: true,
+    inboxLoadFailed: false,
+    INBOX_REQUEST_TIMEOUT_MS: 15_000,
+    AbortController: class {
+      constructor() { this.signal = {}; }
+      abort() { aborted = true; }
+    },
+    window: { setTimeout: callback => { callback(); return 1; }, clearTimeout() {} },
+    fetch: async (_url, { signal }) => {
+      assert.equal(aborted, true);
+      assert.equal(typeof signal, 'object');
+      throw Object.assign(new Error('aborted'), { name: 'AbortError' });
+    },
+    lastUpdated: { textContent: '', title: '' },
+    renderEntries() { throw new Error('A timed-out refresh must preserve the rendered list.'); },
+    list: { replaceChildren() { throw new Error('A timed-out refresh must preserve the rendered list.'); } },
+    currentEntries: [{ id: 'existing-change' }],
+    renderedSignature: 'existing',
+    count: { textContent: '1' },
+  };
+
+  await runInNewContext(`${loadInbox}; load({ silent: true })`, ui);
+
+  assert.equal(ui.status.textContent, 'Inbox refresh timed out after 15 seconds. Showing the last loaded changes; select Refresh to try again.');
+  assert.equal(statusClasses.has('error'), true);
+  assert.equal(ui.refresh.disabled, false);
+  assert.equal(ui.loading, false);
+  assert.equal(ui.inboxLoadFailed, true);
+});
+
+test('single-row delete modes stay separate from confirmed bulk cleanup', () => {
+  const dashboard = readDashboard();
+  const deleteStart = dashboard.indexOf("list.addEventListener('click', event => {");
+  const deleteEnd = dashboard.indexOf("\n\n    editCancel.addEventListener", deleteStart);
+  const bulkStart = dashboard.indexOf("clearButton.addEventListener('click', () => {");
+  const bulkEnd = dashboard.indexOf("\n    undoDeleteButton.addEventListener", bulkStart);
+  assert.ok(deleteStart >= 0 && deleteEnd > deleteStart);
+  assert.ok(bulkStart >= 0 && bulkEnd > bulkStart);
+  const deleteHandler = dashboard.slice(deleteStart, deleteEnd);
+  const bulkHandler = dashboard.slice(bulkStart, bulkEnd);
+  class FakeButton {}
+
+  const runSingleDelete = mode => {
+    let click;
+    const confirmations = [];
+    const deletions = [];
+    const entry = { id: 'change-1', summary: 'Profile update' };
+    const list = { addEventListener(type, handler) { if (type === 'click') click = handler; } };
+    const context = {
+      list,
+      HTMLButtonElement: FakeButton,
+      currentEntries: [entry],
+      deleteMode: () => mode,
+      deleteEntry: id => deletions.push(id),
+      askForConfirmation: options => confirmations.push(options),
+    };
+    runInNewContext(deleteHandler, context);
+    const row = { dataset: { id: entry.id } };
+    const button = new FakeButton();
+    button.closest = selector => selector === '.row' ? row : null;
+    const target = { closest: selector => selector === '.entry-delete' ? button : null };
+    click({ target });
+    return { confirmations, deletions };
+  };
+
+  const confirmMode = runSingleDelete('confirm');
+  assert.equal(confirmMode.confirmations.length, 1);
+  assert.deepEqual(confirmMode.deletions, []);
+  assert.equal(confirmMode.confirmations[0].actionLabel, 'Delete change');
+  assert.deepEqual(runSingleDelete('immediate'), { confirmations: [], deletions: ['change-1'] });
+  assert.deepEqual(runSingleDelete('reviewed'), { confirmations: [], deletions: ['change-1'] });
+
+  let clear;
+  const confirmations = [];
+  const deletions = [];
+  const clearButton = { addEventListener(type, handler) { if (type === 'click') clear = handler; } };
+  const clearContext = {
+    clearButton,
+    currentEntries: [{ id: 'reviewed-1', reviewed: 1 }, { id: 'pending-1', reviewed: 0 }],
+    deleteMode: () => 'immediate',
+    clearReviewedEntries: () => deletions.push('bulk'),
+    askForConfirmation: options => confirmations.push(options),
+  };
+  runInNewContext(bulkHandler, clearContext);
+  clear();
+  assert.equal(confirmations.length, 1);
+  assert.equal(confirmations[0].actionLabel, 'Delete reviewed');
+  assert.deepEqual(deletions, []);
+  assert.equal(clearContext.currentEntries.length, 2);
+});
+
+test('Inbox search matches accentless terms across viewport labels and entry fields', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function normalizeSearch(');
+  const end = dashboard.indexOf('function orderedVisibleEntries(', start);
+  assert.ok(start >= 0 && end > start);
+  const searchFunctions = dashboard.slice(start, end);
+  const entries = [
+    { id: 'profile', summary: 'Perfil móvil', details: 'Cambio del encabezado', review_feedback: 'Tighten spacing on narrow screens', image_label: 'Desktop', visuals: [{ label: 'Phone' }], url: 'http://localhost:3000/profile/', reviewed: 0 },
+    { id: 'mobile-dialog', summary: 'Dialog layout', details: '', image_label: '', visuals: [{ label: 'Mobile' }], url: 'http://localhost:3000/dialog/', reviewed: 0 },
+    { id: 'reviewed-profile', summary: 'Perfil móvil', details: '', image_label: 'Desktop', visuals: [], url: 'http://localhost:3000/profile/', reviewed: 1 },
+  ];
+  const findIds = (query, status = 'all') => Array.from(runInNewContext(
+    `${searchFunctions}; filteredEntries(entries).map(entry => entry.id)`,
+    { searchControl: { value: query }, filterControl: { value: status }, entries },
+  ));
+
+  assert.deepEqual(findIds('desktop perfil', 'pending'), ['profile']);
+  assert.deepEqual(findIds('narrow screen'), ['profile']);
+  assert.deepEqual(findIds('mobile dialog'), ['mobile-dialog']);
+  assert.deepEqual(findIds('desktop perfil'), ['profile', 'reviewed-profile']);
+  assert.deepEqual(findIds('desktop missing'), []);
+});
+
+test('Inbox pages visible changes in batches without limiting search or export data', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function pageEntries(');
+  const end = dashboard.indexOf('\n    function markdownText(', start);
+  assert.ok(start >= 0 && end > start);
+  const paging = dashboard.slice(start, end);
+  assert.match(dashboard, /const PAGE_SIZE = 50/);
+  assert.match(dashboard, /const page = pageEntries\(ordered, visibleLimit\)/);
+  assert.match(dashboard, /list\.classList\.toggle\('has-more', remaining > 0\)/);
+  assert.match(dashboard, /exportVisibleReport\(\)[\s\S]*orderedVisibleEntries\(currentEntries\)/);
+  assert.match(dashboard, /visibleLimit = PAGE_SIZE;[\s\S]*searchControl\.addEventListener\('input'/);
+  const entries = Array.from({ length: 123 }, (_, index) => ({ id: index }));
+  const result = runInNewContext(`${paging}; [pageEntries(entries).length, pageEntries(entries, 100).length, pageEntries(entries, 200).length]`, {
+    PAGE_SIZE: 50,
+    entries,
+  });
+  assert.deepEqual(Array.from(result), [50, 100, 123]);
+});
+
+test('Inbox order uses arrival timestamps and keeps unknown legacy dates at the oldest end', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function orderedVisibleEntries(');
+  const end = dashboard.indexOf('\n    function pageEntries(', start);
+  assert.ok(start >= 0 && end > start);
+  const source = dashboard.slice(start, end);
+  const entries = [
+    { id: 'newer', created_at: 300 },
+    { id: 'unknown-old-a', created_at: 0 },
+    { id: 'older', created_at: 100 },
+    { id: 'unknown-old-b' },
+    { id: 'newest', created_at: 400 },
+  ];
+  const ids = order => Array.from(runInNewContext(`${source}; orderedVisibleEntries(entries).map(entry => entry.id)`, {
+    entries,
+    filteredEntries: value => value,
+    orderControl: { value: order },
+  }));
+  assert.deepEqual(ids('newest'), ['newest', 'newer', 'older', 'unknown-old-a', 'unknown-old-b']);
+  assert.deepEqual(ids('oldest'), ['unknown-old-b', 'unknown-old-a', 'older', 'newer', 'newest']);
+});
+
+test('Inbox announces the number of loaded and matching changes without replacing errors', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function updateSummary(');
+  const end = dashboard.indexOf('\n    function showComparisonSide(', start);
+  assert.ok(start >= 0 && end > start);
+  const source = dashboard.slice(start, end);
+  const run = (visibleLimit, visibleCount, initialError = '') => {
+    const classes = new Set(initialError ? ['error'] : []);
+    const ui = {
+      clearButton: { hidden: false },
+      count: { textContent: '', setAttribute(name, value) { this[name] = value; } },
+      exportViewButton: { hidden: true },
+      pendingCount: 0,
+      updateDocumentTitle() {},
+      filteredEntries: entries => entries.slice(0, visibleCount),
+      visibleLimit,
+      status: {
+        textContent: initialError,
+        classList: { contains: value => classes.has(value) },
+      },
+    };
+    const entries = Array.from({ length: 123 }, (_, index) => ({ reviewed: index >= 100 }));
+    runInNewContext(`${source}; updateSummary(entries)`, { ...ui, entries });
+    return ui.status.textContent;
+  };
+  assert.equal(run(50, 123), '100 pending · 123 total · showing 50 of 123');
+  assert.equal(run(100, 123), '100 pending · 123 total · showing 100 of 123');
+  assert.equal(run(50, 3), '100 pending · 123 total · 3 matching');
+  assert.equal(run(100, 123, 'Refresh failed; showing saved changes.'), 'Refresh failed; showing saved changes.');
+});
+
+test('Inbox tab title shows pending count only while the Inbox is in the background', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function updateDocumentTitle()');
+  const end = dashboard.indexOf('\n    document.addEventListener(\'visibilitychange\'', start);
+  assert.ok(start >= 0 && end > start);
+  const source = dashboard.slice(start, end);
+  const context = {
+    isSettingsPage: false,
+    pendingCount: 3,
+    inboxTitle: 'QA Inbox · demo · AI QA Inbox v0.11.9',
+    document: { hidden: true, title: '' },
+  };
+  runInNewContext(`${source}; updateDocumentTitle()`, context);
+  assert.equal(context.document.title, '(3 pending) QA Inbox · demo · AI QA Inbox v0.11.9');
+  context.document.hidden = false;
+  runInNewContext(`${source}; updateDocumentTitle()`, context);
+  assert.equal(context.document.title, context.inboxTitle);
+  context.isSettingsPage = true;
+  context.document.title = 'Settings · demo · AI QA Inbox v0.11.9';
+  context.document.hidden = true;
+  runInNewContext(`${source}; updateDocumentTitle()`, context);
+  assert.equal(context.document.title, 'Settings · demo · AI QA Inbox v0.11.9');
+});
+
+test('empty filtered Inbox offers direct ways to recover the list', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function renderEmpty(');
+  const end = dashboard.indexOf('\n    function updateSummary(', start);
+  assert.ok(start >= 0 && end > start);
+  const source = dashboard.slice(start, end);
+  const createInbox = ({ search, filter, filtered = true }) => {
+    const created = [];
+    const nodes = [];
+    const searchControl = {
+      value: search,
+      focusCount: 0,
+      focus() { this.focusCount += 1; },
+      dispatchEvent(event) { this.lastEvent = event.type; },
+    };
+    const filterControl = { value: filter };
+    const statusClasses = new Set();
+    const status = {
+      textContent: '',
+      classList: {
+        add: value => statusClasses.add(value),
+        remove: value => statusClasses.delete(value),
+      },
+    };
+    const document = { createElement(tagName) {
+      const node = {
+        tagName,
+        children: [],
+        listeners: {},
+        focusCount: 0,
+        selectCount: 0,
+        attributes: {},
+        append(...children) { this.children.push(...children); },
+        addEventListener(type, listener) { this.listeners[type] = listener; },
+        focus() { this.focusCount += 1; },
+        select() { this.selectCount += 1; },
+        setAttribute(name, value) { this.attributes[name] = value; },
+      };
+      created.push(node);
+      return node;
+    } };
+    const row = runInNewContext(`${source}; renderEmpty(${filtered})`, {
+      document,
+      searchControl,
+      filterControl,
+      status,
+      navigator: { clipboard: { async writeText() { throw new Error('Clipboard unavailable'); } } },
+      Event: class { constructor(type) { this.type = type; } },
+    });
+    return { row, nodes: created, searchControl, status, statusClasses };
+  };
+
+  const searchView = createInbox({ search: 'missing', filter: 'pending' });
+  const clearSearch = searchView.nodes.find(node => node.textContent === 'Clear search');
+  assert.equal(clearSearch.tagName, 'button');
+  assert.equal(clearSearch.type, 'button');
+  assert.ok(searchView.nodes.some(node => node.textContent === 'Change status in Settings' && node.href === '/settings'));
+  clearSearch.listeners.click();
+  assert.equal(searchView.searchControl.value, '');
+  assert.equal(searchView.searchControl.lastEvent, 'input');
+  assert.equal(searchView.searchControl.focusCount, 1);
+
+  const filterView = createInbox({ search: '', filter: 'reviewed' });
+  assert.ok(filterView.nodes.some(node => node.textContent === 'Change status in Settings' && node.href === '/settings'));
+  assert.equal(filterView.nodes.some(node => node.textContent === 'Clear search'), false);
+  assert.equal(filterView.row.children.some(node => node.className === 'empty-actions'), true);
+
+  const emptyInbox = createInbox({ search: '', filter: 'all', filtered: false });
+  const setupPrompt = emptyInbox.nodes.find(node => node.tagName === 'textarea').value;
+  assert.match(setupPrompt, /init --agent codex.*Codex/);
+  assert.match(setupPrompt, /init --agent gemini.*Gemini CLI/);
+  assert.match(setupPrompt, /init --agent claude.*Claude Code/);
+  assert.match(setupPrompt, /npx ai-qa-inbox init --agent copilot.*GitHub Copilot/);
+  assert.match(setupPrompt, /npx ai-qa-inbox init --agent cursor.*Cursor/);
+  assert.match(setupPrompt, /npx ai-qa-inbox init --agent cline.*Cline/);
+  assert.match(setupPrompt, /init` for other agents that support/);
+  assert.match(setupPrompt, /if this session has not loaded it, read its SKILL\.md from the project skill folder/);
+  assert.match(setupPrompt, /capture the same affected area before and after the edit with the same route, viewport, and UI state/);
+  assert.match(setupPrompt, /Inspect the Before image by itself; if there is no reliable baseline, attach only the after screenshot/);
+  assert.match(setupPrompt, /continue only with the next task already authorized by the user/);
+  const promptCode = emptyInbox.nodes.find(node => node.tagName === 'textarea');
+  const copyButton = emptyInbox.nodes.find(node => node.textContent === 'Copy agent setup prompt');
+  await copyButton.listeners.click();
+  assert.equal(emptyInbox.nodes.find(node => node.tagName === 'details').open, true);
+  assert.equal(promptCode.readOnly, true);
+  assert.equal(promptCode.attributes['aria-label'], 'Agent setup prompt');
+  assert.equal(promptCode.focusCount, 1);
+  assert.equal(promptCode.selectCount, 1);
+  assert.equal(emptyInbox.status.textContent, 'Prompt selected. Copy it now.');
+  assert.equal(emptyInbox.statusClasses.has('error'), true);
+});
+
+test('Markdown export matches the filtered order and safely fences test notes', () => {
+  const dashboard = readDashboard();
+  const searchStart = dashboard.indexOf('function normalizeSearch(');
+  const markdownStart = dashboard.indexOf('function markdownText(', searchStart);
+  const markdownEnd = dashboard.indexOf('\n\n    function askForConfirmation', markdownStart);
+  assert.ok(searchStart >= 0 && markdownStart > searchStart && markdownEnd > markdownStart);
+  const functions = dashboard.slice(searchStart, markdownStart) + dashboard.slice(markdownStart, markdownEnd);
+  let report = '';
+  let downloadLink;
+  const timers = [];
+  class CapturedBlob {
+    constructor(parts, options) {
+      report = parts.join('');
+      this.type = options.type;
+    }
+  }
+  const entries = [
+    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', review_feedback: 'Check the mobile panel and ```popover```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', created_at: 2_000, visuals: [] },
+    { summary: 'Profile button', details: 'Confirm success.', url: 'http://localhost:3000/profile/old', reviewed: 0, commit_ref: '', commit_url: '', created_at: 1_000, visuals: [] },
+    { summary: 'Profile archived', details: '', url: 'http://localhost:3000/profile/archive', reviewed: 1, commit_ref: '', commit_url: '', visuals: [] },
+  ];
+  const ui = {
+    currentEntries: entries,
+    searchControl: { value: 'profile' },
+    filterControl: { value: 'pending', selectedOptions: [{ textContent: 'To review' }] },
+    orderControl: { value: 'oldest', selectedOptions: [{ textContent: 'Oldest first' }] },
+    document: {
+      querySelector: () => ({ textContent: 'example-app' }),
+      createElement: () => (downloadLink = { click() { this.clicked = true; } }),
+    },
+    comparisonCaptures: () => [],
+    Blob: CapturedBlob,
+    URL: Object.assign(class extends URL {}, { createObjectURL: blob => `blob:${blob.type}`, revokeObjectURL() {} }),
+    URLSearchParams,
+    window: { setTimeout: (...args) => timers.push(args) },
+    status: { textContent: '', classList: { remove() {} } },
+  };
+
+  runInNewContext(`${functions}; exportVisibleReport()`, ui);
+
+  assert.match(report, /^# QA review: example-app/m);
+  assert.match(report, /Changes in this view: 2/);
+  assert.match(report, /Order: Oldest first/);
+  assert.match(report, /- Added: 1970-01-01T00:00:01\.000Z/);
+  assert.match(report, /Filter: To review/);
+  assert.match(report, /Search: "profile"/);
+  assert.match(report, /tab=overview/);
+  assert.match(report, /access_token=%5Bredacted%5D/);
+  assert.match(report, /pwd=%5Bredacted%5D/);
+  assert.match(report, /jwt=%5Bredacted%5D/);
+  assert.match(report, /state=%5Bredacted%5D/);
+  assert.match(report, /code_verifier=%5Bredacted%5D/);
+  assert.match(report, /private_key=%5Bredacted%5D/);
+  assert.match(report, /mode=compact/);
+  assert.match(report, /api_key=%5Bredacted%5D/);
+  assert.doesNotMatch(report, /preview-secret|query-password|query-jwt|fragment-secret|fragment-verifier|fragment-key|commit-secret/);
+  assert.match(report, /Sensitive URL values in query strings or fragments are replaced with `\[redacted\]`/);
+  assert.ok(report.indexOf('## Profile button') < report.indexOf('## Profile \\| card\\*'));
+  assert.match(report, /````\nCheck `label` and ```sample```\.\n````/);
+  assert.match(report, /### Reviewer feedback[\s\S]*````\nCheck the mobile panel and ```popover```\.\n````/);
+  assert.doesNotMatch(report, /Profile archived/);
+  assert.equal(downloadLink.clicked, true);
+  assert.match(downloadLink.download, /^ai-qa-inbox-review-\d{4}-\d{2}-\d{2}\.md$/);
+  assert.equal(ui.status.textContent, 'Downloaded a report with 2 changes');
+  assert.equal(timers[0][1], 1000);
 });
 
 after(async () => {
@@ -379,6 +1346,7 @@ after(async () => {
 });
 
 test('delete and reviewed cleanup require same-origin action headers', async () => {
+  addEntry('Individual delete fixture', 'test-delete-fixture');
   const page = await fetch(origin);
   assert.equal(page.status, 200);
   assert.equal(page.headers.get('x-ai-qa-inbox-version'), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
@@ -400,6 +1368,8 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /visual-comparison/);
   assert.match(html, /Visual comparison for/);
   assert.match(html, /id="comparison-dialog"/);
+  assert.match(html, /<details class="comparison-notes" id="comparison-notes" hidden>[\s\S]*Change notes &amp; test steps/);
+  assert.match(html, /renderComparisonNotes\(entry\.details\)/);
   const settingsPage = await fetch(`${origin}/settings`);
   assert.equal(settingsPage.headers.get('x-ai-qa-inbox-version'), page.headers.get('x-ai-qa-inbox-version'));
   assert.equal(settingsPage.status, 200);
@@ -411,6 +1381,10 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="comparison-before"/);
   assert.match(html, /id="comparison-after"/);
   assert.match(html, /id="comparison-reveal"/);
+  assert.match(html, /id="comparison-diff" aria-pressed="false" aria-label="Show pixel differences">Diff/);
+  assert.match(html, /id="comparison-diff-image" role="img"/);
+  assert.match(html, /async function showComparisonDiff\(\)/);
+  assert.match(html, /Pixel diff is unavailable because the screenshots have different sizes/);
   assert.match(html, /id="comparison-wipe-range" type="range"/);
   assert.match(html, /id="comparison-image-info" aria-live="polite"/);
   assert.match(html, /id="comparison-zoom-in"/);
@@ -421,7 +1395,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /Different screenshot sizes:/);
   assert.match(html, /Each side shows its saved capture as-is; pixels visible in Before are part of the before image/);
   assert.match(html, /comparisonView === 'reveal'/);
-  assert.match(html, /function updateComparisonAspect\(\)/);
+  assert.match(html, /function updateComparisonAspect\(capture = activeComparisonCapture\)/);
   assert.match(html, /function updateComparisonViewport\(\)/);
   assert.match(html, /function onComparisonPointerMove\(event\)/);
   assert.match(html, /function comparisonCaptures\(entry\)/);
@@ -430,9 +1404,13 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.doesNotMatch(html, /id="order"|id="filter"|id="auto-refresh"/);
   assert.match(settingsHtml, /id="settings-page"/);
   assert.match(settingsHtml, /Auto-remove when marked reviewed/);
+  assert.match(html, /Marked reviewed, but it could not be auto-removed\. Use Delete to retry\./);
   assert.match(settingsHtml, /id="settings-order"/);
   assert.match(settingsHtml, /id="settings-filter"/);
   assert.match(settingsHtml, /id="settings-auto-refresh"/);
+  assert.match(settingsHtml, /id="export-settings"/);
+  assert.match(settingsHtml, /id="import-settings"/);
+  assert.match(settingsHtml, /Search, queue entries, and screenshots are not included/);
 
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
   let [entry] = await list();
@@ -558,19 +1536,39 @@ test('add warns about mismatched screenshot dimensions for PNG, JPEG, all WebP v
   assert.doesNotMatch(matched, /WARN Screenshot dimensions differ/);
 
   const manifestPath = join(fixture, 'captures.json');
-  writeFileSync(manifestPath, JSON.stringify({ captures: [{ label: 'Mobile', before: 'before.png', after: 'after.png' }] }));
+  writeFileSync(manifestPath, JSON.stringify({ captures: [{ label: 'Mobile\u001b[31m\u009b[31m', before: 'before.png', after: 'after.png' }] }));
   const manifest = execFileSync(process.execPath, [
     cli, 'add', '--summary', 'Compare labelled captures', '--url', `${origin}/preview`,
     '--visuals-file', manifestPath, '--commit', 'test-dimensions-manifest',
   ], { cwd: fixture, encoding: 'utf8' });
-  assert.match(manifest, /WARN Screenshot dimensions differ: Mobile: before 40 × 24, after 48 × 24/);
+  assert.match(manifest, /WARN Screenshot dimensions differ: Mobile \[31m \[31m: before 40 × 24, after 48 × 24/);
+  assert.doesNotMatch(manifest, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
+});
+
+test('add reminds the agent to include test steps without blocking the handoff', () => {
+  const fixture = join(project, 'test-steps-warning-fixture');
+  mkdirSync(fixture);
+  const missing = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Update the profile card', '--url', `${origin}/profile/`, '--commit', 'test-steps-missing',
+  ], { cwd: fixture, encoding: 'utf8' });
+  assert.match(missing, /Added to the QA inbox/);
+  assert.match(missing, /WARN No test steps were provided\. Add --details or --details-file so the reviewer knows what to check/);
+
+  const provided = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Check the profile card', '--url', `${origin}/profile/`,
+    '--details', 'Open the profile and check the card spacing.', '--commit', 'test-steps-provided',
+  ], { cwd: fixture, encoding: 'utf8' });
+  assert.match(provided, /Added to the QA inbox/);
+  assert.doesNotMatch(provided, /WARN No test steps were provided/);
 });
 
 test('add warns about a broken local preview without blocking the inbox entry', async () => {
   const fixture = join(project, 'preview-health-fixture');
   mkdirSync(fixture);
   const preview = createServer((request, response) => {
-    response.writeHead(request.url === '/missing' ? 404 : 200).end();
+    const path = new URL(request.url, 'http://localhost').pathname;
+    if (path === '/redirect') response.writeHead(302, { Location: '/' }).end();
+    else response.writeHead({ '/missing': 404, '/private': 401, '/head-unsupported': 405 }[path] || 200).end();
   });
   await new Promise((resolve, reject) => {
     preview.once('error', reject);
@@ -586,9 +1584,14 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
     child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
     child.once('error', reject);
-    child.once('exit', code => code === 0 ? resolve(output) : reject(new Error(`${args[0]} exited ${code}: ${errors}`)));
+    child.once('close', code => resolve({ code, output, errors }));
   });
-  const add = (path, commit) => runCli(
+  const runSuccessful = async (...args) => {
+    const result = await runCli(...args);
+    if (result.code !== 0) throw new Error(`${args[0]} exited ${result.code}: ${result.errors}`);
+    return result.output;
+  };
+  const add = (path, commit) => runSuccessful(
     'add', '--summary', 'Check local preview', '--url', `http://127.0.0.1:${port}${path}`, '--commit', commit,
   );
 
@@ -599,26 +1602,119 @@ test('add warns about a broken local preview without blocking the inbox entry', 
 
     const missingRoute = await add('/missing', 'test-preview-missing-route');
     assert.match(missingRoute, /WARN Local preview returned HTTP 404/);
+    assert.match(await add('/private', 'test-preview-auth'), /WARN Local preview returned HTTP 401/);
+    assert.match(await add('/redirect', 'test-preview-redirect'), /WARN Local preview redirected/);
+    assert.match(await add('/head-unsupported', 'test-preview-head-unsupported'), /WARN Local preview returned HTTP 405/);
+    await add('/?token=qa-secret-must-not-appear', 'test-preview-private-query');
 
     const queuedChecks = await runCli('doctor', '--previews');
-    assert.match(queuedChecks, /PASS Local preview for Check local preview: responded successfully\./);
-    assert.match(queuedChecks, /WARN Local preview for .*Local preview returned HTTP 404/);
+    assert.equal(queuedChecks.code, 1);
+    assert.match(queuedChecks.output, new RegExp(`PASS Local preview http://127\\.0\\.0\\.1:${port}/ for Check local preview: responded successfully\\.`));
+    assert.match(queuedChecks.output, new RegExp(`FAIL Local preview http://127\\.0\\.0\\.1:${port}/missing for .*Local preview returned HTTP 404\\. Check the route`));
+    assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/private for .*Local preview returned HTTP 401/);
+    assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/redirect for .*redirected/);
+    assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/head-unsupported for .*Local preview returned HTTP 405/);
+    assert.doesNotMatch(queuedChecks.output, /qa-secret-must-not-appear/);
+
+    const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'));
+    database.prepare('DELETE FROM entries WHERE commit_ref = ?').run('test-preview-missing-route');
+    database.close();
+    const warningOnlyChecks = await runCli('doctor', '--previews');
+    assert.equal(warningOnlyChecks.code, 0);
+    assert.match(warningOnlyChecks.output, /\d+ warnings found; review the setup/);
   } finally {
     await new Promise((resolve, reject) => preview.close(error => error ? reject(error) : resolve()));
   }
 
   const offline = await add('/', 'test-preview-offline');
   assert.match(offline, /WARN Local preview could not be reached/);
+  assert.match(offline, /If it moved to another port, run `ai-qa-inbox update --commit <sha> --url <url>` or edit the Preview URL in the Inbox/);
   const offlineChecks = await runCli('doctor', '--previews');
-  assert.match(offlineChecks, /WARN Local preview for .*Local preview could not be reached/);
-  const external = await runCli('add', '--summary', 'External preview', '--url', 'https://example.test/', '--commit', 'test-preview-external');
+  assert.equal(offlineChecks.code, 1);
+  assert.match(offlineChecks.output, /FAIL Local preview http:\/\/127\.0\.0\.1:\d+\/ for .*could not be reached.*ai-qa-inbox update --commit <sha>/);
+  const external = await runSuccessful('add', '--summary', 'External preview', '--url', 'https://example.test/', '--commit', 'test-preview-external');
   assert.match(external, /Added to the QA inbox/);
   assert.doesNotMatch(external, /WARN Local preview/);
+  const wildcard = await runSuccessful('add', '--summary', 'Wildcard preview', '--url', 'http://0.0.0.0:4321/', '--commit', 'test-preview-wildcard');
+  assert.match(wildcard, /WARN Preview URL uses a wildcard bind address/);
   const allChecks = await runCli('doctor', '--previews');
-  assert.doesNotMatch(allChecks, /example\.test/);
+  assert.doesNotMatch(allChecks.output, /example\.test/);
+  assert.match(allChecks.output, /FAIL Local preview http:\/\/0\.0\.0\.0:4321\/ for Wildcard preview: Preview URL uses a wildcard bind address/);
   const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
-  assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 4);
+  assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 8);
   database.close();
+});
+
+test('update repairs a preview by commit while preserving screenshots, review state, and feedback', async () => {
+  const previewUrl = `${origin}/`;
+  const afterPath = join(project, 'update-after.png');
+  const beforePath = join(project, 'update-before.png');
+  const afterImage = imageFixture('png', 2, 1);
+  const beforeImage = imageFixture('png', 1, 1);
+  writeFileSync(afterPath, afterImage);
+  writeFileSync(beforePath, beforeImage);
+
+  execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Updateable preview', '--url', previewUrl,
+    '--details', 'Initial test notes.', '--image', afterPath, '--before-image', beforePath,
+    '--commit', 'test-update-preview',
+  ], { cwd: project, encoding: 'utf8' });
+  const list = async () => fetch(`${origin}/entries`).then(response => response.json());
+  const entry = (await list()).find(item => item.commit_ref === 'test-update-preview');
+  assert.ok(entry);
+  const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
+  assert.equal((await fetch(`${origin}/entries/${entry.id}/feedback`, {
+    method: 'POST', headers, body: JSON.stringify({ feedback: 'Keep the focused capture.' }),
+  })).status, 204);
+  assert.equal((await fetch(`${origin}/entries/${entry.id}/1`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' },
+  })).status, 204);
+
+  const updatedUrl = 'http://127.0.0.1:1/current/';
+  const output = execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--url', updatedUrl, '--details', 'Check the current page.',
+  ], { cwd: project, encoding: 'utf8' });
+  assert.match(output, /Updated the existing QA inbox entry/);
+  assert.match(output, /WARN Local preview could not be reached/);
+  assert.match(output, /ai-qa-inbox update --commit <sha>/);
+  assert.doesNotMatch(output, /WARN No test steps are saved on this handoff/);
+
+  let updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.url, updatedUrl);
+  assert.equal(updated.details, 'Check the current page.');
+  assert.equal(updated.reviewed, 1, 'Updating handoff details must preserve the review mark.');
+  assert.equal(updated.review_feedback, 'Keep the focused capture.');
+  assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.image_url}`)).arrayBuffer()), afterImage);
+  assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.before_image_url}`)).arrayBuffer()), beforeImage);
+
+  const clearedNotes = execFileSync(process.execPath, [cli, 'update', '--commit', 'test-update-preview', '--details', ''], {
+    cwd: project, encoding: 'utf8',
+  });
+  assert.match(clearedNotes, /WARN No test steps are saved on this handoff\. Add --details or --details-file so the reviewer knows what to check/);
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.details, '', 'An empty --details value clears the existing notes.');
+  assert.equal(updated.url, updatedUrl, 'Updating notes alone must preserve the preview URL.');
+  assert.equal(updated.reviewed, 1);
+  assert.equal(updated.review_feedback, 'Keep the focused capture.');
+
+  const duplicate = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Replacement summary should be ignored', '--url', `${origin}/`,
+    '--details', 'Replacement notes should be ignored.', '--commit', 'test-update-preview',
+  ], { cwd: project, encoding: 'utf8' });
+  assert.match(duplicate, /already in the QA inbox.*ai-qa-inbox update --commit <sha>/);
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.summary, 'Updateable preview');
+  assert.equal(updated.url, updatedUrl);
+  assert.equal(updated.details, '', 'A duplicate add must not overwrite data; the update command is explicit.');
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'missing-update-\u001b[2J-target', '--url', updatedUrl,
+  ], { cwd: project, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /No inbox entry matches that commit reference/);
+    assert.doesNotMatch(error.stderr.toString(), /\u001b/);
+    return true;
+  });
 });
 
 test('labelled viewport comparisons are served and survive undo', async () => {
@@ -769,6 +1865,102 @@ test('invalid add data and serve ports do not create an inbox', () => {
   assert.equal(existsSync(join(invalidServeProject, '.ai-qa-inbox')), false);
 });
 
+test('serve shutdown handler closes the listener and database only once', () => {
+  const source = readFileSync(cli, 'utf8');
+  const start = source.indexOf('function registerGracefulShutdown(');
+  const end = source.indexOf('\nfunction serve(', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = source.slice(start, end);
+  const signals = new Map();
+  let clearCount = 0;
+  let closeCount = 0;
+  let idleCloseCount = 0;
+  let databaseCloseCount = 0;
+  const runtime = { once: (signal, callback) => signals.set(signal, callback), exitCode: 0 };
+  const context = {
+    process: runtime,
+    clearInterval: () => { clearCount++; },
+    console: { error() {} },
+  };
+  const server = {
+    close(callback) { closeCount++; callback(); },
+    closeIdleConnections() { idleCloseCount++; },
+  };
+  const database = { close() { databaseCloseCount++; } };
+  runInNewContext(`${helper}; registerGracefulShutdown(server, database, timer, process)`, {
+    ...context, server, database, timer: {},
+  });
+  assert.deepEqual([...signals.keys()], ['SIGINT', 'SIGTERM']);
+  signals.get('SIGTERM')();
+  signals.get('SIGINT')();
+  assert.equal(clearCount, 1);
+  assert.equal(closeCount, 1);
+  assert.equal(idleCloseCount, 1);
+  assert.equal(databaseCloseCount, 1);
+  assert.equal(runtime.exitCode, 0);
+});
+
+test('serve closes its listener and releases the queue cleanly on SIGTERM', async t => {
+  if (process.platform === 'win32') {
+    t.skip('Windows child processes cannot receive SIGTERM through child.kill().');
+    return;
+  }
+  const fixture = join(project, 'graceful-shutdown-fixture');
+  mkdirSync(fixture);
+  const child = spawn(process.execPath, [cli, 'serve', '--port', '0'], {
+    cwd: fixture,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let output = '';
+  let errors = '';
+  child.stdout.setEncoding('utf8');
+  child.stderr.setEncoding('utf8');
+  child.stdout.on('data', chunk => { output += chunk; });
+  child.stderr.on('data', chunk => { errors += chunk; });
+
+  try {
+    const url = await new Promise((resolveUrl, reject) => {
+      const timer = setTimeout(() => reject(new Error(`Server did not start. ${errors}`)), 5_000);
+      child.stdout.on('data', chunk => {
+        const match = /AI QA Inbox: (http:\/\/127\.0\.0\.1:\d+)\//.exec(output);
+        if (match) {
+          clearTimeout(timer);
+          resolveUrl(match[1]);
+        }
+      });
+      child.once('error', error => { clearTimeout(timer); reject(error); });
+      child.once('exit', code => {
+        if (!/AI QA Inbox: http:\/\/127\.0\.0\.1:\d+\//.test(output)) {
+          clearTimeout(timer);
+          reject(new Error(`Server exited before it reported a URL (code ${code}). ${errors}`));
+        }
+      });
+    });
+    assert.equal((await fetch(url)).status, 200);
+    const exited = once(child, 'exit');
+    assert.equal(child.kill('SIGTERM'), true);
+    const [code, signal] = await Promise.race([
+      exited,
+      new Promise((_, reject) => {
+        const timer = setTimeout(() => reject(new Error(`Server did not shut down. ${errors}`)), 5_000);
+        timer.unref();
+      }),
+    ]);
+    assert.equal(code, 0);
+    assert.equal(signal, null);
+    await assert.rejects(fetch(url));
+    const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+    assert.equal(Object.values(database.prepare('PRAGMA quick_check').get())[0], 'ok');
+    database.close();
+  } finally {
+    if (child.exitCode === null) {
+      const exited = once(child, 'exit');
+      child.kill();
+      await Promise.race([exited, new Promise(resolveExit => setTimeout(resolveExit, 2_000))]);
+    }
+  }
+});
+
 test('upgrades an existing queue schema without losing entries', () => {
   const legacyProject = join(project, 'legacy-schema');
   const queueDirectory = join(legacyProject, '.ai-qa-inbox');
@@ -803,22 +1995,72 @@ test('upgrades an existing queue schema without losing entries', () => {
 
   const upgraded = new DatabaseSync(join(queueDirectory, 'queue.sqlite'));
   try {
-    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label FROM entries ORDER BY rowid').all();
+    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label, review_feedback, created_at FROM entries ORDER BY rowid').all();
+    const entryColumns = upgraded.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
     const undoColumns = upgraded.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
     const visualTables = upgraded.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('entry_visuals', 'undo_visuals')").all().map(row => row.name);
     assert.equal(entries.length, 2);
     assert.equal(entries[0].summary, 'Existing queued change');
     assert.equal(entries[0].details, 'Keep this note.');
     assert.equal(entries[0].image_label, 'Before / after');
+    assert.equal(entries[0].review_feedback, '');
+    assert.equal(entries[0].created_at, 0, 'Legacy entries must keep an honest unknown date instead of receiving a false timestamp.');
+    assert.ok(entries[1].created_at > 0, 'New entries must store their arrival time.');
     assert.deepEqual(Buffer.from(entries[1].before_image_data), image);
     assert.deepEqual(Buffer.from(entries[1].image_data), image);
     assert.ok(undoColumns.includes('before_image_mime'));
     assert.ok(undoColumns.includes('before_image_data'));
     assert.ok(undoColumns.includes('image_label'));
+    assert.ok(entryColumns.includes('review_feedback'));
+    assert.ok(undoColumns.includes('review_feedback'));
     assert.deepEqual(visualTables.sort(), ['entry_visuals', 'undo_visuals']);
   } finally {
     upgraded.close();
   }
+});
+
+test('review feedback reopens a change for the agent and survives undo', async () => {
+  addEntry('Feedback change', 'test-feedback-fixture');
+  const list = async () => fetch(`${origin}/entries`).then(response => response.json());
+  const entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
+  assert.ok(entry.created_at > 0);
+  const endpoint = `${origin}/entries/${entry.id}/feedback`;
+  const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
+  const note = 'Keep the preview open and fix the mobile card spacing.\u001b[31m\u0007';
+
+  assert.equal((await fetch(endpoint, { method: 'POST', headers: { ...headers, Origin: 'http://example.test' }, body: JSON.stringify({ feedback: note }) })).status, 403);
+  assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 42 }) })).status, 400);
+  assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 'x'.repeat(1001) }) })).status, 400);
+
+  const sent = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
+  assert.equal(sent.status, 204);
+  let saved = (await list()).find(item => item.id === entry.id);
+  assert.equal(saved.review_feedback, note);
+  assert.equal(saved.reviewed, 0);
+  const readable = execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' });
+  assert.match(readable, /Feedback change[\s\S]*Keep the preview open/);
+  assert.doesNotMatch(readable, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
+  const json = JSON.parse(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: project, encoding: 'utf8' }));
+  assert.deepEqual(json.map(({ summary, commit_ref, feedback }) => ({ summary, commit_ref, feedback })), [
+    { summary: 'Feedback change', commit_ref: 'test-feedback-fixture', feedback: note },
+  ]);
+
+  const reviewed = await fetch(`${origin}/entries/${entry.id}/1`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' } });
+  assert.equal(reviewed.status, 204);
+  assert.match(execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' }), /No reviewer feedback is waiting/);
+  const reopened = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
+  assert.equal(reopened.status, 204);
+  saved = (await list()).find(item => item.id === entry.id);
+  assert.equal(saved.reviewed, 0, 'New feedback must return a reviewed entry to the pending queue.');
+
+  const deleted = await fetch(`${origin}/entries/${entry.id}`, { method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' } });
+  assert.equal(deleted.status, 200);
+  const { token } = await deleted.json();
+  const restored = await fetch(`${origin}/undo-delete/${token}`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' } });
+  assert.equal(restored.status, 204);
+  saved = (await list()).find(item => item.id === entry.id);
+  assert.equal(saved.review_feedback, note, 'Undo must restore reviewer feedback.');
+  assert.equal(saved.created_at, entry.created_at, 'Undo must preserve the original arrival time.');
 });
 
 test('editing validates fields, protects the route, and preserves review state', async () => {

@@ -7,9 +7,11 @@ import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
-  ai-qa-inbox init [--update-skill]
+  ai-qa-inbox init [--agent agents|codex|gemini|claude|copilot|cursor|cline] [--update-skill]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
+  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--details <text> | --details-file <path>]
+  ai-qa-inbox feedback [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
@@ -17,18 +19,28 @@ const help = `AI QA Inbox
 Run "ai-qa-inbox <command> --help" for command options.`;
 const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
+function terminalText(value, { preserveLineBreaks = false } = {}) {
+  const controls = preserveLineBreaks
+    ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g
+    : /[\u0000-\u001f\u007f-\u009f]/g;
+  return String(value).replace(controls, ' ');
+}
+
 const commandHelp = {
-  init: `Usage: ai-qa-inbox init [--update-skill]
+  init: `Usage: ai-qa-inbox init [--agent agents|codex|gemini|claude|copilot|cursor|cline] [--update-skill]
 
 Ignore the local queue and install the bundled Agent Skill.
+--agent <name>  Install to the selected project's skill folder (agents, codex, gemini, claude, copilot, cursor, or cline; default: agents).
 --update-skill  Replace an existing project copy of the skill.`,
   doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
 
 Check the Node.js runtime and AI QA Inbox setup in this project.
+Also check optional Playwright/Chromium capture setup and queue integrity.
 --url <url>  Also check the version reported by a local inbox server.
              Must be the root URL on 127.0.0.1, localhost, or [::1].
---previews   Check pending entries for unreachable local preview links.
-             Only loopback URLs are checked; external links are skipped.
+--previews   Check pending local preview links; flag wildcard bind addresses.
+             External hosts are skipped. Unreachable routes and most HTTP errors fail.
+             HTTP 401/403, redirects, and 405/501 are warnings.
 This command is read-only; it never creates or changes project files.`,
   add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
 
@@ -45,7 +57,25 @@ Options:
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit
 
-Local preview URLs get a brief reachability check; warnings do not block saving.`,
+Local preview URLs get a brief reachability check; warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
+  update: `Usage: ai-qa-inbox update --commit <sha> [options]
+
+Update an existing inbox change without replacing its screenshots or review state.
+Required:
+--commit <sha>         Exact commit reference of the inbox change to update
+
+Options:
+--url <url>            Replace its HTTP or HTTPS preview URL
+--details <text>       Replace its test notes (an empty string clears them)
+--details-file <path>  Read replacement test notes from a file instead
+
+Provide at least one of --url or --details. Local preview URLs get a brief reachability check;
+warnings do not block the update. If the handoff has no test steps, the CLI warns but still saves it.`,
+  feedback: `Usage: ai-qa-inbox feedback [--json]
+
+Read reviewer feedback on pending inbox changes in this project.
+--json  Print the feedback as JSON for scripts and coding agents.
+This command is read-only. Mark a change reviewed in the Inbox when its feedback has been addressed.`,
   capture: `Usage: ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]
 
 Capture a preview using Playwright installed in the current project.
@@ -61,7 +91,8 @@ install its browser with npx playwright install chromium, or use --browser chrom
   serve: `Usage: ai-qa-inbox serve [--port <port>]
 
 Serve this project's local inbox on 127.0.0.1. The default port is 4317;
-if occupied, the CLI tries the next available port.
+if occupied, the CLI tries the next available port. Keep this process running
+while reviewing; press Ctrl+C to stop it cleanly.
 --port <port>  Use an exact port; 0 asks the operating system for one.`,
   clear: `Usage: ai-qa-inbox clear [--dry-run]
 
@@ -69,15 +100,46 @@ Remove reviewed entries; pending entries stay.
 --dry-run  Count reviewed entries without removing them.`,
 };
 
+async function printReviewerFeedback(asJson) {
+  const queuePath = resolve('.ai-qa-inbox/queue.sqlite');
+  if (!existsSync(queuePath)) {
+    console.log(asJson ? '[]' : 'No reviewer feedback is waiting for the agent.');
+    return;
+  }
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(queuePath, { readOnly: true });
+  try {
+    const columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
+    const feedback = columns.includes('review_feedback')
+      ? db.prepare(`SELECT id, summary, commit_ref, review_feedback AS feedback
+        FROM entries WHERE reviewed = 0 AND trim(review_feedback) <> '' ORDER BY rowid DESC`).all()
+      : [];
+    if (asJson) console.log(JSON.stringify(feedback, null, 2));
+    else if (!feedback.length) console.log('No reviewer feedback is waiting for the agent.');
+    else {
+      console.log(`Reviewer feedback waiting for the agent (${feedback.length}):`);
+      for (const item of feedback) {
+        console.log(`\n${terminalText(item.summary, { preserveLineBreaks: true })}${item.commit_ref ? ` · commit ${terminalText(item.commit_ref, { preserveLineBreaks: true })}` : ''}`);
+        console.log(`ID: ${item.id}`);
+        console.log(terminalText(item.feedback, { preserveLineBreaks: true }));
+      }
+    }
+  } finally {
+    db.close();
+  }
+}
+
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (command === '--version' || command === '-v') return console.log(version);
   if (!command || command === '--help') return console.log(help);
 
   const commands = {
-    init: { 'update-skill': { type: 'boolean' } },
+    init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
+    update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' } },
+    feedback: { json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
@@ -86,12 +148,17 @@ async function main() {
   if (args.includes('--help') || args.includes('-h')) return console.log(commandHelp[command]);
   const { values, tokens } = parseArgs({ args, options: commands[command], tokens: true });
   const entry = command === 'add' ? parseAdd(values) : null;
+  const update = command === 'update' ? parseUpdate(values) : null;
   const port = command === 'serve' ? parsePort(values.port) : null;
   const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
   const doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
-  if (command === 'init') return initializeProject({ updateSkill: values['update-skill'] });
+  if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], agent: values.agent });
   if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
+  if (command === 'feedback') return printReviewerFeedback(values.json);
+  if (command === 'update' && !existsSync(resolve('.ai-qa-inbox/queue.sqlite'))) {
+    throw new Error('No inbox database exists in this project. Run `ai-qa-inbox add` before updating an entry.');
+  }
 
   const { DatabaseSync } = await import('node:sqlite');
   mkdirSync('.ai-qa-inbox', { recursive: true });
@@ -103,15 +170,15 @@ async function main() {
       commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
       details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB,
       before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
-      image_label TEXT NOT NULL DEFAULT 'Before / after'
+      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS undo_entry (
       slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
       id TEXT NOT NULL, summary TEXT NOT NULL, url TEXT NOT NULL, commit_ref TEXT,
       commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
       image_mime TEXT NOT NULL, image_data BLOB,
-      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
-      image_label TEXT NOT NULL DEFAULT 'Before / after'
+      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB, created_at INTEGER NOT NULL DEFAULT 0,
+      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS entry_visuals (
       entry_id TEXT NOT NULL, visual_id TEXT NOT NULL, label TEXT NOT NULL, position INTEGER NOT NULL,
@@ -136,17 +203,49 @@ async function main() {
   if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE entries ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE entries ADD COLUMN before_image_data BLOB');
   if (!columns.includes('image_label')) db.exec("ALTER TABLE entries ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
+  if (!columns.includes('review_feedback')) db.exec("ALTER TABLE entries ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('created_at')) db.exec('ALTER TABLE entries ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
   columns = db.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
   if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE undo_entry ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE undo_entry ADD COLUMN before_image_data BLOB');
   if (!columns.includes('image_label')) db.exec("ALTER TABLE undo_entry ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
+  if (!columns.includes('review_feedback')) db.exec("ALTER TABLE undo_entry ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('created_at')) db.exec('ALTER TABLE undo_entry ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
+
+  if (command === 'update') {
+    try {
+      const entry = db.prepare('SELECT url, details FROM entries WHERE commit_ref = ?').get(update.commit);
+      if (!entry) throw new Error('No inbox entry matches that commit reference.');
+      const fields = [];
+      const params = [];
+      if (update.url !== undefined) {
+        fields.push('url = ?');
+        params.push(update.url);
+      }
+      if (update.details !== undefined) {
+        fields.push('details = ?');
+        params.push(update.details);
+      }
+      params.push(update.commit);
+      db.prepare(`UPDATE entries SET ${fields.join(', ')} WHERE commit_ref = ?`).run(...params);
+      console.log('Updated the existing QA inbox entry.');
+      if (!(update.details ?? entry.details)) console.log('WARN No test steps are saved on this handoff. Add --details or --details-file so the reviewer knows what to check.');
+      if (update.url !== undefined) {
+        const previewWarning = await checkLocalPreview(update.url);
+        if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);
+      }
+    } finally {
+      db.close();
+    }
+    return;
+  }
 
   if (command === 'add') {
     const result = transaction(db, () => {
       const inserted = db.prepare(`
-        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data, image_label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data, image_label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(commit_ref) DO NOTHING
-      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel);
+      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel, Date.now());
       if (!inserted.changes) return inserted;
       const addVisual = db.prepare(`INSERT INTO entry_visuals
         (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
@@ -156,11 +255,14 @@ async function main() {
       });
       return inserted;
     });
-    console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
+    console.log(result.changes
+      ? 'Added to the QA inbox.'
+      : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL or test notes.');
     if (result.changes) {
-      entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${warning}`));
+      if (!entry.details) console.log('WARN No test steps were provided. Add --details or --details-file so the reviewer knows what to check.');
+      entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${terminalText(warning)}`));
       const previewWarning = await checkLocalPreview(entry.url);
-      if (previewWarning) console.log(`WARN ${previewWarning}`);
+      if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);
     }
   }
 
@@ -182,6 +284,22 @@ function parsePort(value) {
   const port = Number(value);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.');
   return port;
+}
+
+function parseUpdate(values) {
+  const commit = values.commit?.trim();
+  if (!commit) throw new Error('Provide the existing commit reference with --commit.');
+  if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
+  if (values.url === undefined && values.details === undefined && values['details-file'] === undefined) {
+    throw new Error('Provide --url or --details to update.');
+  }
+  const url = values.url === undefined ? undefined : parseHttpUrl(values.url.trim(), 'Preview URL');
+  const details = values['details-file'] !== undefined
+    ? readFileSync(values['details-file'], 'utf8').trim()
+    : values.details?.trim();
+  if (values['details-file'] !== undefined && !details) throw new Error('The details file is empty.');
+  if (details !== undefined && details.length > 1000) throw new Error('Keep details under 1,000 characters.');
+  return { commit, url, details };
 }
 
 function parseCapture(values) {
@@ -244,8 +362,22 @@ async function captureScreenshot(options) {
       ...(options.storageState ? { storageState: options.storageState } : {}),
     });
     const page = await context.newPage();
-    await page.goto(options.url, { waitUntil: 'domcontentloaded', timeout: options.timeout });
-    if (options.waitFor) await page.locator(options.waitFor).waitFor({ state: 'visible', timeout: options.timeout });
+    try {
+      await page.goto(options.url, { waitUntil: 'domcontentloaded', timeout: options.timeout });
+    } catch (error) {
+      const networkError = /net::(?:ERR_)?([A-Z_]+)/.exec(error.message)?.[1]?.toLowerCase().replaceAll('_', ' ');
+      const reason = error.name === 'TimeoutError' ? `timed out after ${options.timeout} ms`
+        : error.cause?.code || networkError || 'navigation failed';
+      throw new Error(`Could not open preview ${displayPreviewAddress(options.url)} (${reason}). Check the preview URL and server, or increase --timeout.`);
+    }
+    if (options.waitFor) {
+      try {
+        await page.locator(options.waitFor).waitFor({ state: 'visible', timeout: options.timeout });
+      } catch (error) {
+        const reason = error.name === 'TimeoutError' ? `was not visible within ${options.timeout} ms` : 'could not be used';
+        throw new Error(`The --wait-for selector “${options.waitFor}” ${reason}. Check the CSS selector or increase --timeout.`);
+      }
+    }
     const screenshotOptions = { type: 'png', animations: 'disabled', timeout: options.timeout };
     let screenshot;
     if (options.selector) {
@@ -259,7 +391,7 @@ async function captureScreenshot(options) {
     if (screenshot.length > 3 * 1024 * 1024) throw new Error('The screenshot exceeds 3 MB. Capture a smaller area with --selector or reduce --viewport.');
     mkdirSync(dirname(options.output), { recursive: true });
     writeFileSync(options.output, screenshot);
-    console.log(`Captured ${options.selector ? `element “${options.selector}”` : 'viewport'} to ${options.output} (${options.width}×${options.height}).`);
+    console.log(`Captured ${options.selector ? `element “${terminalText(options.selector)}”` : 'viewport'} to ${terminalText(options.output)} (${options.width}×${options.height}).`);
   } finally {
     await browser?.close();
   }
@@ -398,7 +530,27 @@ function screenshotDimensionWarning(label, before, after) {
   return `${label}: before ${before.width} × ${before.height}, after ${after.width} × ${after.height}. Capture the same route, viewport, and scroll position for a clearer comparison.`;
 }
 
-function initializeProject({ updateSkill = false } = {}) {
+const skillAgentDirectories = {
+  agents: '.agents/skills',
+  codex: '.agents/skills',
+  gemini: '.agents/skills',
+  claude: '.claude/skills',
+  copilot: '.github/skills',
+  cursor: '.cursor/skills',
+  cline: '.cline/skills',
+};
+
+const installedSkillDirectories = [
+  ['Agent Skill', '.agents/skills', 'agents'],
+  ['Claude Code skill', '.claude/skills', 'claude'],
+  ['GitHub Copilot skill', '.github/skills', 'copilot'],
+  ['Cursor skill', '.cursor/skills', 'cursor'],
+  ['Cline skill', '.cline/skills', 'cline'],
+];
+
+function initializeProject({ updateSkill = false, agent = 'agents' } = {}) {
+  const skillDirectory = skillAgentDirectories[agent];
+  if (!skillDirectory) throw new Error(`Unknown skill target “${agent}”. Choose agents, codex, gemini, claude, copilot, cursor, or cline.`);
   const ignorePath = '.gitignore';
   let ignoreContent = '';
   try {
@@ -415,7 +567,7 @@ function initializeProject({ updateSkill = false } = {}) {
     writeFileSync(ignorePath, `${ignoreContent}${separator}.ai-qa-inbox/${newline}`);
   }
 
-  const skillPath = '.agents/skills/ai-qa-inbox/SKILL.md';
+  const skillPath = `${skillDirectory}/ai-qa-inbox/SKILL.md`;
   const skillAlreadyPresent = existsSync(skillPath);
   if (!skillAlreadyPresent || updateSkill) {
     mkdirSync(dirname(skillPath), { recursive: true });
@@ -424,7 +576,8 @@ function initializeProject({ updateSkill = false } = {}) {
 
   console.log('Initialized AI QA Inbox.');
   console.log(`- ${alreadyIgnored ? 'Already ignored' : 'Added'} .ai-qa-inbox/ in .gitignore.`);
-  console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill at ${skillPath}.`);
+  const agentLabel = { codex: 'Codex', gemini: 'Gemini CLI', claude: 'Claude Code', copilot: 'GitHub Copilot', cursor: 'Cursor', cline: 'Cline' }[agent];
+  console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill${agentLabel ? ` for ${agentLabel}` : ''} at ${skillPath}.`);
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 
@@ -433,6 +586,7 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false) {
   const warnings = [];
   console.log(`AI QA Inbox doctor · ${version}`);
   const report = (state, message) => {
+    message = terminalText(message);
     console.log(`  ${state} ${message}`);
     if (state === 'FAIL') failures.push(message);
     if (state === 'WARN') warnings.push(message);
@@ -461,23 +615,29 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false) {
     report('WARN', 'The local queue is not ignored by Git; run `npx ai-qa-inbox init`.');
   }
 
-  const skillPath = '.agents/skills/ai-qa-inbox/SKILL.md';
-  if (!existsSync(skillPath)) {
+  const installedSkills = installedSkillDirectories
+    .map(([label, directory, agent]) => [label, directory, agent, `${directory}/ai-qa-inbox/SKILL.md`])
+    .filter(([, , , path]) => existsSync(path));
+  if (!installedSkills.length) {
     report('WARN', 'The Agent Skill is not installed; run `npx ai-qa-inbox init`.');
   } else {
-    try {
-      const installedSkill = readFileSync(skillPath, 'utf8');
-      const bundledSkill = readFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), 'utf8');
-      if (installedSkill === bundledSkill) report('PASS', 'The installed Agent Skill matches this package.');
-      else report('WARN', 'The installed Agent Skill differs; review it or update with `npx ai-qa-inbox init --update-skill`.');
-    } catch (error) {
-      report('FAIL', `Could not read the Agent Skill: ${error.message}`);
+    const bundledSkill = readFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), 'utf8');
+    for (const [agentName, , agent, skillPath] of installedSkills) {
+      try {
+        const installedSkill = readFileSync(skillPath, 'utf8');
+        if (installedSkill === bundledSkill) report('PASS', `The installed ${agentName} matches this package (${skillPath}).`);
+        else report('WARN', `The installed ${agentName} differs (${skillPath}); review it or update with npx ai-qa-inbox init --agent ${agent} --update-skill.`);
+      } catch (error) {
+        report('FAIL', `Could not read the ${agentName} skill at ${skillPath}: ${error.message}`);
+      }
     }
   }
 
   try {
-    loadProjectPlaywright();
-    report('PASS', 'Playwright is installed for optional screenshot capture.');
+    const playwright = loadProjectPlaywright();
+    const chromiumPath = playwright.chromium.executablePath();
+    if (existsSync(chromiumPath)) report('PASS', 'Playwright and its Chromium browser executable are installed for screenshot capture.');
+    else report('INFO', 'Playwright is installed, but its Chromium browser is missing; run `npx playwright install chromium` or use `--browser chrome` if Google Chrome is installed.');
   } catch (error) {
     if (error.message.startsWith('Install Playwright in this project first:')) {
       report('INFO', 'Optional screenshot capture is not set up; install with `npm install --save-dev playwright`.');
@@ -555,15 +715,21 @@ async function diagnoseQueuedPreviews(report) {
   const checks = [...previews.entries()];
   for (let index = 0; index < checks.length; index += 4) {
     const results = await Promise.all(checks.slice(index, index + 4).map(async ([url, summaries]) => ({
+      url,
       summaries,
-      warning: await checkLocalPreview(url),
+      check: await checkLocalPreview(url),
     })));
-    for (const { summaries, warning } of results) {
-      const sample = summaries.slice(0, 3).map(summary => summary.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 80)).join('; ');
+    for (const { url, summaries, check } of results) {
+      const sample = summaries.slice(0, 3).map(summary => terminalText(summary).slice(0, 80)).join('; ');
       const remainder = summaries.length > 3 ? `; and ${summaries.length - 3} more` : '';
-      report(warning ? 'WARN' : 'PASS', `Local preview for ${sample}${remainder}: ${warning || 'responded successfully.'}`);
+      report(check.severity, `Local preview ${displayPreviewAddress(url)} for ${sample}${remainder}: ${check.message}`);
     }
   }
+}
+
+function displayPreviewAddress(value) {
+  const url = new URL(value);
+  return `${url.origin}${url.pathname}`;
 }
 
 async function diagnoseLocalServer(url, report) {
@@ -588,7 +754,10 @@ async function diagnoseLocalServer(url, report) {
 
 async function checkLocalPreview(value) {
   const url = new URL(value);
-  if (!isLocalPreview(url)) return null;
+  if (['0.0.0.0', '[::]'].includes(url.hostname.toLowerCase())) {
+    return { severity: 'FAIL', message: 'Preview URL uses a wildcard bind address. Use localhost or a reachable hostname instead.' };
+  }
+  if (!isLocalPreview(url)) return { severity: 'PASS', message: 'external preview was not checked.' };
   try {
     const response = await fetch(url, {
       method: 'HEAD',
@@ -597,19 +766,22 @@ async function checkLocalPreview(value) {
     });
     const status = response.status;
     await response.body?.cancel();
-    if (status >= 400) return `Local preview returned HTTP ${status}. Check the route before handing it to QA.`;
-    if (status >= 300) return 'Local preview redirected. Confirm the final page opens for the reviewer.';
-    return null;
+    if ([401, 403, 405, 501].includes(status)) {
+      return { severity: 'WARN', message: `Local preview returned HTTP ${status}; confirm it opens for the reviewer.` };
+    }
+    if (status >= 400) return { severity: 'FAIL', message: `Local preview returned HTTP ${status}. Check the route before handing it to QA.` };
+    if (status >= 300) return { severity: 'WARN', message: 'Local preview redirected. Confirm the final page opens for the reviewer.' };
+    return { severity: 'PASS', message: 'responded successfully.' };
   } catch (error) {
     const reason = error.name === 'TimeoutError' ? 'request timed out' : error.cause?.code || 'connection failed';
-    return `Local preview could not be reached (${reason}). Start its server and verify the URL before handing it to QA.`;
+    return { severity: 'FAIL', message: `Local preview could not be reached (${reason}). Start its server and verify the URL. If it moved to another port, run \`ai-qa-inbox update --commit <sha> --url <url>\` or edit the Preview URL in the Inbox.` };
   }
 }
 
 function isLocalPreview(value) {
   try {
     const url = value instanceof URL ? value : new URL(value);
-    return ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname.toLowerCase());
+    return ['127.0.0.1', 'localhost', '[::1]', '0.0.0.0', '[::]'].includes(url.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -676,6 +848,25 @@ function transaction(db, action) {
   }
 }
 
+function registerGracefulShutdown(server, db, timer, runtime = process) {
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    clearInterval(timer);
+    server.close(error => {
+      db.close();
+      if (error) {
+        console.error(terminalText(`Could not close the AI QA Inbox server cleanly: ${error.message}`));
+        runtime.exitCode = 1;
+      }
+    });
+    server.closeIdleConnections?.();
+  };
+  runtime.once('SIGINT', shutdown);
+  runtime.once('SIGTERM', shutdown);
+}
+
 function serve(db, port, { fallback = false } = {}) {
   let host = '';
   let origin = '';
@@ -715,7 +906,7 @@ function serve(db, port, { fallback = false } = {}) {
           visualsByEntry.get(entry_id).push(capture);
         }
         const entries = db.prepare(`
-          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label,
+          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label, review_feedback, created_at,
             CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url,
             CASE WHEN length(before_image_data) > 0 THEN '/entries/' || id || '/before-image' ELSE NULL END AS before_image_url
           FROM entries ORDER BY rowid DESC
@@ -782,6 +973,23 @@ function serve(db, port, { fallback = false } = {}) {
           .run(summary, url, details, commitRef || null, commitUrl, remove[1]);
         return response.writeHead(204).end();
       }
+      const feedback = /^\/entries\/([a-f0-9-]{36})\/feedback$/.exec(request.url);
+      if (request.method === 'POST' && feedback) {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'feedback') {
+          return response.writeHead(403).end();
+        }
+        const body = await readJsonBody(request);
+        if (!body || Array.isArray(body) || typeof body !== 'object') {
+          return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Request body must be an object.' }));
+        }
+        const note = typeof body.feedback === 'string' ? body.feedback.trim() : null;
+        if (note === null) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Reviewer feedback must be text.' }));
+        if (note.length > 1000) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Keep reviewer feedback under 1,000 characters.' }));
+        const entry = db.prepare('SELECT reviewed FROM entries WHERE id = ?').get(feedback[1]);
+        if (!entry) return response.writeHead(404).end();
+        db.prepare('UPDATE entries SET review_feedback = ?, reviewed = ? WHERE id = ?').run(note, note ? 0 : entry.reviewed, feedback[1]);
+        return response.writeHead(204).end();
+      }
       if (request.method === 'DELETE' && remove) {
         if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'delete') {
           return response.writeHead(403).end();
@@ -795,9 +1003,9 @@ function serve(db, port, { fallback = false } = {}) {
           db.prepare('DELETE FROM undo_visuals').run();
           db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
           db.prepare(`INSERT INTO undo_entry
-            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label)
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label);
+            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at);
           db.prepare(`INSERT INTO undo_visuals
             (slot, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT 1, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
@@ -831,9 +1039,9 @@ function serve(db, port, { fallback = false } = {}) {
         }
         transaction(db, () => {
           db.prepare(`INSERT INTO entries
-            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label);
+            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at);
           db.prepare(`INSERT INTO entry_visuals
             (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT ?, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
@@ -860,10 +1068,11 @@ function serve(db, port, { fallback = false } = {}) {
       }
       response.writeHead(404).end();
     } catch (error) {
-      console.error(error.message);
+      console.error(terminalText(error.message));
       response.writeHead(error.status || 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.status ? error.message : 'The request could not be completed.' }));
     }
   });
+  registerGracefulShutdown(server, db, undoCleanupTimer);
   server.on('error', error => {
     if (fallback && error.code === 'EADDRINUSE' && activePort < 65535) {
       console.warn(`Port ${activePort} is already in use; trying ${activePort + 1}.`);
@@ -871,7 +1080,7 @@ function serve(db, port, { fallback = false } = {}) {
       server.listen(activePort, '127.0.0.1');
       return;
     }
-    console.error(error.message);
+    console.error(terminalText(error.message));
     db.close();
     process.exitCode = 1;
   });
@@ -885,6 +1094,6 @@ function serve(db, port, { fallback = false } = {}) {
 }
 
 main().catch(error => {
-  console.error(error.message);
+  console.error(terminalText(error.message));
   process.exitCode = 1;
 });

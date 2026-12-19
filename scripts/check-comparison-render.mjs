@@ -1,0 +1,335 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const dashboardPath = fileURLToPath(new URL('../dashboard.html', import.meta.url));
+const entryId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
+const fixture = [{
+  id: entryId,
+  summary: 'Check profile colors <img src="x" onerror="window.__qaInboxXss = true">',
+  url: 'http://localhost:3000/profile/',
+  details: 'Inspect the card after changing its background.',
+  reviewed: 0,
+  created_at: Date.UTC(2026, 11, 18, 19, 30),
+  image_label: 'Before / after',
+  image_url: `/entries/${entryId}/image`,
+  before_image_url: `/entries/${entryId}/before-image`,
+  visuals: [],
+}];
+
+const image = (color, width = 320, height = 200) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`;
+
+async function sample(locator, xPercent, yPercent) {
+  const screenshot = await locator.screenshot();
+  return locator.page().evaluate(async ({ base64, xPercent: x, yPercent: y }) => {
+    const blob = await fetch(`data:image/png;base64,${base64}`).then(response => response.blob());
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(bitmap, 0, 0);
+    const pixel = context.getImageData(
+      Math.min(bitmap.width - 1, Math.max(0, Math.floor(bitmap.width * x))),
+      Math.min(bitmap.height - 1, Math.max(0, Math.floor(bitmap.height * y))),
+      1,
+      1,
+    ).data;
+    bitmap.close();
+    return [...pixel];
+  }, { base64: screenshot.toString('base64'), xPercent, yPercent });
+}
+
+function colorIs(pixel, expected) {
+  const [red, green, blue] = pixel;
+  if (expected === 'red') return red > 220 && green < 40 && blue < 40;
+  return green > 100 && red < 40 && blue < 40;
+}
+
+function isMagenta(pixel) {
+  const [red, green, blue] = pixel;
+  return red > 220 && green < 100 && blue > 140;
+}
+
+async function waitForImage(page, selector) {
+  await page.waitForFunction(imageSelector => {
+    const element = document.querySelector(imageSelector);
+    return element?.complete && element.naturalWidth > 0 && element.naturalHeight > 0;
+  }, selector);
+}
+
+const html = await readFile(dashboardPath, 'utf8');
+const browser = await chromium.launch({ headless: true });
+
+try {
+  for (const viewport of [
+    { name: 'desktop', width: 1280, height: 900, isMobile: false, hasTouch: false },
+    { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
+    { name: 'narrow mobile', width: 320, height: 740, isMobile: true, hasTouch: true },
+  ]) {
+    fixture[0].review_feedback = '';
+    fixture[0].reviewed = 0;
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: 1,
+      isMobile: viewport.isMobile,
+      hasTouch: viewport.hasTouch,
+    });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    await page.route('http://qa-inbox.test/**', async route => {
+      const request = route.request();
+      const { pathname } = new URL(request.url());
+      if (pathname === '/' || pathname === '/settings') {
+        return route.fulfill({ contentType: 'text/html', body: html });
+      }
+      if (pathname === '/entries') {
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) });
+      }
+      const feedbackMatch = /^\/entries\/([a-f0-9-]{36})\/feedback$/.exec(pathname);
+      if (request.method() === 'POST' && feedbackMatch) {
+        const entry = fixture.find(item => item.id === feedbackMatch[1]);
+        if (!entry) return route.fulfill({ status: 404 });
+        const { feedback } = request.postDataJSON();
+        entry.review_feedback = feedback;
+        if (feedback) entry.reviewed = 0;
+        return route.fulfill({ status: 204 });
+      }
+      if (pathname === '/undo-delete') return route.fulfill({ status: 404 });
+      if (pathname === `/entries/${entryId}/before-image`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#ff0000') });
+      }
+      if (pathname === `/entries/${entryId}/image`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#00cc00') });
+      }
+      if (pathname === `/entries/${entryId}/before-mismatch`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#ff0000', 320, 200) });
+      }
+      if (pathname === `/entries/${entryId}/after-mismatch`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#00cc00', 321, 200) });
+      }
+      return route.fulfill({ status: 404, body: 'Not found' });
+    });
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.locator('.row').first().waitFor();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'skip-link', `${viewport.name}: the skip link must be the first keyboard stop`);
+    assert.equal(await page.locator('#skip-link').textContent(), 'Skip to inbox');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'inbox-page', `${viewport.name}: the Inbox skip link must focus its destination`);
+    assert.ok((await page.locator('.entry-time').first().textContent()).startsWith('Added '), `${viewport.name}: the handoff arrival time must be visible`);
+    assert.equal(await page.locator('.entry-time').first().getAttribute('datetime'), '2026-12-18T19:30:00.000Z');
+    const projectName = await page.locator('#project-name').textContent();
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(await page.title(), `(1 pending) QA Inbox · ${projectName} · AI QA Inbox v@@VERSION@@`, `${viewport.name}: the background Inbox tab must show its pending count`);
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(await page.title(), `QA Inbox · ${projectName} · AI QA Inbox v@@VERSION@@`, `${viewport.name}: the active Inbox tab must keep its normal title`);
+    const untrustedRow = page.locator('.row').first();
+    assert.ok((await untrustedRow.textContent()).includes(fixture[0].summary), `${viewport.name}: agent text must render literally`);
+    assert.equal(await untrustedRow.locator('img[onerror], svg[onload]').count(), 0, `${viewport.name}: agent text must not create active HTML`);
+    assert.equal(await page.evaluate(() => window.__qaInboxXss), undefined, `${viewport.name}: untrusted agent text must not execute`);
+    let inboxWidth = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
+    assert.ok(inboxWidth.document <= inboxWidth.viewport, `${viewport.name}: Inbox overflows horizontally (${inboxWidth.document}px > ${inboxWidth.viewport}px)`);
+    await page.locator('.entry-compare').click();
+    await waitForImage(page, '#comparison-image');
+
+    let pixel = await sample(page.locator('#comparison-image'), 0.5, 0.5);
+    assert.ok(colorIs(pixel, 'red'), `${viewport.name}: Before must render only the before image; got ${pixel}`);
+
+    await page.locator('#comparison-after').click();
+    await waitForImage(page, '#comparison-image');
+    pixel = await sample(page.locator('#comparison-image'), 0.5, 0.5);
+    assert.ok(colorIs(pixel, 'green'), `${viewport.name}: After must render only the after image; got ${pixel}`);
+
+    await page.locator('#comparison-diff').click();
+    await page.waitForFunction(() => /% of pixels differ/.test(document.querySelector('#comparison-image-info').textContent));
+    assert.equal(await page.locator('#comparison-diff').getAttribute('aria-pressed'), 'true');
+    pixel = await sample(page.locator('#comparison-diff-image'), 0.5, 0.5);
+    assert.ok(isMagenta(pixel), `${viewport.name}: Diff must highlight changed pixels in magenta; got ${pixel}`);
+
+    await page.locator('#comparison-reveal').click();
+    await waitForImage(page, '#comparison-wipe-before');
+    await waitForImage(page, '#comparison-wipe-after');
+    pixel = await sample(page.locator('#comparison-wipe'), 0.25, 0.75);
+    assert.ok(colorIs(pixel, 'red'), `${viewport.name}: the left side of Reveal must show Before; got ${pixel}`);
+    pixel = await sample(page.locator('#comparison-wipe'), 0.75, 0.75);
+    assert.ok(colorIs(pixel, 'green'), `${viewport.name}: the right side of Reveal must show After; got ${pixel}`);
+
+    const bounds = await page.locator('#comparison-wipe').boundingBox();
+    await page.mouse.move(bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.75);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + bounds.width * 0.75, bounds.y + bounds.height * 0.75, { steps: 4 });
+    await page.mouse.up();
+    pixel = await sample(page.locator('#comparison-wipe'), 0.6, 0.75);
+    assert.ok(colorIs(pixel, 'red'), `${viewport.name}: dragging the divider must move the before edge; got ${pixel}`);
+    pixel = await sample(page.locator('#comparison-wipe'), 0.85, 0.75);
+    assert.ok(colorIs(pixel, 'green'), `${viewport.name}: dragging the divider must keep After visible beyond it; got ${pixel}`);
+
+    if (viewport.hasTouch) {
+      const touch = await context.newCDPSession(page);
+      const touchY = bounds.y + bounds.height * 0.75;
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchStart',
+        touchPoints: [{ id: 1, x: bounds.x + bounds.width * 0.75, y: touchY }],
+      });
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ id: 1, x: bounds.x + bounds.width * 0.3, y: touchY }],
+      });
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await touch.detach();
+      pixel = await sample(page.locator('#comparison-wipe'), 0.2, 0.75);
+      assert.ok(colorIs(pixel, 'red'), `${viewport.name}: touch dragging must move the before edge; got ${pixel}`);
+      pixel = await sample(page.locator('#comparison-wipe'), 0.4, 0.75);
+      assert.ok(colorIs(pixel, 'green'), `${viewport.name}: touch dragging must keep After visible beyond it; got ${pixel}`);
+    }
+
+    await page.locator('#comparison-wipe-range').press('ArrowRight');
+    assert.equal(
+      await page.locator('#comparison-wipe-range').getAttribute('aria-valuetext'),
+      viewport.hasTouch ? '35% before, 65% after' : '80% before, 20% after',
+      `${viewport.name}: keyboard input must update the accessible divider value`,
+    );
+
+    fixture[0].before_image_url = `/entries/${entryId}/before-mismatch`;
+    fixture[0].image_url = `/entries/${entryId}/after-mismatch`;
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.locator('.entry-compare').click();
+    await page.locator('#comparison-diff').click();
+    await page.locator('#comparison-image-info.mismatch').waitFor();
+    assert.match(await page.locator('#comparison-image-info').textContent(), /different sizes \(320 × 200 and 321 × 200\)/);
+    assert.equal(await page.locator('.comparison-stage').isVisible(), false, `${viewport.name}: a mismatch must not leave an empty comparison canvas`);
+    await page.locator('#comparison-before').click();
+    assert.equal(await page.locator('.comparison-stage').isVisible(), true, `${viewport.name}: switching back to Before must restore the screenshot stage`);
+    fixture[0].before_image_url = `/entries/${entryId}/before-image`;
+    fixture[0].image_url = `/entries/${entryId}/image`;
+
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.locator('.row').first().waitFor();
+    await page.locator('.entry-feedback').click();
+    await page.locator('#feedback-dialog[open]').waitFor();
+    assert.equal(await page.locator('#feedback-title').textContent(), 'Request a change');
+    await page.locator('#feedback-form textarea').fill('Keep the card inside the mobile viewport.');
+    await page.locator('#feedback-save').click();
+    await page.locator('.review-feedback').waitFor();
+    assert.equal(await page.locator('.review-feedback p').textContent(), 'Keep the card inside the mobile viewport.');
+    assert.equal(await page.locator('.check').isChecked(), false, `${viewport.name}: requesting changes must leave the entry pending.`);
+    await page.locator('.entry-feedback').click();
+    assert.equal(await page.locator('#feedback-title').textContent(), 'Edit reviewer feedback');
+    await page.locator('#feedback-form textarea').fill('');
+    await page.locator('#feedback-save').click();
+    await page.locator('.review-feedback').waitFor({ state: 'detached' });
+
+    await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
+    await page.locator('#settings-page:not([hidden])').waitFor();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'skip-link', `${viewport.name}: Settings must expose the skip link first`);
+    assert.equal(await page.locator('#skip-link').textContent(), 'Skip to settings');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'settings-page', `${viewport.name}: the Settings skip link must focus its destination`);
+    const settings = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      cards: [...document.querySelectorAll('.settings-card')].map(card => {
+        const bounds = card.getBoundingClientRect();
+        return { left: bounds.left, right: bounds.right };
+      }),
+    }));
+    assert.ok(settings.document <= settings.viewport, `${viewport.name}: Settings overflows horizontally (${settings.document}px > ${settings.viewport}px)`);
+    for (const card of settings.cards) {
+      assert.ok(card.left >= 0 && card.right <= settings.viewport, `${viewport.name}: a Settings card exceeds the viewport`);
+    }
+    await page.locator('#settings-order').selectOption('oldest');
+    assert.equal(await page.locator('#settings-saved').textContent(), 'Inbox order saved');
+    await page.locator('#reset-settings').click();
+    assert.equal(await page.locator('#settings-order').inputValue(), 'newest');
+    assert.equal(await page.locator('#settings-saved').textContent(), 'All preferences reset to defaults');
+
+    const backup = {
+      format: 'ai-qa-inbox-settings',
+      version: 1,
+      preferences: { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate' },
+    };
+    await page.evaluate(() => {
+      const originalSetItem = Storage.prototype.setItem;
+      let failed = false;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'ai-qa-inbox.auto-refresh' && !failed) {
+          failed = true;
+          throw new Error('Storage quota reached');
+        }
+        return originalSetItem.call(this, key, value);
+      };
+      window.restoreStorage = () => { Storage.prototype.setItem = originalSetItem; };
+    });
+    await page.locator('#settings-file').setInputFiles({
+      name: 'review-settings.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await page.waitForFunction(() => document.querySelector('#settings-backup-status').textContent === 'Could not save imported settings. Your previous preferences were restored where possible.');
+    assert.equal(await page.locator('#settings-backup-status').textContent(), 'Could not save imported settings. Your previous preferences were restored where possible.');
+    assert.equal(await page.evaluate(() => localStorage.getItem('ai-qa-inbox.order')), null, 'A partial import must roll back earlier writes.');
+    await page.evaluate(() => window.restoreStorage());
+
+    await page.locator('#settings-file').setInputFiles({
+      name: 'review-settings.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await page.waitForFunction(() => document.querySelector('#settings-backup-status').textContent === 'Settings imported. Your Inbox view has been updated.');
+    assert.equal(await page.locator('#settings-order').inputValue(), 'oldest');
+    assert.equal(await page.locator('#settings-filter').inputValue(), 'reviewed');
+    assert.equal(await page.locator('#settings-auto-refresh').inputValue(), '120');
+    assert.equal(await page.locator('input[name="delete-mode"]:checked').inputValue(), 'immediate');
+    assert.equal(await page.locator('#settings-backup-status').textContent(), 'Settings imported. Your Inbox view has been updated.');
+    assert.equal(await page.evaluate(() => localStorage.getItem('ai-qa-inbox.search')), null, 'Import must not alter the saved search.');
+
+    await page.locator('#settings-file').setInputFiles({
+      name: 'invalid-settings.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ ...backup, preferences: { ...backup.preferences, order: 'invalid' } })),
+    });
+    await page.waitForFunction(() => document.querySelector('#settings-backup-status').textContent === 'This file is not a valid AI QA Inbox settings backup.');
+    assert.equal(await page.locator('#settings-order').inputValue(), 'oldest', 'An invalid backup must leave current preferences unchanged.');
+    assert.equal(await page.locator('#settings-backup-status').textContent(), 'This file is not a valid AI QA Inbox settings backup.');
+
+    await page.locator('#settings-file').setInputFiles({
+      name: 'oversized-settings.json',
+      mimeType: 'application/json',
+      buffer: Buffer.alloc(17 * 1024, ' '),
+    });
+    await page.waitForFunction(() => document.querySelector('#settings-backup-status').textContent === 'Settings backup is too large (maximum 16 KB).');
+    assert.equal(await page.locator('#settings-order').inputValue(), 'oldest', 'An oversized backup must not change preferences.');
+
+    await page.evaluate(() => {
+      const originalGetItem = Storage.prototype.getItem;
+      Storage.prototype.getItem = () => { throw new Error('Storage disabled'); };
+      window.restoreStorageRead = () => { Storage.prototype.getItem = originalGetItem; };
+    });
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#export-settings').click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'ai-qa-inbox-settings.json');
+    const downloadPath = await download.path();
+    const exported = JSON.parse(await readFile(downloadPath, 'utf8'));
+    assert.deepEqual(exported.preferences, backup.preferences);
+    assert.equal('search' in exported.preferences, false, 'Export must exclude the saved search.');
+    await page.evaluate(() => window.restoreStorageRead());
+
+    assert.deepEqual(pageErrors, [], `${viewport.name}: browser reported page errors`);
+
+    console.log(`Inbox, Settings, and comparison passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}
