@@ -6,7 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
-- Warn when a handoff has no test steps, while still saving the entry so agents can repair or supplement it later.
+- Warn when a handoff has no test steps after `add` or `update`, while still saving it so agents can repair or supplement it later.
 - Add `ai-qa-inbox update` to correct a queued entry's preview URL or test notes by commit without replacing screenshots or review state.
 - Let reviewers leave notes on a pending change and give coding agents a read-only `feedback` command to pick them up on the next authorized iteration.
 - Export and import a validated settings backup to carry review preferences between browsers or local Inbox addresses without including search text or queue data.

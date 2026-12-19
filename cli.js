@@ -70,7 +70,7 @@ Options:
 --details-file <path>  Read replacement test notes from a file instead
 
 Provide at least one of --url or --details. Local preview URLs get a brief reachability check;
-warnings do not block the update.`,
+warnings do not block the update. If the handoff has no test steps, the CLI warns but still saves it.`,
   feedback: `Usage: ai-qa-inbox feedback [--json]
 
 Read reviewer feedback on pending inbox changes in this project.
@@ -227,6 +227,7 @@ async function main() {
       params.push(update.commit);
       db.prepare(`UPDATE entries SET ${fields.join(', ')} WHERE commit_ref = ?`).run(...params);
       console.log('Updated the existing QA inbox entry.');
+      if (!(update.details ?? entry.details)) console.log('WARN No test steps are saved on this handoff. Add --details or --details-file so the reviewer knows what to check.');
       if (update.url !== undefined) {
         const previewWarning = await checkLocalPreview(update.url);
         if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);

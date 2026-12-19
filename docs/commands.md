@@ -76,7 +76,7 @@ When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a n
 npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md]
 ```
 
-Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--details`, or both. Use an empty `--details ""` to clear the notes. Replacement notes are limited to 1,000 characters, and `--details` and `--details-file` cannot be combined. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, commit details, reviewer feedback, and review state.
+Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--details`, or both. Use an empty `--details ""` to clear the notes; the command then warns that the handoff has no test steps but still saves it. Replacement notes are limited to 1,000 characters, and `--details` and `--details-file` cannot be combined. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, commit details, reviewer feedback, and review state.
 
 ## `capture`
 

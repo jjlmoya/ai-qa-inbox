@@ -1582,6 +1582,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.match(output, /Updated the existing QA inbox entry/);
   assert.match(output, /WARN Local preview could not be reached/);
   assert.match(output, /ai-qa-inbox update --commit <sha>/);
+  assert.doesNotMatch(output, /WARN No test steps are saved on this handoff/);
 
   let updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.url, updatedUrl);
@@ -1591,9 +1592,10 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.image_url}`)).arrayBuffer()), afterImage);
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.before_image_url}`)).arrayBuffer()), beforeImage);
 
-  execFileSync(process.execPath, [cli, 'update', '--commit', 'test-update-preview', '--details', ''], {
+  const clearedNotes = execFileSync(process.execPath, [cli, 'update', '--commit', 'test-update-preview', '--details', ''], {
     cwd: project, encoding: 'utf8',
   });
+  assert.match(clearedNotes, /WARN No test steps are saved on this handoff\. Add --details or --details-file so the reviewer knows what to check/);
   updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.details, '', 'An empty --details value clears the existing notes.');
   assert.equal(updated.url, updatedUrl, 'Updating notes alone must preserve the preview URL.');
