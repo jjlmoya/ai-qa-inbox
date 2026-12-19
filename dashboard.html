@@ -219,6 +219,10 @@
     .empty code { font-size: .78rem; }
     .skeleton { height: 86px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, #fff 20%, #f5f8f5 45%, #fff 70%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
     @keyframes shimmer { to { background-position: -200% 0; } }
+    @media (max-height: 820px) and (min-width: 621px) {
+      .comparison-wipe { height: min(45vh, 420px); }
+      .comparison-full-image { max-height: 55vh; }
+    }
     @media (max-width: 620px) {
       .shell { padding: 18px 17px 48px; }
       .topbar { padding-bottom: 20px; }

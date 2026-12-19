@@ -65,6 +65,7 @@ const browser = await chromium.launch({ headless: true });
 try {
   for (const viewport of [
     { name: 'desktop', width: 1280, height: 900, isMobile: false, hasTouch: false },
+    { name: 'short desktop', width: 1280, height: 720, isMobile: false, hasTouch: false },
     { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
     { name: 'narrow mobile', width: 320, height: 740, isMobile: true, hasTouch: true },
   ]) {
@@ -167,6 +168,10 @@ try {
     await page.locator('#comparison-reveal').click();
     await waitForImage(page, '#comparison-wipe-before');
     await waitForImage(page, '#comparison-wipe-after');
+    if (viewport.name === 'short desktop') {
+      const dialogOverflow = await page.locator('#comparison-dialog').evaluate(dialog => dialog.scrollHeight - dialog.clientHeight);
+      assert.ok(dialogOverflow <= 1, `short desktop: comparison controls and Reveal must fit without dialog scrolling (${dialogOverflow}px overflow)`);
+    }
     pixel = await sample(page.locator('#comparison-wipe'), 0.25, 0.75);
     assert.ok(colorIs(pixel, 'red'), `${viewport.name}: the left side of Reveal must show Before; got ${pixel}`);
     pixel = await sample(page.locator('#comparison-wipe'), 0.75, 0.75);
