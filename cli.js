@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
-  ai-qa-inbox init [--agent agents|claude|copilot] [--update-skill]
+  ai-qa-inbox init [--agent agents|claude|copilot|cursor|cline] [--update-skill]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
@@ -18,10 +18,10 @@ Run "ai-qa-inbox <command> --help" for command options.`;
 const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 const commandHelp = {
-  init: `Usage: ai-qa-inbox init [--agent agents|claude|copilot] [--update-skill]
+  init: `Usage: ai-qa-inbox init [--agent agents|claude|copilot|cursor|cline] [--update-skill]
 
 Ignore the local queue and install the bundled Agent Skill.
---agent <name>  Install to the selected project's skill folder (default: agents).
+--agent <name>  Install to the selected project's skill folder (agents, claude, copilot, cursor, or cline; default: agents).
 --update-skill  Replace an existing project copy of the skill.`,
   doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
 
@@ -420,17 +420,21 @@ const skillAgentDirectories = {
   agents: '.agents/skills',
   claude: '.claude/skills',
   copilot: '.github/skills',
+  cursor: '.cursor/skills',
+  cline: '.cline/skills',
 };
 
 const installedSkillDirectories = [
   ['Agent Skill', '.agents/skills', 'agents'],
   ['Claude Code skill', '.claude/skills', 'claude'],
   ['GitHub Copilot skill', '.github/skills', 'copilot'],
+  ['Cursor skill', '.cursor/skills', 'cursor'],
+  ['Cline skill', '.cline/skills', 'cline'],
 ];
 
 function initializeProject({ updateSkill = false, agent = 'agents' } = {}) {
   const skillDirectory = skillAgentDirectories[agent];
-  if (!skillDirectory) throw new Error(`Unknown skill target “${agent}”. Choose agents, claude, or copilot.`);
+  if (!skillDirectory) throw new Error(`Unknown skill target “${agent}”. Choose agents, claude, copilot, cursor, or cline.`);
   const ignorePath = '.gitignore';
   let ignoreContent = '';
   try {
@@ -456,7 +460,8 @@ function initializeProject({ updateSkill = false, agent = 'agents' } = {}) {
 
   console.log('Initialized AI QA Inbox.');
   console.log(`- ${alreadyIgnored ? 'Already ignored' : 'Added'} .ai-qa-inbox/ in .gitignore.`);
-  console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill${agent === 'agents' ? '' : ` for ${agent === 'claude' ? 'Claude Code' : 'GitHub Copilot'}`} at ${skillPath}.`);
+  const agentLabel = { claude: 'Claude Code', copilot: 'GitHub Copilot', cursor: 'Cursor', cline: 'Cline' }[agent];
+  console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill${agentLabel ? ` for ${agentLabel}` : ''} at ${skillPath}.`);
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 

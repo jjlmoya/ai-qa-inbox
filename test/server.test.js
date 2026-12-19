@@ -178,6 +178,12 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   const copilotSkillPath = join(initProject, '.github', 'skills', 'ai-qa-inbox', 'SKILL.md');
   assert.match(runInit('--agent', 'copilot'), /Installed agent skill for GitHub Copilot/);
   assert.equal(readFileSync(copilotSkillPath, 'utf8'), bundledSkill);
+  const cursorSkillPath = join(initProject, '.cursor', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'cursor'), /Installed agent skill for Cursor/);
+  assert.equal(readFileSync(cursorSkillPath, 'utf8'), bundledSkill);
+  const clineSkillPath = join(initProject, '.cline', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'cline'), /Installed agent skill for Cline/);
+  assert.equal(readFileSync(clineSkillPath, 'utf8'), bundledSkill);
   assert.throws(() => runInit('--agent', 'unknown'), /Unknown skill target/);
 });
 
@@ -237,7 +243,11 @@ test('doctor checks project setup without creating or changing files', () => {
 
   runInit('--agent', 'claude');
   const claudeSkill = join(doctorProject, '.claude', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  runInit('--agent', 'cursor');
+  runInit('--agent', 'cline');
   assert.match(runDoctor(), /installed Claude Code skill matches this package/);
+  assert.match(runDoctor(), /installed Cursor skill matches this package/);
+  assert.match(runDoctor(), /installed Cline skill matches this package/);
   writeFileSync(claudeSkill, 'custom Claude skill');
   assert.match(runDoctor(), /installed Claude Code skill differs/);
   assert.match(runInit('--agent', 'claude', '--update-skill'), /Updated agent skill for Claude Code/);
@@ -1105,8 +1115,10 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   const emptyInbox = createInbox({ search: '', filter: 'all', filtered: false });
   const setupPrompt = emptyInbox.nodes.find(node => node.tagName === 'textarea').value;
   assert.match(setupPrompt, /init --agent claude.*Claude Code/);
-  assert.match(setupPrompt, /init --agent copilot.*GitHub Copilot/);
-  assert.match(setupPrompt, /init` for Codex and other agents/);
+  assert.match(setupPrompt, /npx ai-qa-inbox init --agent copilot.*GitHub Copilot/);
+  assert.match(setupPrompt, /npx ai-qa-inbox init --agent cursor.*Cursor/);
+  assert.match(setupPrompt, /npx ai-qa-inbox init --agent cline.*Cline/);
+  assert.match(setupPrompt, /init` for Codex, Gemini CLI, and other agents/);
   assert.match(setupPrompt, /capture the same affected area before and after the edit with the same route, viewport, and UI state/);
   assert.match(setupPrompt, /Inspect the Before image by itself; if there is no reliable baseline, attach only the after screenshot/);
   const promptCode = emptyInbox.nodes.find(node => node.tagName === 'textarea');

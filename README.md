@@ -115,11 +115,13 @@ npx ai-qa-inbox add --summary "Improve profile responsiveness" --url http://loca
 
 ## Connect your agent
 
-`init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`, the default location used by Codex and supported by GitHub Copilot. The empty-inbox setup prompt includes the right command for each agent. You can also choose another native project skill folder with `--agent claude` or `--agent copilot`:
+`init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`, shared by Codex and recognized by GitHub Copilot, Gemini CLI, and Cursor. The empty-inbox setup prompt includes the right command for each agent. You can also choose another native project skill folder:
 
 ```sh
 npx ai-qa-inbox init --agent claude  # .claude/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent copilot # .github/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent cursor  # .cursor/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent cline   # .cline/skills/ai-qa-inbox/
 ```
 
 Compatible agents can use its concise checklist for preview links, test notes, before/after captures, and continuing after handoff, without waiting for you to finish reviewing earlier entries. If `init` finds an existing skill at that path, it leaves it unchanged. To refresh after upgrading, add `--update-skill` to the same command.
@@ -137,7 +139,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 
 | Command | What it does |
 | --- | --- |
-| `ai-qa-inbox init [--agent agents\|claude\|copilot] [--update-skill]` | Ignore the local database and install the Agent Skill in the selected agent's project skill folder; replace an existing copy only with `--update-skill` |
+| `ai-qa-inbox init [--agent agents\|claude\|copilot\|cursor\|cline] [--update-skill]` | Ignore the local database and install the Agent Skill in the selected agent's project skill folder; replace an existing copy only with `--update-skill` |
 | `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit |
 | `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |

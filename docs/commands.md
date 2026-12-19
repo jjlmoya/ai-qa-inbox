@@ -9,16 +9,18 @@ Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to 
 npx ai-qa-inbox init
 npx ai-qa-inbox init --agent claude
 npx ai-qa-inbox init --agent copilot
+npx ai-qa-inbox init --agent cursor
+npx ai-qa-inbox init --agent cline
 ```
 
-Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`; pass `--agent claude` for `.claude/skills/ai-qa-inbox/SKILL.md` or `--agent copilot` for `.github/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
+Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`, shared by Codex and recognized by Gemini CLI, GitHub Copilot, and Cursor. Pass `--agent claude`, `--agent copilot`, `--agent cursor`, or `--agent cline` to use the native `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, or `.cline/skills/` folder. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
 
 ```sh
 npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
 
-The explicit flag replaces the existing project copy of the skill in the selected agent folder with the version bundled in the newly installed package. The default folder works with Codex and GitHub Copilot; see [Claude Code's skills guide](https://code.claude.com/docs/en/skills) and [GitHub Copilot's skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) for agent discovery behavior.
+The explicit flag replaces the existing project copy of the skill in the selected agent folder with the version bundled in the newly installed package. See [Claude Code's skills guide](https://code.claude.com/docs/en/skills), [GitHub Copilot's skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [Gemini CLI's skills guide](https://geminicli.com/docs/cli/skills/), [Cursor's Agent Skills guide](https://cursor.com/docs/context/skills), and [Cline's skills guide](https://docs.cline.bot/customization/skills) for discovery behavior.
 
 If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain. If clipboard access is blocked, the prompt opens selected for manual copying.
 
@@ -29,7 +31,7 @@ npx ai-qa-inbox doctor
 npx ai-qa-inbox doctor --url http://127.0.0.1:4317/
 ```
 
-Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, the installed Agent Skill matches the package, Playwright and its Chromium browser executable are available for optional screenshot capture, and an existing queue database passes SQLite's quick integrity check. If Playwright is installed but its Chromium browser is missing, `doctor` prints the install command; Google Chrome can also be used with `capture --browser chrome`. Pass `--url` to compare a running local Inbox server's `X-AI-QA-Inbox-Version` with this CLI. Because this is an explicit version check, `doctor` exits with an error if the server is unreachable, outdated, or does not report its version. The URL must point to the root of a server on `127.0.0.1`, `localhost`, or `[::1]`; remote hosts and paths are rejected. Use `--previews` to check pending local preview links; external URLs are skipped. Diagnostics show the local origin and route while omitting query strings and fragments. Wildcard bind URLs such as `0.0.0.0` and `[::]` fail without being probed because reviewers cannot open them. An unreachable local preview or most HTTP errors make `doctor` exit with an error. Authentication responses, redirects, and servers that reject `HEAD` with 405 or 501 are reported as warnings and need a manual browser check. The checks are read-only and never change entries or stop processes.
+Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, every installed Agent Skill in `.agents/skills`, `.claude/skills`, `.github/skills`, `.cursor/skills`, and `.cline/skills` matches the package, Playwright and its Chromium browser executable are available for optional screenshot capture, and an existing queue database passes SQLite's quick integrity check. If Playwright is installed but its Chromium browser is missing, `doctor` prints the install command; Google Chrome can also be used with `capture --browser chrome`. Pass `--url` to compare a running local Inbox server's `X-AI-QA-Inbox-Version` with this CLI. Because this is an explicit version check, `doctor` exits with an error if the server is unreachable, outdated, or does not report its version. The URL must point to the root of a server on `127.0.0.1`, `localhost`, or `[::1]`; remote hosts and paths are rejected. Use `--previews` to check pending local preview links; external URLs are skipped. Diagnostics show the local origin and route while omitting query strings and fragments. Wildcard bind URLs such as `0.0.0.0` and `[::]` fail without being probed because reviewers cannot open them. An unreachable local preview or most HTTP errors make `doctor` exit with an error. Authentication responses, redirects, and servers that reject `HEAD` with 405 or 501 are reported as warnings and need a manual browser check. The checks are read-only and never change entries or stop processes.
 
 ## `add`
 
