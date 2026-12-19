@@ -17,6 +17,7 @@ const entries = [
     commit_ref: 'a1b2c3d',
     commit_url: 'https://github.com/example-app/web/commit/a1b2c3d',
     reviewed: 0,
+    created_at: Date.UTC(2026, 11, 18, 19, 30),
     image_label: 'Desktop',
     image_url: `/entries/${beforeId}/image`,
     before_image_url: `/entries/${beforeId}/before-image`,
@@ -30,6 +31,7 @@ const entries = [
     commit_ref: 'd4e5f6a',
     commit_url: 'https://github.com/example-app/web/commit/d4e5f6a',
     reviewed: 1,
+    created_at: Date.UTC(2026, 11, 17, 15, 0),
     image_label: null,
     image_url: null,
     before_image_url: null,
@@ -75,6 +77,14 @@ const browser = await chromium.launch({ headless: true });
 try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1050 }, deviceScaleFactor: 1 });
   const page = await context.newPage();
+  await page.addInitScript(timestamp => {
+    const NativeDate = Date;
+    class StableDate extends NativeDate {
+      constructor(...args) { super(...(args.length ? args : [timestamp])); }
+      static now() { return timestamp; }
+    }
+    window.Date = StableDate;
+  }, Date.UTC(2026, 11, 19, 20, 20));
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
   await page.route('http://qa-inbox.test/**', async route => {
@@ -97,6 +107,8 @@ try {
 
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.row').first().waitFor();
+  assert.equal(await page.locator('.row').first().locator('.entry-time').textContent().then(value => value.startsWith('Added ')), true);
+  assert.equal(await page.locator('.entry-time').filter({ hasText: 'Date unavailable' }).count(), 0);
   await page.locator('.row').first().locator('.details > summary').click();
   await page.locator('.row').first().locator('.details-image').first().waitFor();
   await page.screenshot({ path: `${screenshotDirectory}dashboard.png`, fullPage: true, animations: 'disabled' });
