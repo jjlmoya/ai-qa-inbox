@@ -7,7 +7,7 @@ const dashboardPath = fileURLToPath(new URL('../dashboard.html', import.meta.url
 const entryId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
 const fixture = [{
   id: entryId,
-  summary: 'Check the profile card colors',
+  summary: 'Check profile colors <img src="x" onerror="window.__qaInboxXss = true">',
   url: 'http://localhost:3000/profile/',
   details: 'Inspect the card after changing its background.',
   reviewed: 0,
@@ -101,7 +101,11 @@ try {
       return route.fulfill({ status: 404, body: 'Not found' });
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
-    await page.locator('.row').waitFor();
+    await page.locator('.row').first().waitFor();
+    const untrustedRow = page.locator('.row').first();
+    assert.ok((await untrustedRow.textContent()).includes(fixture[0].summary), `${viewport.name}: agent text must render literally`);
+    assert.equal(await untrustedRow.locator('img[onerror], svg[onload]').count(), 0, `${viewport.name}: agent text must not create active HTML`);
+    assert.equal(await page.evaluate(() => window.__qaInboxXss), undefined, `${viewport.name}: untrusted agent text must not execute`);
     let inboxWidth = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
     assert.ok(inboxWidth.document <= inboxWidth.viewport, `${viewport.name}: Inbox overflows horizontally (${inboxWidth.document}px > ${inboxWidth.viewport}px)`);
     await page.locator('.entry-compare').click();
