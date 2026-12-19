@@ -2,19 +2,38 @@ name: Publish to npm
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
+    branches: [main]
     tags: ['v*']
 
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 concurrency:
-  group: npm-publish
+  group: ai-qa-inbox-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  publish:
-    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node-version: ['22.13.0', '24']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+          package-manager-cache: false
+      - name: Run test suite
+        run: npm test
+
+  package:
+    needs: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -32,8 +51,32 @@ jobs:
             fi
           fi
           node --check cli.js
+          node --check scripts/smoke-test-installed-package.mjs
+          node --check scripts/resolve-installed-package.mjs
           node cli.js --help
           npm pack --dry-run
+      - name: Smoke-test packed package
+        run: |
+          package_tarball=$(npm pack --silent)
+          smoke_project=$(mktemp -d)
+          cd "$smoke_project"
+          npm install --save-dev "$GITHUB_WORKSPACE/$package_tarball" --no-audit --no-fund
+          test -f node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md
+          node "$GITHUB_WORKSPACE/scripts/smoke-test-installed-package.mjs"
+
+  publish:
+    needs: package
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
       - name: Publish
         run: |
           version=$(node -p "require('./package.json').version")
@@ -48,8 +91,8 @@ jobs:
           cd "$(mktemp -d)"
           for attempt in {1..20}; do
             if npm install --save-dev "ai-qa-inbox@$version" --no-audit --no-fund --prefer-online --fetch-retries=0; then
-              node_modules/.bin/ai-qa-inbox --help
               test -f node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md
+              node "$GITHUB_WORKSPACE/scripts/smoke-test-installed-package.mjs"
               exit 0
             fi
             sleep 15

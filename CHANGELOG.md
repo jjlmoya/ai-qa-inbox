@@ -2,6 +2,43 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [Unreleased]
+
+### Improved
+
+- Reorganize the bundled Agent Skill into clear handoff, preview-check, visual-capture, and setup steps.
+- Offer a direct way to clear a search or change the status view when Inbox filters hide every entry.
+- Render long inboxes in batches of 50 while keeping search and Markdown export across the complete queue, and announce the loaded and matching counts to screen readers.
+- Sync saved order, status, auto-refresh, search, and delete behavior across open Inbox and Settings tabs on the same local address.
+- Focus Inbox search with `/`, `Ctrl+K`, or `⌘K`, without intercepting typing or moving focus behind open dialogs.
+- Decode screenshot thumbnails asynchronously while keeping them lazy-loaded, so large captures are less likely to stall the Inbox.
+- Respect reduced-motion preferences in the loading skeleton.
+- Teach agents in the empty-inbox setup prompt to verify a Before capture on its own and attach only a reliable baseline.
+- Select the setup prompt text when clipboard access is unavailable so it can be copied with the keyboard or touch.
+- Give `capture` actionable navigation and `--wait-for` errors without printing URL query strings or fragments.
+- Have `doctor` detect when Playwright is installed but its Chromium browser executable is missing.
+- Run tests and packed-package smoke checks on pull requests and pushes to `main`; cover Linux, Windows, and macOS with the minimum supported Node.js version and current LTS before publishing.
+- Keep npm OIDC permissions on the publishing job only, which runs for release tags or manual dispatches on `main`.
+- Smoke-test the packed package before publishing and the registry-installed package afterward, covering `init`, `doctor`, `add`, and `serve` in disposable projects.
+
+### Fixed
+
+- Keep change notes and test steps available in the visual comparison viewer without closing it.
+- Report when browser storage prevents Settings from saving or clearing preferences.
+- Announce when browser storage cannot save the Inbox search, and clear the error after storage recovers.
+- Tell reviewers to use **Refresh** after an inbox reload fails, even when automatic refresh is off.
+- Announce when a later inbox load recovers after a network failure.
+- Point reviewers to the row's **Delete** action when auto-removal after review fails.
+- Preserve visible error notices during list updates and clear stale errors after a successful review action.
+- Abort inbox loads that do not respond within 15 seconds, preserve the current list, and leave Refresh available.
+- Redact recognizable tokens and credentials from preview and commit URLs in exported QA reports.
+- Close the local server and release the queue database cleanly when `serve` receives Ctrl+C or SIGTERM.
+- Ignore late screenshot loads from a closed or switched comparison view so they cannot show a stale size warning.
+- Clarify wildcard, unreachable-route, HTTP-error, and warning-only behavior in `doctor --previews --help`.
+- Show the local route in preview diagnostics while keeping URL query strings and fragments out of terminal output.
+- Make `doctor --previews` fail for unreachable local previews and most HTTP errors; authentication and unsupported-`HEAD` responses remain warnings.
+- Flag wildcard bind addresses that cannot work as reviewer preview URLs.
+
 ## [0.11.9] - 2026-12-19
 
 ### Improved

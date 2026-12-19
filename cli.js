@@ -25,10 +25,12 @@ Ignore the local queue and install the bundled Agent Skill.
   doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
 
 Check the Node.js runtime and AI QA Inbox setup in this project.
+Also check optional Playwright/Chromium capture setup and queue integrity.
 --url <url>  Also check the version reported by a local inbox server.
              Must be the root URL on 127.0.0.1, localhost, or [::1].
---previews   Check pending entries for unreachable local preview links.
-             Only loopback URLs are checked; external links are skipped.
+--previews   Check pending local preview links; flag wildcard bind addresses.
+             External hosts are skipped. Unreachable routes and most HTTP errors fail.
+             HTTP 401/403, redirects, and 405/501 are warnings.
 This command is read-only; it never creates or changes project files.`,
   add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
 
@@ -61,7 +63,8 @@ install its browser with npx playwright install chromium, or use --browser chrom
   serve: `Usage: ai-qa-inbox serve [--port <port>]
 
 Serve this project's local inbox on 127.0.0.1. The default port is 4317;
-if occupied, the CLI tries the next available port.
+if occupied, the CLI tries the next available port. Keep this process running
+while reviewing; press Ctrl+C to stop it cleanly.
 --port <port>  Use an exact port; 0 asks the operating system for one.`,
   clear: `Usage: ai-qa-inbox clear [--dry-run]
 
@@ -160,7 +163,7 @@ async function main() {
     if (result.changes) {
       entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${warning}`));
       const previewWarning = await checkLocalPreview(entry.url);
-      if (previewWarning) console.log(`WARN ${previewWarning}`);
+      if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);
     }
   }
 
@@ -244,8 +247,22 @@ async function captureScreenshot(options) {
       ...(options.storageState ? { storageState: options.storageState } : {}),
     });
     const page = await context.newPage();
-    await page.goto(options.url, { waitUntil: 'domcontentloaded', timeout: options.timeout });
-    if (options.waitFor) await page.locator(options.waitFor).waitFor({ state: 'visible', timeout: options.timeout });
+    try {
+      await page.goto(options.url, { waitUntil: 'domcontentloaded', timeout: options.timeout });
+    } catch (error) {
+      const networkError = /net::(?:ERR_)?([A-Z_]+)/.exec(error.message)?.[1]?.toLowerCase().replaceAll('_', ' ');
+      const reason = error.name === 'TimeoutError' ? `timed out after ${options.timeout} ms`
+        : error.cause?.code || networkError || 'navigation failed';
+      throw new Error(`Could not open preview ${displayPreviewAddress(options.url)} (${reason}). Check the preview URL and server, or increase --timeout.`);
+    }
+    if (options.waitFor) {
+      try {
+        await page.locator(options.waitFor).waitFor({ state: 'visible', timeout: options.timeout });
+      } catch (error) {
+        const reason = error.name === 'TimeoutError' ? `was not visible within ${options.timeout} ms` : 'could not be used';
+        throw new Error(`The --wait-for selector “${options.waitFor}” ${reason}. Check the CSS selector or increase --timeout.`);
+      }
+    }
     const screenshotOptions = { type: 'png', animations: 'disabled', timeout: options.timeout };
     let screenshot;
     if (options.selector) {
@@ -476,8 +493,10 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false) {
   }
 
   try {
-    loadProjectPlaywright();
-    report('PASS', 'Playwright is installed for optional screenshot capture.');
+    const playwright = loadProjectPlaywright();
+    const chromiumPath = playwright.chromium.executablePath();
+    if (existsSync(chromiumPath)) report('PASS', 'Playwright and its Chromium browser executable are installed for screenshot capture.');
+    else report('INFO', 'Playwright is installed, but its Chromium browser is missing; run `npx playwright install chromium` or use `--browser chrome` if Google Chrome is installed.');
   } catch (error) {
     if (error.message.startsWith('Install Playwright in this project first:')) {
       report('INFO', 'Optional screenshot capture is not set up; install with `npm install --save-dev playwright`.');
@@ -555,15 +574,21 @@ async function diagnoseQueuedPreviews(report) {
   const checks = [...previews.entries()];
   for (let index = 0; index < checks.length; index += 4) {
     const results = await Promise.all(checks.slice(index, index + 4).map(async ([url, summaries]) => ({
+      url,
       summaries,
-      warning: await checkLocalPreview(url),
+      check: await checkLocalPreview(url),
     })));
-    for (const { summaries, warning } of results) {
+    for (const { url, summaries, check } of results) {
       const sample = summaries.slice(0, 3).map(summary => summary.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 80)).join('; ');
       const remainder = summaries.length > 3 ? `; and ${summaries.length - 3} more` : '';
-      report(warning ? 'WARN' : 'PASS', `Local preview for ${sample}${remainder}: ${warning || 'responded successfully.'}`);
+      report(check.severity, `Local preview ${displayPreviewAddress(url)} for ${sample}${remainder}: ${check.message}`);
     }
   }
+}
+
+function displayPreviewAddress(value) {
+  const url = new URL(value);
+  return `${url.origin}${url.pathname}`;
 }
 
 async function diagnoseLocalServer(url, report) {
@@ -588,7 +613,10 @@ async function diagnoseLocalServer(url, report) {
 
 async function checkLocalPreview(value) {
   const url = new URL(value);
-  if (!isLocalPreview(url)) return null;
+  if (['0.0.0.0', '[::]'].includes(url.hostname.toLowerCase())) {
+    return { severity: 'FAIL', message: 'Preview URL uses a wildcard bind address. Use localhost or a reachable hostname instead.' };
+  }
+  if (!isLocalPreview(url)) return { severity: 'PASS', message: 'external preview was not checked.' };
   try {
     const response = await fetch(url, {
       method: 'HEAD',
@@ -597,19 +625,22 @@ async function checkLocalPreview(value) {
     });
     const status = response.status;
     await response.body?.cancel();
-    if (status >= 400) return `Local preview returned HTTP ${status}. Check the route before handing it to QA.`;
-    if (status >= 300) return 'Local preview redirected. Confirm the final page opens for the reviewer.';
-    return null;
+    if ([401, 403, 405, 501].includes(status)) {
+      return { severity: 'WARN', message: `Local preview returned HTTP ${status}; confirm it opens for the reviewer.` };
+    }
+    if (status >= 400) return { severity: 'FAIL', message: `Local preview returned HTTP ${status}. Check the route before handing it to QA.` };
+    if (status >= 300) return { severity: 'WARN', message: 'Local preview redirected. Confirm the final page opens for the reviewer.' };
+    return { severity: 'PASS', message: 'responded successfully.' };
   } catch (error) {
     const reason = error.name === 'TimeoutError' ? 'request timed out' : error.cause?.code || 'connection failed';
-    return `Local preview could not be reached (${reason}). Start its server and verify the URL before handing it to QA.`;
+    return { severity: 'FAIL', message: `Local preview could not be reached (${reason}). Start its server and verify the URL before handing it to QA.` };
   }
 }
 
 function isLocalPreview(value) {
   try {
     const url = value instanceof URL ? value : new URL(value);
-    return ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname.toLowerCase());
+    return ['127.0.0.1', 'localhost', '[::1]', '0.0.0.0', '[::]'].includes(url.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -674,6 +705,25 @@ function transaction(db, action) {
     db.exec('ROLLBACK');
     throw error;
   }
+}
+
+function registerGracefulShutdown(server, db, timer, runtime = process) {
+  let shuttingDown = false;
+  const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    clearInterval(timer);
+    server.close(error => {
+      db.close();
+      if (error) {
+        console.error(`Could not close the AI QA Inbox server cleanly: ${error.message}`);
+        runtime.exitCode = 1;
+      }
+    });
+    server.closeIdleConnections?.();
+  };
+  runtime.once('SIGINT', shutdown);
+  runtime.once('SIGTERM', shutdown);
 }
 
 function serve(db, port, { fallback = false } = {}) {
@@ -864,6 +914,7 @@ function serve(db, port, { fallback = false } = {}) {
       response.writeHead(error.status || 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.status ? error.message : 'The request could not be completed.' }));
     }
   });
+  registerGracefulShutdown(server, db, undoCleanupTimer);
   server.on('error', error => {
     if (fallback && error.code === 'EADDRINUSE' && activePort < 65535) {
       console.warn(`Port ${activePort} is already in use; trying ${activePort + 1}.`);

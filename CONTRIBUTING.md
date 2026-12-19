@@ -13,6 +13,6 @@ Keep changes focused. Use short conventional commit messages in English. Include
 
 ## Releases
 
-Update `package.json` and `CHANGELOG.md` to the same version, merge to `main`, and push a matching `vX.Y.Z` tag. The **Publish to npm** GitHub Actions workflow publishes the package, installs that exact version in a clean project, and creates the GitHub release. Do not publish from a local machine.
+Update `package.json` and `CHANGELOG.md` to the same version, merge to `main`, and push a matching `vX.Y.Z` tag. Pull requests and pushes to `main` run tests on Linux, Windows, and macOS with Node.js 22.13 and 24, then install and smoke-test the packed tarball in a clean project. Publishing credentials are limited to the publish job, which runs only for a release tag or a manual dispatch on `main`; it verifies the registry installation before creating the GitHub release. Do not publish from a local machine.
 
 Configure npm Trusted Publishing for GitHub Actions with owner `jjlmoya`, repository `ai-qa-inbox`, workflow `publish.yml`, and permission to run `npm publish`. The workflow requests `id-token: write` and uses Node.js 24 for npm's OIDC support; no long-lived npm publish token is needed. Do not add `registry-url` to `setup-node` in the publishing workflow: it writes an empty `_authToken` entry that prevents npm from using OIDC. To recheck the current registry package without publishing, run the **Verify npm installation** workflow.

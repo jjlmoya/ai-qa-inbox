@@ -8,7 +8,7 @@ Use Node.js 22.13 or newer, then check `node --version` in the same terminal whe
 
 ## The dashboard does not open
 
-Run `npx ai-qa-inbox serve` from the project root and open the URL it prints. The default starts at port `4317` and tries higher ports if that one is occupied. If you request an explicit port with `--port` and it is occupied, choose another port or use `--port 0` for an operating-system-selected port.
+Run `npx ai-qa-inbox serve` from the project root and open the URL it prints. The default starts at port `4317` and tries higher ports if that one is occupied. If you request an explicit port with `--port` and it is occupied, choose another port or use `--port 0` for an operating-system-selected port. If an Inbox load times out after 15 seconds, the last loaded list stays visible; check that the server is responding, then select **Refresh**.
 
 ## The dashboard still looks like an older version
 
@@ -19,6 +19,10 @@ Check the version badge in the top-right of the dashboard or run `npx ai-qa-inbo
 Choose **Before** in the comparison viewer to inspect the saved baseline by itself. The viewer shows each uploaded capture as-is; it does not add pixels from **After** to **Before**. If the changed state is already visible in **Before**, replace the baseline with a capture made before the change. Use the same route, viewport, scroll position, and UI state for both captures. If the original state cannot be reproduced reliably, submit the after screenshot without a before/after pair.
 
 If the CLI reports different screenshot dimensions when adding the pair, check that both files show the same component at the same viewport. The warning is advisory; the pair is still added so intentionally different sizes remain supported.
+
+## A screenshot capture fails
+
+Run `npx ai-qa-inbox doctor` to check whether Playwright and its Chromium browser executable are installed. If either is missing, follow the install steps in the [capture command reference](commands.md#capture). Then check that the preview server is running and that the route in `--url` opens in a browser. Capture errors show the origin and route while omitting query strings and fragments. If navigation times out, check the route or increase `--timeout`. A `--wait-for` selector must match an element that becomes visible; verify the CSS selector and that the page reaches that state.
 
 ## My coding agent does not add changes to the inbox
 

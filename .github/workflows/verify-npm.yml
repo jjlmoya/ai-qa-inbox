@@ -10,15 +10,15 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '22'
-          registry-url: https://registry.npmjs.org
-      - name: Install and exercise the published package
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install and smoke-test the published package
         run: |
           project=$(mktemp -d)
           cd "$project"
-          npm install --save-dev ai-qa-inbox --no-audit --no-fund
-          node_modules/.bin/ai-qa-inbox add --summary "Verify npm installation" --url http://localhost:4321/ --commit smoke
-          node_modules/.bin/ai-qa-inbox clear --dry-run
+          npm install --save-dev ai-qa-inbox@latest --no-audit --no-fund --prefer-online
           test -f node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md
+          node "$GITHUB_WORKSPACE/scripts/smoke-test-installed-package.mjs"

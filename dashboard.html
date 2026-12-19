@@ -73,6 +73,7 @@
     .settings-fields .field { display: grid; justify-items: start; gap: 7px; }
     .settings-fields select { width: 100%; min-width: 0; }
     .settings-saved { min-height: 24px; margin: 16px 0 0; color: var(--green); font-size: .8rem; }
+    .settings-saved.error { color: #a4372e; }
     .settings-footer { max-width: 1080px; display: flex; justify-content: flex-end; align-items: center; margin-top: 12px; }
     body.on-settings-page #count { display: none; }
     .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
@@ -93,6 +94,10 @@
     .comparison-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
     .comparison-title { margin: 0; font-size: 1.06rem; letter-spacing: -.025em; }
     .comparison-summary { margin: 4px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+    .comparison-notes { margin-top: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fafcfb; }
+    .comparison-notes[hidden] { display: none; }
+    .comparison-notes summary { color: #53665b; font-size: .78rem; font-weight: 680; cursor: pointer; }
+    .comparison-notes p { margin: 8px 0 0; color: #53665b; font-size: .8rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
     .comparison-close { width: 40px; height: 40px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--muted); font-size: 1.35rem; line-height: 1; }
     .comparison-close:hover { background: #f5f8f5; color: var(--ink); }
     .comparison-switch { display: inline-flex; gap: 4px; margin-top: 16px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #f6f8f6; }
@@ -151,6 +156,7 @@
     .button.danger:hover:not(:disabled) { border-color: #872a23; background: #872a23; }
     .inbox-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 18px 11px; border-bottom: 1px solid var(--line); }
     .list { margin: 0; padding: 0; list-style: none; border-radius: 0 0 13px 13px; overflow: hidden; background: var(--paper); }
+    .list.has-more { border-radius: 0; }
     .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 21px 22px; border-bottom: 1px solid var(--line); }
     .row:last-child { border-bottom: 0; }
     .row > div { min-width: 0; }
@@ -183,6 +189,8 @@
     .state { margin: 0 0 15px; color: var(--muted); font-size: .86rem; }
     .state.error { color: #a4372e; }
     .last-updated { margin: 0; color: var(--muted); font-size: .75rem; }
+    .load-more-wrap { display: flex; justify-content: center; padding: 16px; border-top: 1px solid var(--line); }
+    .load-more-wrap[hidden] { display: none; }
     .empty { padding: 48px 24px; text-align: center; }
     .empty-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 auto 17px; border-radius: 16px; background: var(--mint); color: var(--green); }
     .empty-icon svg { width: 25px; height: 25px; }
@@ -191,7 +199,7 @@
     .empty-actions { display: grid; justify-items: center; gap: 12px; margin-top: 16px; }
     .empty-prompt { width: min(520px, 100%); margin: 0 auto; text-align: left; }
     .empty-prompt summary { color: var(--green); font-size: .8rem; font-weight: 680; text-align: center; cursor: pointer; }
-    .empty-prompt pre { overflow: auto; margin: 9px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #f7faf8; color: #43564a; font: .78rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
+    .empty-prompt textarea { display: block; width: 100%; min-height: 180px; resize: vertical; overflow: auto; margin-top: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #f7faf8; color: #43564a; font: .78rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
     .empty code { font-size: .78rem; }
     .skeleton { height: 86px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, #fff 20%, #f5f8f5 45%, #fff 70%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
     @keyframes shimmer { to { background-position: -200% 0; } }
@@ -242,7 +250,10 @@
       .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .actions .button { width: 100%; }
     }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+      .skeleton { animation: none; background: #f5f8f5; }
+    }
   </style>
 </head>
 <body>
@@ -262,7 +273,7 @@
       <section class="inbox-surface" aria-label="Inbox changes">
       <div class="toolbar">
         <label class="field search-field" for="search">Search
-          <input id="search" class="search" type="search" placeholder="Summary, notes, labels, commit or URL" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Escape">
+          <input id="search" class="search" type="search" placeholder="Summary, notes, labels, commit or URL" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Control+K Meta+K Escape">
         </label>
         <div class="actions">
           <button type="button" class="button" id="export-view" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 13.5v2h11v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export view</button>
@@ -277,6 +288,7 @@
         <p class="state" id="status" role="status" aria-live="polite">Loading your inbox…</p>
       </div>
       <ul class="list" id="entries" aria-label="QA changes"><li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li></ul>
+      <div class="load-more-wrap" id="load-more-wrap" hidden><button type="button" class="button" id="load-more">Show more changes</button></div>
       </section>
     </main>
     <main class="settings-page" id="settings-page" hidden>
@@ -350,6 +362,10 @@
       </div>
       <button type="button" class="comparison-close" id="comparison-close" aria-label="Close visual comparison">×</button>
     </div>
+    <details class="comparison-notes" id="comparison-notes" hidden>
+      <summary>Change notes &amp; test steps</summary>
+      <p id="comparison-notes-text"></p>
+    </details>
     <div class="comparison-capture-switch" id="comparison-capture-switch" role="group" aria-label="Choose viewport" hidden></div>
     <div class="comparison-switch" role="group" aria-label="Choose comparison view">
       <button type="button" id="comparison-before" data-side="before" aria-pressed="true">Before</button>
@@ -367,10 +383,10 @@
     <p class="comparison-image-info" id="comparison-image-info" aria-live="polite" hidden></p>
     <figure class="comparison-stage">
       <figcaption id="comparison-caption"></figcaption>
-      <img class="comparison-full-image" id="comparison-image" alt="">
+      <img class="comparison-full-image" id="comparison-image" alt="" decoding="async">
       <div class="comparison-wipe" id="comparison-wipe" hidden>
-        <div class="comparison-wipe-before-clip"><img id="comparison-wipe-before" alt=""></div>
-        <img id="comparison-wipe-after" alt="">
+        <div class="comparison-wipe-before-clip"><img id="comparison-wipe-before" alt="" decoding="async"></div>
+        <img id="comparison-wipe-after" alt="" decoding="async">
         <span class="comparison-wipe-label before" aria-hidden="true">BEFORE</span>
         <span class="comparison-wipe-label after" aria-hidden="true">AFTER</span>
         <span class="comparison-wipe-divider" aria-hidden="true"></span>
@@ -382,6 +398,8 @@
     const list = document.querySelector('#entries');
     const status = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
+    const loadMoreWrap = document.querySelector('#load-more-wrap');
+    const loadMoreButton = document.querySelector('#load-more');
     const exportViewButton = document.querySelector('#export-view');
     const clearButton = document.querySelector('#clear');
     const undoDeleteButton = document.querySelector('#undo-delete');
@@ -396,6 +414,8 @@
     const editDialog = document.querySelector('#edit-dialog');
     const comparisonDialog = document.querySelector('#comparison-dialog');
     const comparisonSummary = document.querySelector('#comparison-summary');
+    const comparisonNotes = document.querySelector('#comparison-notes');
+    const comparisonNotesText = document.querySelector('#comparison-notes-text');
     const comparisonCaptureSwitch = document.querySelector('#comparison-capture-switch');
     const comparisonCaption = document.querySelector('#comparison-caption');
     const comparisonImage = document.querySelector('#comparison-image');
@@ -427,6 +447,8 @@
     const settingsSaved = document.querySelector('#settings-saved');
     const resetSettingsButton = document.querySelector('#reset-settings');
     const deleteModeControls = [...document.querySelectorAll('input[name="delete-mode"]')];
+    const PAGE_SIZE = 50;
+    const INBOX_REQUEST_TIMEOUT_MS = 15_000;
     const defaults = { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm' };
     const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], defaults.order);
     const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], defaults.filter);
@@ -448,7 +470,9 @@
     let loading = false;
     let refreshTimer;
     let currentEntries = [];
+    let visibleLimit = PAGE_SIZE;
     let hasLoaded = false;
+    let inboxLoadFailed = false;
     let pendingConfirmation = null;
     let focusAfterClose = null;
     let editingId = null;
@@ -465,6 +489,7 @@
     let undoEntry = null;
     let undoTimer;
     let renderedSignature = null;
+    const searchStorageError = 'Search could not be saved; it will reset when you reopen the Inbox.';
 
     function deleteMode() {
       return deleteModeControls.find(control => control.checked)?.value || 'confirm';
@@ -472,32 +497,26 @@
 
     deleteModeControls.forEach(control => control.addEventListener('change', () => {
       if (!control.checked) return;
-      try { localStorage.setItem('ai-qa-inbox.delete-mode', control.value); } catch {}
-      settingsSaved.textContent = control.value === 'confirm' ? 'Delete confirmation enabled'
+      persistPreference('ai-qa-inbox.delete-mode', control.value, control.value === 'confirm' ? 'Delete confirmation enabled'
         : control.value === 'immediate' ? 'Delete without confirmation enabled'
-          : 'Auto-remove when marked reviewed enabled';
+          : 'Auto-remove when marked reviewed enabled');
     }));
 
     orderControl.addEventListener('change', () => {
-      try { localStorage.setItem('ai-qa-inbox.order', orderControl.value); } catch {}
+      persistPreference('ai-qa-inbox.order', orderControl.value, 'Inbox order saved');
       renderedSignature = null;
-      settingsSaved.textContent = 'Inbox order saved';
     });
     filterControl.addEventListener('change', () => {
-      try { localStorage.setItem('ai-qa-inbox.filter', filterControl.value); } catch {}
+      persistPreference('ai-qa-inbox.filter', filterControl.value, 'Default status saved');
       renderedSignature = null;
-      settingsSaved.textContent = 'Default status saved';
     });
     autoRefreshControl.addEventListener('change', () => {
-      try { localStorage.setItem('ai-qa-inbox.auto-refresh', autoRefreshControl.value); } catch {}
+      persistPreference('ai-qa-inbox.auto-refresh', autoRefreshControl.value, 'Auto refresh saved');
       scheduleRefresh();
-      settingsSaved.textContent = 'Auto refresh saved';
     });
 
     resetSettingsButton.addEventListener('click', () => {
-      for (const key of ['order', 'filter', 'auto-refresh', 'search', 'delete-mode']) {
-        try { localStorage.removeItem(`ai-qa-inbox.${key}`); } catch {}
-      }
+      const cleared = clearSavedPreferences(['order', 'filter', 'auto-refresh', 'search', 'delete-mode']);
       orderControl.value = defaults.order;
       filterControl.value = defaults.filter;
       autoRefreshControl.value = defaults.autoRefresh;
@@ -505,8 +524,31 @@
       for (const control of deleteModeControls) control.checked = control.value === defaults.deleteMode;
       renderedSignature = null;
       scheduleRefresh();
-      settingsSaved.textContent = 'All preferences reset to defaults';
+      settingsSaved.classList.toggle('error', !cleared);
+      settingsSaved.textContent = cleared ? 'All preferences reset to defaults'
+        : 'Could not clear saved settings. The Inbox may keep its previous preferences.';
     });
+
+    function persistPreference(key, value, successMessage) {
+      try { localStorage.setItem(key, value); }
+      catch {
+        settingsSaved.classList.add('error');
+        settingsSaved.textContent = 'Could not save this setting. It will not carry over to the Inbox.';
+        return false;
+      }
+      settingsSaved.classList.remove('error');
+      settingsSaved.textContent = successMessage;
+      return true;
+    }
+
+    function clearSavedPreferences(keys) {
+      let cleared = true;
+      for (const key of keys) {
+        try { localStorage.removeItem(`ai-qa-inbox.${key}`); }
+        catch { cleared = false; }
+      }
+      return cleared;
+    }
 
     function readSetting(key, allowed, fallback) {
       try {
@@ -514,6 +556,27 @@
         return value !== null && (allowed === null || allowed.includes(value)) ? value : fallback;
       } catch { return fallback; }
     }
+
+    function syncPreferencesFromStorage(event) {
+      const keys = ['ai-qa-inbox.order', 'ai-qa-inbox.filter', 'ai-qa-inbox.auto-refresh', 'ai-qa-inbox.search', 'ai-qa-inbox.delete-mode'];
+      if (event.storageArea && event.storageArea !== localStorage) return;
+      if (event.key !== null && !keys.includes(event.key)) return;
+      const viewChanged = event.key === null || ['ai-qa-inbox.order', 'ai-qa-inbox.filter', 'ai-qa-inbox.search'].includes(event.key);
+      const refreshChanged = event.key === null || event.key === 'ai-qa-inbox.auto-refresh';
+      orderControl.value = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], defaults.order);
+      filterControl.value = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], defaults.filter);
+      autoRefreshControl.value = readSetting('ai-qa-inbox.auto-refresh', ['0', '5', '15', '30', '60', '120', '300'], defaults.autoRefresh);
+      searchControl.value = readSetting('ai-qa-inbox.search', null, defaults.search);
+      const savedDeleteMode = readSetting('ai-qa-inbox.delete-mode', ['confirm', 'immediate', 'reviewed'], defaults.deleteMode);
+      for (const control of deleteModeControls) control.checked = control.value === savedDeleteMode;
+      if (viewChanged) {
+        visibleLimit = PAGE_SIZE;
+        renderedSignature = null;
+        if (!isSettingsPage) renderEntries(currentEntries);
+      }
+      if (refreshChanged) scheduleRefresh();
+    }
+    window.addEventListener('storage', syncPreferencesFromStorage);
 
     function signature(entries) {
       return JSON.stringify(entries) + orderControl.value + filterControl.value + normalizeSearch(searchControl.value);
@@ -546,6 +609,10 @@
       return orderControl.value === 'oldest' ? [...visible].reverse() : visible;
     }
 
+    function pageEntries(entries, limit = PAGE_SIZE) {
+      return entries.slice(0, limit);
+    }
+
     function markdownText(value) {
       return value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/[\\`*_{}\[\]<>#+.!|]/g, '\\$&');
     }
@@ -553,6 +620,25 @@
     function codeFence(value) {
       const longest = Math.max(0, ...[...value.matchAll(/`+/g)].map(match => match[0].length));
       return '`'.repeat(Math.max(3, longest + 1));
+    }
+
+    function safeReportUrl(value) {
+      const url = new URL(value);
+      const sensitive = name => /(?:token|secret|password|credential|signature|private[_-]?key|api[_-]?key|access[_-]?key|(?:^|[_-])(?:passwd|pass|pwd|auth|authorization|code(?:[_-]?verifier)?|sig|state|session|csrf|jwt|bearer|otp)(?:$|[_-]))/i.test(name);
+      for (const name of [...url.searchParams.keys()]) {
+        if (sensitive(name)) url.searchParams.set(name, '[redacted]');
+      }
+      const fragment = url.hash.slice(1);
+      if (fragment.includes('=')) {
+        const queryStart = fragment.lastIndexOf('?') + 1;
+        const prefix = fragment.slice(0, queryStart);
+        const params = new URLSearchParams(fragment.slice(queryStart));
+        for (const name of [...params.keys()]) {
+          if (sensitive(name)) params.set(name, '[redacted]');
+        }
+        url.hash = `${prefix}${params}`;
+      }
+      return url.href;
     }
 
     function exportVisibleReport() {
@@ -567,15 +653,16 @@
         `Order: ${orderControl.selectedOptions[0].textContent}`,
         `Filter: ${filterControl.selectedOptions[0].textContent}`,
         `Search: ${searchControl.value.trim() ? `"${markdownText(searchControl.value.trim())}"` : 'None'}`,
+        'Sensitive URL values in query strings or fragments are replaced with `[redacted]` when detected.',
         '',
       ];
       for (const entry of entries) {
         lines.push(`## ${markdownText(entry.summary)}`, '');
         lines.push(`- Review: ${entry.reviewed ? 'Reviewed' : 'To review'}`);
-        lines.push(`- Preview: <${entry.url}>`);
+        lines.push(`- Preview: <${safeReportUrl(entry.url)}>`);
         if (entry.commit_ref) {
           const commitRef = entry.commit_ref.replace(/[\u0000-\u001f\u007f]/g, ' ').replaceAll('`', '\\`');
-          lines.push(`- Commit: ${entry.commit_url ? `[${markdownText(entry.commit_ref)}](<${entry.commit_url}>)` : `\`${commitRef}\``}`);
+          lines.push(`- Commit: ${entry.commit_url ? `[${markdownText(entry.commit_ref)}](<${safeReportUrl(entry.commit_url)}>)` : `\`${commitRef}\``}`);
         }
         const captures = comparisonCaptures(entry);
         if (captures.length) lines.push(`- Visual comparisons (${captures.map(capture => markdownText(capture.label)).join(', ')}): available in the local inbox (not embedded in this report)`);
@@ -593,6 +680,7 @@
       link.download = `ai-qa-inbox-review-${new Date().toISOString().slice(0, 10)}.md`;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+      status.classList.remove('error');
       status.textContent = `Downloaded a report with ${entries.length} ${entries.length === 1 ? 'change' : 'changes'}`;
     }
 
@@ -619,13 +707,21 @@
             : active?.matches?.('.details summary') ? '.details summary' : null;
         const rowsById = new Map();
         const ordered = orderedVisibleEntries(entries);
-        const rows = ordered.map(entry => {
+        const page = pageEntries(ordered, visibleLimit);
+        const rows = page.map(entry => {
           const row = render(entry);
           if (expanded.has(entry.id)) row.querySelector('details')?.setAttribute('open', '');
           rowsById.set(entry.id, row);
           return row;
         });
         list.replaceChildren(...(rows.length ? rows : [renderEmpty(entries.length > 0)]));
+        const remaining = ordered.length - page.length;
+        loadMoreWrap.hidden = remaining <= 0;
+        list.classList.toggle('has-more', remaining > 0);
+        if (remaining > 0) {
+          const nextPageSize = Math.min(PAGE_SIZE, remaining);
+          loadMoreButton.textContent = `Show ${nextPageSize} more ${nextPageSize === 1 ? 'change' : 'changes'} (${remaining} remaining)`;
+        }
         if (activeId && focusSelector) rowsById.get(activeId)?.querySelector(focusSelector)?.focus({ preventScroll: true });
         renderedSignature = nextSignature;
       }
@@ -637,27 +733,34 @@
       if (loading || updates > 0) return;
       loading = true;
       refresh.disabled = true;
+      const requestController = new AbortController();
+      const requestTimeout = window.setTimeout(() => requestController.abort(), INBOX_REQUEST_TIMEOUT_MS);
       if (!silent) {
         status.classList.remove('error');
         status.textContent = 'Loading your inbox…';
       }
       const startMutationVersion = mutationVersion;
       try {
-        const response = await fetch('/entries');
+        const response = await fetch('/entries', { signal: requestController.signal });
         if (!response.ok) throw new Error('Inbox request failed');
         const entries = await response.json();
         if (mutationVersion !== startMutationVersion) return;
+        const recovered = inboxLoadFailed;
+        inboxLoadFailed = false;
         hasLoaded = true;
         const updatedAt = new Date();
         lastUpdated.textContent = `Updated at ${updatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
         lastUpdated.title = updatedAt.toLocaleString();
         status.classList.remove('error');
         renderEntries(entries);
-      } catch {
+        if (recovered) status.textContent = 'Inbox connection restored; the latest changes are loaded.';
+      } catch (error) {
+        inboxLoadFailed = true;
         status.classList.add('error');
+        const timedOut = error?.name === 'AbortError';
         status.textContent = hasLoaded
-          ? 'Could not refresh the inbox. Showing the last loaded changes; try again shortly.'
-          : 'Could not load the inbox. Check that the local server is running, then try again.';
+          ? timedOut ? 'Inbox refresh timed out after 15 seconds. Showing the last loaded changes; select Refresh to try again.' : 'Could not refresh the inbox. Showing the last loaded changes; select Refresh to try again.'
+          : timedOut ? 'Loading the inbox timed out after 15 seconds. Check that the local server is responding, then try again.' : 'Could not load the inbox. Check that the local server is running, then try again.';
         if (!hasLoaded) {
           list.replaceChildren();
           currentEntries = [];
@@ -665,6 +768,7 @@
           count.textContent = '—';
         }
       } finally {
+        window.clearTimeout(requestTimeout);
         loading = false;
         refresh.disabled = updates > 0;
       }
@@ -709,11 +813,20 @@
     }
 
     searchControl.addEventListener('input', () => {
-      try { localStorage.setItem('ai-qa-inbox.search', searchControl.value); } catch {}
+      visibleLimit = PAGE_SIZE;
+      const hadSearchStorageError = status.textContent === searchStorageError;
+      let searchSaved = true;
+      try { localStorage.setItem('ai-qa-inbox.search', searchControl.value); }
+      catch { searchSaved = false; }
+      if (searchSaved && hadSearchStorageError) status.classList.remove('error');
       renderedSignature = null;
       renderEntries(currentEntries);
+      if (!searchSaved) {
+        status.classList.add('error');
+        status.textContent = searchStorageError;
+      }
     });
-    document.addEventListener('keydown', event => {
+    function handleKeyboardShortcut(event) {
       if (comparisonDialog.open && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault();
         if (comparisonView === 'reveal') {
@@ -724,16 +837,20 @@
         }
         return;
       }
+      if (confirmDialog.open || editDialog.open || comparisonDialog.open) return;
       const target = event.target;
       const typing = target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
-      if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const focusSearch = (event.key === '/' && !event.ctrlKey && !event.metaKey && !event.altKey)
+        || (event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey) && !event.altKey);
+      if (focusSearch && !typing) {
         event.preventDefault();
         searchControl.focus();
       } else if (event.key === 'Escape' && document.activeElement === searchControl && searchControl.value) {
         searchControl.value = '';
         searchControl.dispatchEvent(new Event('input', { bubbles: true }));
       }
-    });
+    }
+    document.addEventListener('keydown', handleKeyboardShortcut);
     document.addEventListener('visibilitychange', () => {
       if (!isSettingsPage && document.visibilityState === 'visible' && Number(autoRefreshControl.value) > 0) load({ silent: true });
     });
@@ -752,8 +869,25 @@
         hint.textContent = 'Connect your coding agent once, then finished changes and test steps will show up here.';
       }
       row.append(icon, heading, hint);
+      if (filtered) {
+        const actions = document.createElement('div'); actions.className = 'empty-actions';
+        if (searchControl.value.trim()) {
+          const clearSearch = document.createElement('button'); clearSearch.type = 'button'; clearSearch.className = 'button'; clearSearch.textContent = 'Clear search';
+          clearSearch.addEventListener('click', () => {
+            searchControl.value = '';
+            searchControl.dispatchEvent(new Event('input', { bubbles: true }));
+            searchControl.focus();
+          });
+          actions.append(clearSearch);
+        }
+        if (filterControl.value !== 'all') {
+          const settings = document.createElement('a'); settings.className = 'button'; settings.href = '/settings'; settings.textContent = 'Change status in Settings';
+          actions.append(settings);
+        }
+        row.append(actions);
+      }
       if (!filtered) {
-        const prompt = 'Set up AI QA Inbox in this project. If needed, install it with `npm install --save-dev ai-qa-inbox` and run `npx ai-qa-inbox init`. Use the ai-qa-inbox skill after each implementation to add a concise summary, a reachable local preview URL, short verification steps, and the commit reference when one exists. Keep any preview server you start running for later QA; if the reviewer must start it, include the exact command in the details. Then continue with the next task.';
+        const prompt = 'Set up AI QA Inbox in this project. If needed, install it with `npm install --save-dev ai-qa-inbox` and run `npx ai-qa-inbox init`. Use the ai-qa-inbox skill after each implementation to add a concise summary, a reachable local preview URL, short verification steps, and the commit reference when one exists. For visual frontend changes, capture the same affected area before and after the edit with the same route, viewport, and UI state. Inspect the Before image by itself; if there is no reliable baseline, attach only the after screenshot. Keep any preview server you start running for later QA; if the reviewer must start it, include the exact command in the details. Then continue with the next task.';
         const actions = document.createElement('div'); actions.className = 'empty-actions';
         const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'button primary'; copy.textContent = 'Copy agent setup prompt';
         copy.addEventListener('click', async () => {
@@ -764,12 +898,14 @@
             window.setTimeout(() => { if (copy.isConnected) copy.textContent = 'Copy agent setup prompt'; }, 1800);
           } catch {
             promptDetails.open = true;
-            status.classList.add('error'); status.textContent = 'Clipboard unavailable. Select and copy the prompt below.';
+            promptCode.focus();
+            promptCode.select();
+            status.classList.add('error'); status.textContent = 'Prompt selected. Copy it now.';
           }
         });
         const promptDetails = document.createElement('details'); promptDetails.className = 'empty-prompt';
         const promptSummary = document.createElement('summary'); promptSummary.textContent = 'Preview prompt';
-        const promptCode = document.createElement('pre'); promptCode.textContent = prompt;
+        const promptCode = document.createElement('textarea'); promptCode.readOnly = true; promptCode.setAttribute('aria-label', 'Agent setup prompt'); promptCode.value = prompt;
         promptDetails.append(promptSummary, promptCode);
         actions.append(copy, promptDetails);
         row.append(actions);
@@ -784,9 +920,11 @@
       clearButton.hidden = !entries.some(entry => entry.reviewed);
       const visibleCount = filteredEntries(entries).length;
       exportViewButton.hidden = visibleCount === 0;
-      const shown = visibleCount < entries.length ? ` · ${visibleCount} shown` : '';
-      const message = entries.length ? `${pending} pending · ${entries.length} total${shown}` : 'Nothing waiting for review';
-      if (status.textContent !== message) status.textContent = message;
+      const matches = visibleCount < entries.length ? ` · ${visibleCount} ${visibleCount === 1 ? 'match' : 'matching'}` : '';
+      const pageCount = Math.min(visibleLimit, visibleCount);
+      const page = visibleCount > pageCount ? ` · showing ${pageCount} of ${visibleCount}` : '';
+      const message = entries.length ? `${pending} pending · ${entries.length} total${matches}${page}` : 'Nothing waiting for review';
+      if (!status.classList.contains('error') && status.textContent !== message) status.textContent = message;
     }
 
     function showComparisonSide(side) {
@@ -809,6 +947,7 @@
 
     function showComparisonReveal() {
       if (!comparingEntry || !activeComparisonCapture) return;
+      const capture = activeComparisonCapture;
       comparisonView = 'reveal';
       comparisonImage.hidden = true;
       comparisonWipe.hidden = false;
@@ -816,16 +955,16 @@
       comparisonTools.hidden = false;
       resetComparisonViewport();
       comparisonImageInfo.hidden = true;
-      comparisonWipeBefore.src = activeComparisonCapture.before_image_url;
-      comparisonWipeBefore.alt = `Before ${activeComparisonCapture.label} screenshot for ${comparingEntry.summary}`;
-      comparisonWipeBefore.addEventListener('load', updateComparisonDimensions, { once: true });
-      comparisonWipeAfter.addEventListener('load', updateComparisonAspect, { once: true });
-      comparisonWipeAfter.addEventListener('load', updateComparisonDimensions, { once: true });
-      comparisonWipeAfter.src = activeComparisonCapture.image_url;
-      comparisonWipeAfter.alt = `After ${activeComparisonCapture.label} screenshot for ${comparingEntry.summary}`;
-      updateComparisonAspect();
-      updateComparisonDimensions();
-      comparisonCaption.textContent = `${activeComparisonCapture.label}: before screenshot on the left, after screenshot on the right`;
+      comparisonWipeBefore.src = capture.before_image_url;
+      comparisonWipeBefore.alt = `Before ${capture.label} screenshot for ${comparingEntry.summary}`;
+      comparisonWipeBefore.addEventListener('load', () => updateComparisonDimensions(capture), { once: true });
+      comparisonWipeAfter.addEventListener('load', () => updateComparisonAspect(capture), { once: true });
+      comparisonWipeAfter.addEventListener('load', () => updateComparisonDimensions(capture), { once: true });
+      comparisonWipeAfter.src = capture.image_url;
+      comparisonWipeAfter.alt = `After ${capture.label} screenshot for ${comparingEntry.summary}`;
+      updateComparisonAspect(capture);
+      updateComparisonDimensions(capture);
+      comparisonCaption.textContent = `${capture.label}: before screenshot on the left, after screenshot on the right`;
       comparisonSwitchButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
       comparisonRevealButton.setAttribute('aria-pressed', 'true');
       comparisonWipeRange.focus({ preventScroll: true });
@@ -919,21 +1058,23 @@
       if (comparisonWipe.hasPointerCapture(event.pointerId)) comparisonWipe.releasePointerCapture(event.pointerId);
     }
 
-    function updateComparisonAspect() {
+    function updateComparisonAspect(capture = activeComparisonCapture) {
+      if (comparisonView !== 'reveal' || activeComparisonCapture !== capture) return;
       if (comparisonWipeAfter.naturalWidth && comparisonWipeAfter.naturalHeight) {
         comparisonWipe.style.setProperty('--comparison-aspect', `${comparisonWipeAfter.naturalWidth} / ${comparisonWipeAfter.naturalHeight}`);
       }
     }
 
-    function updateComparisonDimensions() {
+    function updateComparisonDimensions(capture = activeComparisonCapture) {
+      if (comparisonView !== 'reveal' || activeComparisonCapture !== capture) return;
       const before = comparisonWipeBefore;
       const after = comparisonWipeAfter;
       if (!before.complete || !after.complete || !before.naturalWidth || !after.naturalWidth) return;
       const matches = before.naturalWidth === after.naturalWidth && before.naturalHeight === after.naturalHeight;
       comparisonImageInfo.classList.toggle('mismatch', !matches);
       comparisonImageInfo.textContent = matches
-        ? `${activeComparisonCapture.label}: both screenshots match at ${before.naturalWidth} × ${before.naturalHeight} px.`
-        : `Different screenshot sizes: ${activeComparisonCapture.label} before ${before.naturalWidth} × ${before.naturalHeight}, after ${after.naturalWidth} × ${after.naturalHeight}. Each side shows its saved capture as-is; pixels visible in Before are part of the before image. Capture the same route, viewport, and scroll position for the clearest comparison.`;
+        ? `${capture.label}: both screenshots match at ${before.naturalWidth} × ${before.naturalHeight} px.`
+        : `Different screenshot sizes: ${capture.label} before ${before.naturalWidth} × ${before.naturalHeight}, after ${after.naturalWidth} × ${after.naturalHeight}. Each side shows its saved capture as-is; pixels visible in Before are part of the before image. Capture the same route, viewport, and scroll position for the clearest comparison.`;
       comparisonImageInfo.hidden = false;
     }
 
@@ -944,12 +1085,20 @@
       return [...primary, ...(entry?.visuals || [])];
     }
 
+    function renderComparisonNotes(details) {
+      const notes = typeof details === 'string' ? details.trim() : '';
+      comparisonNotes.hidden = !notes;
+      comparisonNotes.open = false;
+      comparisonNotesText.textContent = notes;
+    }
+
     function openComparison(entry, side = 'before', captureId = 'primary') {
       const captures = comparisonCaptures(entry);
       if (!captures.length) return;
       comparingEntry = entry;
       activeComparisonCapture = captures.find(capture => capture.id === captureId) || captures[0];
       comparisonSummary.textContent = entry.summary;
+      renderComparisonNotes(entry.details);
       comparisonCaptureSwitch.replaceChildren();
       comparisonCaptureSwitch.hidden = captures.length < 2;
       if (captures.length > 1) {
@@ -1026,7 +1175,7 @@
               const panel = document.createElement('figure'); panel.className = `visual-panel ${panelClass}`;
               const caption = document.createElement('figcaption'); caption.textContent = label;
               const imageLink = document.createElement('button'); imageLink.type = 'button'; imageLink.className = 'comparison-preview'; imageLink.dataset.comparisonSide = panelClass; imageLink.dataset.comparisonCaptureId = capture.id; imageLink.setAttribute('aria-label', `Open ${label.toLowerCase()} ${capture.label} screenshot for ${entry.summary}`);
-              const image = document.createElement('img'); image.className = 'details-image'; image.src = url; image.alt = `${label} ${capture.label} view of the changed area for ${entry.summary}`; image.loading = 'lazy';
+              const image = document.createElement('img'); image.className = 'details-image'; image.src = url; image.alt = `${label} ${capture.label} view of the changed area for ${entry.summary}`; image.loading = 'lazy'; image.decoding = 'async';
               imageLink.append(image); panel.append(caption, imageLink); pair.append(panel);
             }
             set.append(title, pair); comparison.append(set);
@@ -1035,7 +1184,7 @@
         } else if (hasImage) {
           const url = entry.image_url || entry.before_image_url;
           const imageLink = document.createElement('a'); imageLink.className = 'details-image-link'; imageLink.href = url; imageLink.target = '_blank'; imageLink.rel = 'noopener noreferrer';
-          const image = document.createElement('img'); image.className = 'details-image'; image.src = url; image.alt = `Screenshot for ${entry.summary}`; image.loading = 'lazy';
+          const image = document.createElement('img'); image.className = 'details-image'; image.src = url; image.alt = `Screenshot for ${entry.summary}`; image.loading = 'lazy'; image.decoding = 'async';
           imageLink.append(image); details.append(imageLink);
         }
         content.append(details);
@@ -1057,13 +1206,14 @@
         const response = await fetch('/entries/' + entryId + '/' + Number(checkbox.checked), { method: 'POST', headers: { 'X-QA-Action': 'review' } });
         if (!response.ok) throw new Error('Review update failed');
         reviewSaved = true;
+        status.classList.remove('error');
         if (entry) entry.reviewed = Number(checkbox.checked);
         if (shouldAutoRemove) {
           const deleteResponse = await fetch('/entries/' + entryId, { method: 'DELETE', headers: { 'X-QA-Action': 'delete' } });
           if (!deleteResponse.ok) {
             renderedSignature = null;
             renderEntries(currentEntries);
-            status.classList.add('error'); status.textContent = 'Marked reviewed, but it could not be auto-removed. Refresh and try again.';
+            status.classList.add('error'); status.textContent = 'Marked reviewed, but it could not be auto-removed. Use Delete to retry.';
             return;
           }
           activateUndo(await deleteResponse.json());
@@ -1087,7 +1237,7 @@
           if (entry) entry.reviewed = true;
           renderedSignature = null;
           renderEntries(currentEntries);
-          status.classList.add('error'); status.textContent = 'Marked reviewed, but it could not be auto-removed. Refresh and try again.';
+          status.classList.add('error'); status.textContent = 'Marked reviewed, but it could not be auto-removed. Use Delete to retry.';
         } else {
           checkbox.checked = !checkbox.checked; status.classList.add('error'); status.textContent = 'The review could not be saved. Refresh and try again.';
         }
@@ -1197,6 +1347,7 @@
         renderedSignature = null;
         renderEntries(currentEntries);
         focusAfterClose = undoToken ? undoDeleteButton : list.querySelector('.entry-delete') || searchControl;
+        status.classList.remove('error');
         status.textContent = 'Deleted one change · Undo available for 30 seconds';
       } catch {
         status.classList.add('error'); status.textContent = 'The change could not be deleted. Refresh and try again.';
@@ -1221,6 +1372,7 @@
         currentEntries = await inboxResponse.json();
         renderedSignature = null;
         renderEntries(currentEntries);
+        status.classList.remove('error');
         status.textContent = 'Restored one change';
         const restoredCheckbox = restoredId ? list.querySelector(`[data-id="${restoredId}"] .check`) : null;
         (restoredCheckbox || searchControl).focus({ preventScroll: true });
@@ -1289,6 +1441,11 @@
       focusAfterClose = null;
     });
     refresh.addEventListener('click', load);
+    loadMoreButton.addEventListener('click', () => {
+      visibleLimit += PAGE_SIZE;
+      renderedSignature = null;
+      renderEntries(currentEntries);
+    });
     exportViewButton.addEventListener('click', exportVisibleReport);
     if (!isSettingsPage) {
       load();
