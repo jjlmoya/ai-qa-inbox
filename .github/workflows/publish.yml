@@ -33,7 +33,8 @@ jobs:
         run: |
           run_checks=true
           if [[ "$EVENT_NAME" == "push" && "$REF_TYPE" == "branch" ]]; then
-            open_pr_count=$(gh pr list --repo "$REPOSITORY" --state open --head "$REPOSITORY_OWNER:$REF_NAME" --json number --jq 'length')
+            open_pr_count=$(gh api --method GET "repos/$REPOSITORY/pulls" -f state=open -f head="$REPOSITORY_OWNER:$REF_NAME" -f per_page=100 --jq 'length')
+            echo "Open pull requests for $REF_NAME: $open_pr_count"
             if (( open_pr_count > 0 )); then run_checks=false; fi
           fi
           echo "run_checks=$run_checks" >> "$GITHUB_OUTPUT"
