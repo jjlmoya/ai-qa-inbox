@@ -939,6 +939,25 @@ function serve(db, port, { fallback = false } = {}) {
           'Content-Disposition': 'inline; filename="screenshot"',
         }).end(entry.image_data);
       }
+      const previewCheck = /^\/entries\/([a-f0-9-]{36})\/preview-check$/.exec(request.url);
+      if (request.method === 'POST' && previewCheck) {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'check-preview') {
+          return response.writeHead(403).end();
+        }
+        const body = await readJsonBody(request, 4096);
+        if (!body || Array.isArray(body) || typeof body !== 'object' || typeof body.url !== 'string') {
+          return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Preview URL must be text.' }));
+        }
+        let url;
+        try { url = parseHttpUrl(body.url, 'Preview URL'); }
+        catch (error) { return response.writeHead(error.status || 400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message })); }
+        if (!db.prepare('SELECT 1 FROM entries WHERE id = ?').get(previewCheck[1])) return response.writeHead(404).end();
+        if (!isLocalPreview(url)) {
+          return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ checked: false }));
+        }
+        const result = await checkLocalPreview(url);
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ checked: true, severity: result.severity }));
+      }
       const remove = /^\/entries\/([a-f0-9-]{36})$/.exec(request.url);
       if (request.method === 'PATCH' && remove) {
         if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'edit') {

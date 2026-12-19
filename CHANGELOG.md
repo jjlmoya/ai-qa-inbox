@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [Unreleased]
+
+### Improved
+
+- Check a local preview URL from the Inbox edit form before saving it, and explain when external URLs are skipped.
+
 ## [0.12.0] - 2026-12-19
 
 ### Improved

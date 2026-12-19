@@ -999,7 +999,7 @@ test('a timed-out Inbox request reports the timeout and releases Refresh', async
 test('single-row delete modes stay separate from confirmed bulk cleanup', () => {
   const dashboard = readDashboard();
   const deleteStart = dashboard.indexOf("list.addEventListener('click', event => {");
-  const deleteEnd = dashboard.indexOf("\n\n    editCancel.addEventListener", deleteStart);
+  const deleteEnd = dashboard.indexOf("\n\n    editForm.elements.url.addEventListener('input'", deleteStart);
   const bulkStart = dashboard.indexOf("clearButton.addEventListener('click', () => {");
   const bulkEnd = dashboard.indexOf("\n    undoDeleteButton.addEventListener", bulkStart);
   assert.ok(deleteStart >= 0 && deleteEnd > deleteStart);
@@ -2077,6 +2077,7 @@ test('editing validates fields, protects the route, and preserves review state',
   const editable = entries.find(entry => entry.commit_ref === 'test-edit-fixture');
   const conflict = entries.find(entry => entry.commit_ref === 'test-conflict-fixture');
   const headers = { Origin: origin, 'X-QA-Action': 'edit', 'Content-Type': 'application/json' };
+  const previewCheckHeaders = { Origin: origin, 'X-QA-Action': 'check-preview', 'Content-Type': 'application/json' };
   const payload = {
     summary: 'Updated change summary',
     url: 'https://example.test/preview',
@@ -2086,6 +2087,35 @@ test('editing validates fields, protects the route, and preserves review state',
   };
 
   assert.match(await (await fetch(origin)).text(), /id="edit-dialog"/);
+  assert.match(await (await fetch(origin)).text(), /id="edit-check-preview"/);
+  assert.equal((await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: 'https://example.test/' }),
+  })).status, 403);
+  assert.equal((await fetch(`${origin}/entries/00000000-0000-0000-0000-000000000000/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: 'https://example.test/' }),
+  })).status, 404);
+  assert.equal((await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: 'javascript:alert(1)' }),
+  })).status, 400);
+  const preview = createServer((request, response) => response.writeHead(200).end());
+  preview.listen(0, '127.0.0.1');
+  await once(preview, 'listening');
+  const livePreviewUrl = `http://127.0.0.1:${preview.address().port}/profile/`;
+  const checkedLocalPreview = await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: livePreviewUrl }),
+  });
+  assert.deepEqual(await checkedLocalPreview.json(), { checked: true, severity: 'PASS' });
+  const uncheckedExternalPreview = await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: 'https://example.test/profile/' }),
+  });
+  assert.deepEqual(await uncheckedExternalPreview.json(), { checked: false });
+  assert.equal((await list()).find(entry => entry.id === editable.id).url, editable.url, 'Checking a preview must not save the candidate URL.');
+  await new Promise(resolve => preview.close(resolve));
+  const unavailableLocalPreview = await fetch(`${origin}/entries/${editable.id}/preview-check`, {
+    method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: livePreviewUrl }),
+  });
+  assert.deepEqual(await unavailableLocalPreview.json(), { checked: true, severity: 'FAIL' });
+
   assert.equal((await fetch(`${origin}/entries/${editable.id}`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'edit' }, body: JSON.stringify(payload),
   })).status, 403);

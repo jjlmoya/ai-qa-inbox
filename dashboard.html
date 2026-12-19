@@ -148,6 +148,11 @@
     .edit-field { display: grid; gap: 5px; color: #53665b; font-size: .79rem; font-weight: 650; }
     .edit-field input, .edit-field textarea { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); font: inherit; font-size: .86rem; font-weight: 450; }
     .edit-field textarea { min-height: 104px; resize: vertical; }
+    .edit-preview-check { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+    .edit-preview-status { margin: 0; color: var(--muted); font-size: .78rem; line-height: 1.4; }
+    .edit-preview-status[data-state="success"] { color: var(--green); }
+    .edit-preview-status[data-state="warning"] { color: #795500; }
+    .edit-preview-status[data-state="error"] { color: #a4372e; }
     .edit-error { margin: 0; color: #a4372e; font-size: .83rem; }
     .entry-edit { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--green); font-size: .75rem; font-weight: 680; }
     .entry-edit:hover { border-color: #d7e8dc; background: #f3f9f5; }
@@ -367,6 +372,10 @@
     <form class="edit-form" id="edit-form">
       <label class="edit-field">Summary<input name="summary" required maxlength="500" autocomplete="off"></label>
       <label class="edit-field">Preview URL<input name="url" type="url" required></label>
+      <div class="edit-preview-check">
+        <button type="button" class="button" id="edit-check-preview">Check preview</button>
+        <p class="edit-preview-status" id="edit-preview-status" role="status" aria-live="polite" hidden></p>
+      </div>
       <label class="edit-field">Test notes<textarea name="details" maxlength="1000"></textarea></label>
       <label class="edit-field">Commit reference<input name="commit_ref" autocomplete="off"></label>
       <label class="edit-field">Commit URL (optional)<input name="commit_url" type="url"></label>
@@ -476,6 +485,8 @@
     const comparisonSwitchButtons = [...document.querySelectorAll('.comparison-switch button')];
     const editForm = document.querySelector('#edit-form');
     const editError = document.querySelector('#edit-error');
+    const editPreviewCheck = document.querySelector('#edit-check-preview');
+    const editPreviewStatus = document.querySelector('#edit-preview-status');
     const editSave = document.querySelector('#edit-save');
     const editCancel = document.querySelector('#edit-cancel');
     const feedbackDialog = document.querySelector('#feedback-dialog');
@@ -536,6 +547,7 @@
     let pendingConfirmation = null;
     let focusAfterClose = null;
     let editingId = null;
+    let previewCheckRequest = 0;
     let feedbackEditingId = null;
     let comparingEntry = null;
     let comparisonSide = 'before';
@@ -1555,6 +1567,12 @@
         editForm.elements.commit_url.value = entry.commit_url || '';
         editError.hidden = true;
         editError.textContent = '';
+        previewCheckRequest++;
+        editPreviewCheck.disabled = false;
+        editPreviewCheck.textContent = 'Check preview';
+        editPreviewStatus.hidden = true;
+        editPreviewStatus.textContent = '';
+        editPreviewStatus.removeAttribute('data-state');
         focusAfterClose = editButton;
         editDialog.showModal();
         editForm.elements.summary.focus();
@@ -1593,11 +1611,67 @@
       });
     });
 
+    editForm.elements.url.addEventListener('input', () => {
+      previewCheckRequest++;
+      editPreviewStatus.hidden = true;
+      editPreviewStatus.textContent = '';
+      editPreviewStatus.removeAttribute('data-state');
+      editPreviewCheck.disabled = false;
+      editPreviewCheck.textContent = 'Check preview';
+    });
+    editPreviewCheck.addEventListener('click', async () => {
+      if (!editingId) return;
+      const url = editForm.elements.url.value.trim();
+      if (!editForm.elements.url.checkValidity()) {
+        editForm.elements.url.reportValidity();
+        return;
+      }
+      const request = ++previewCheckRequest;
+      const id = editingId;
+      editPreviewCheck.disabled = true;
+      editPreviewCheck.textContent = 'Checking…';
+      editPreviewStatus.hidden = false;
+      editPreviewStatus.textContent = 'Checking preview…';
+      editPreviewStatus.dataset.state = 'info';
+      try {
+        const response = await fetch(`/entries/${id}/preview-check`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'check-preview' },
+          body: JSON.stringify({ url }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || 'Could not check the preview. Try again.');
+        if (request !== previewCheckRequest || !editDialog.open || id !== editingId) return;
+        if (!result.checked) {
+          editPreviewStatus.textContent = 'External links are not checked automatically. Open the link to verify it.';
+          editPreviewStatus.dataset.state = 'info';
+        } else if (result.severity === 'PASS') {
+          editPreviewStatus.textContent = 'Preview responded successfully.';
+          editPreviewStatus.dataset.state = 'success';
+        } else if (result.severity === 'WARN') {
+          editPreviewStatus.textContent = 'Preview responded, but may redirect or require sign-in. Open it to confirm.';
+          editPreviewStatus.dataset.state = 'warning';
+        } else {
+          editPreviewStatus.textContent = 'Preview did not respond. Check its server or update the URL to the current port.';
+          editPreviewStatus.dataset.state = 'error';
+        }
+      } catch (error) {
+        if (request !== previewCheckRequest || !editDialog.open || id !== editingId) return;
+        editPreviewStatus.textContent = error.message;
+        editPreviewStatus.dataset.state = 'error';
+      } finally {
+        if (request === previewCheckRequest) {
+          editPreviewCheck.disabled = false;
+          editPreviewCheck.textContent = 'Check preview';
+        }
+      }
+    });
     editCancel.addEventListener('click', () => editDialog.close());
     editDialog.addEventListener('cancel', event => {
       if (updates > 0) event.preventDefault();
     });
     editDialog.addEventListener('close', () => {
+      previewCheckRequest++;
       const returnFocus = focusAfterClose?.isConnected ? focusAfterClose
         : editingId ? list.querySelector(`[data-id="${editingId}"] .entry-edit`) : null;
       (returnFocus || searchControl).focus({ preventScroll: true });

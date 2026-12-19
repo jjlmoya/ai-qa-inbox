@@ -97,6 +97,15 @@ try {
         if (feedback) entry.reviewed = 0;
         return route.fulfill({ status: 204 });
       }
+      const previewCheckMatch = /^\/entries\/([a-f0-9-]{36})\/preview-check$/.exec(pathname);
+      if (request.method() === 'POST' && previewCheckMatch) {
+        const url = new URL(request.postDataJSON().url);
+        const checked = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+        return route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify(checked ? { checked: true, severity: 'PASS' } : { checked: false }),
+        });
+      }
       if (pathname === '/undo-delete') return route.fulfill({ status: 404 });
       if (pathname === `/entries/${entryId}/before-image`) {
         return route.fulfill({ contentType: 'image/svg+xml', body: image('#ff0000') });
@@ -214,6 +223,20 @@ try {
 
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    await page.locator('.entry-edit').click();
+    await page.locator('#edit-dialog[open]').waitFor();
+    await page.locator('#edit-form [name="url"]').fill('http://localhost:3000/profile/');
+    await page.locator('#edit-check-preview').click();
+    await page.waitForFunction(() => document.querySelector('#edit-preview-status').textContent === 'Preview responded successfully.');
+    assert.equal(await page.locator('#edit-preview-status').getAttribute('data-state'), 'success', `${viewport.name}: reachable local previews need a clear success state`);
+    await page.locator('#edit-form [name="url"]').fill('https://example.test/profile/');
+    await page.locator('#edit-check-preview').click();
+    await page.waitForFunction(() => /External links are not checked automatically/.test(document.querySelector('#edit-preview-status').textContent));
+    assert.equal(await page.locator('#edit-preview-status').getAttribute('data-state'), 'info', `${viewport.name}: remote links must be clearly marked as unchecked`);
+    const editDialogWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+    assert.ok(editDialogWidth <= viewport.width, `${viewport.name}: the preview check controls must not overflow`);
+    await page.locator('#edit-cancel').click();
+
     await page.locator('.entry-feedback').click();
     await page.locator('#feedback-dialog[open]').waitFor();
     assert.equal(await page.locator('#feedback-title').textContent(), 'Request a change');
