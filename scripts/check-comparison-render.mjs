@@ -1,0 +1,123 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const dashboardPath = fileURLToPath(new URL('../dashboard.html', import.meta.url));
+const entryId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
+const fixture = [{
+  id: entryId,
+  summary: 'Check the profile card colors',
+  url: 'http://localhost:3000/profile/',
+  details: 'Inspect the card after changing its background.',
+  reviewed: 0,
+  image_label: 'Before / after',
+  image_url: `/entries/${entryId}/image`,
+  before_image_url: `/entries/${entryId}/before-image`,
+  visuals: [],
+}];
+
+const image = color => `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="${color}"/></svg>`;
+
+async function sample(locator, xPercent, yPercent) {
+  const screenshot = await locator.screenshot();
+  return locator.page().evaluate(async ({ base64, xPercent: x, yPercent: y }) => {
+    const blob = await fetch(`data:image/png;base64,${base64}`).then(response => response.blob());
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    context.drawImage(bitmap, 0, 0);
+    const pixel = context.getImageData(
+      Math.min(bitmap.width - 1, Math.max(0, Math.floor(bitmap.width * x))),
+      Math.min(bitmap.height - 1, Math.max(0, Math.floor(bitmap.height * y))),
+      1,
+      1,
+    ).data;
+    bitmap.close();
+    return [...pixel];
+  }, { base64: screenshot.toString('base64'), xPercent, yPercent });
+}
+
+function colorIs(pixel, expected) {
+  const [red, green, blue] = pixel;
+  if (expected === 'red') return red > 220 && green < 40 && blue < 40;
+  return green > 100 && red < 40 && blue < 40;
+}
+
+async function waitForImage(page, selector) {
+  await page.waitForFunction(imageSelector => {
+    const element = document.querySelector(imageSelector);
+    return element?.complete && element.naturalWidth > 0 && element.naturalHeight > 0;
+  }, selector);
+}
+
+const html = (await readFile(dashboardPath, 'utf8')).replace('<head>', '<head><base href="http://qa-inbox.test/">');
+const browser = await chromium.launch({ headless: true });
+
+try {
+  for (const viewport of [
+    { name: 'desktop', width: 1280, height: 900, isMobile: false, hasTouch: false },
+    { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
+  ]) {
+    const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: 1,
+      isMobile: viewport.isMobile,
+      hasTouch: viewport.hasTouch,
+    });
+    const page = await context.newPage();
+    const pageErrors = [];
+    page.on('pageerror', error => pageErrors.push(error.message));
+    await page.route('http://qa-inbox.test/**', async route => {
+      const { pathname } = new URL(route.request().url());
+      if (pathname === '/entries') {
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) });
+      }
+      if (pathname === '/undo-delete') return route.fulfill({ status: 404 });
+      if (pathname === `/entries/${entryId}/before-image`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#ff0000') });
+      }
+      if (pathname === `/entries/${entryId}/image`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#00cc00') });
+      }
+      return route.fulfill({ status: 404, body: 'Not found' });
+    });
+    await page.setContent(html, { waitUntil: 'load' });
+    await page.locator('.entry-compare').click();
+    await waitForImage(page, '#comparison-image');
+
+    let pixel = await sample(page.locator('#comparison-image'), 0.5, 0.5);
+    assert.ok(colorIs(pixel, 'red'), `${viewport.name}: Before must render only the before image; got ${pixel}`);
+
+    await page.locator('#comparison-after').click();
+    await waitForImage(page, '#comparison-image');
+    pixel = await sample(page.locator('#comparison-image'), 0.5, 0.5);
+    assert.ok(colorIs(pixel, 'green'), `${viewport.name}: After must render only the after image; got ${pixel}`);
+
+    await page.locator('#comparison-reveal').click();
+    await waitForImage(page, '#comparison-wipe-before');
+    await waitForImage(page, '#comparison-wipe-after');
+    pixel = await sample(page.locator('#comparison-wipe'), 0.25, 0.75);
+    assert.ok(colorIs(pixel, 'red'), `${viewport.name}: the left side of Reveal must show Before; got ${pixel}`);
+    pixel = await sample(page.locator('#comparison-wipe'), 0.75, 0.75);
+    assert.ok(colorIs(pixel, 'green'), `${viewport.name}: the right side of Reveal must show After; got ${pixel}`);
+
+    const bounds = await page.locator('#comparison-wipe').boundingBox();
+    await page.mouse.move(bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.75);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + bounds.width * 0.75, bounds.y + bounds.height * 0.75, { steps: 4 });
+    await page.mouse.up();
+    pixel = await sample(page.locator('#comparison-wipe'), 0.6, 0.75);
+    assert.ok(colorIs(pixel, 'red'), `${viewport.name}: dragging the divider must move the before edge; got ${pixel}`);
+    pixel = await sample(page.locator('#comparison-wipe'), 0.85, 0.75);
+    assert.ok(colorIs(pixel, 'green'), `${viewport.name}: dragging the divider must keep After visible beyond it; got ${pixel}`);
+    assert.deepEqual(pageErrors, [], `${viewport.name}: browser reported page errors`);
+
+    console.log(`Comparison render passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}

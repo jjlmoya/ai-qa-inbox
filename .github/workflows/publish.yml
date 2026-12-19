@@ -32,8 +32,23 @@ jobs:
       - name: Run test suite
         run: npm test
 
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install browser test tooling
+        run: |
+          npm install --no-save --package-lock=false playwright@1.66.1
+          npx playwright install --with-deps chromium
+      - name: Verify comparison rendering on desktop and mobile
+        run: npm run test:visual
+
   package:
-    needs: test
+    needs: [test, visual]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

@@ -9,6 +9,8 @@ Issues and pull requests are welcome. Keep the tool local-first, dependency-ligh
 3. For dashboard changes, run `node cli.js serve --port 4317` and open <http://127.0.0.1:4317/>.
 4. Run `npm test` for the HTTP route checks, then verify changed screens with a clean temporary project before opening a pull request.
 
+The pull request workflow also renders the Before, After, and draggable Reveal comparison in Chromium at desktop and mobile sizes. To run that visual check locally, install the optional browser tooling with `npm install --no-save --package-lock=false playwright@1.66.1`, install Chromium with `npx playwright install chromium`, then run `npm run test:visual`.
+
 Keep changes focused. Use short conventional commit messages in English. Include the command output or a screenshot in pull requests when it helps reviewers verify the change.
 
 ## Releases

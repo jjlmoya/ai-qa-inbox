@@ -17,6 +17,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Select the setup prompt text when clipboard access is unavailable so it can be copied with the keyboard or touch.
 - Give `capture` actionable navigation and `--wait-for` errors without printing URL query strings or fragments.
 - Have `doctor` detect when Playwright is installed but its Chromium browser executable is missing.
+- Render the Before, After, and draggable Reveal comparison in Chromium at desktop and mobile sizes as part of pull request checks.
 - Run tests and packed-package smoke checks on pull requests and pushes to `main`; cover Linux, Windows, and macOS with the minimum supported Node.js version and current LTS before publishing.
 - Keep npm OIDC permissions on the publishing job only, which runs for release tags or manual dispatches on `main`.
 - Smoke-test the packed package before publishing and the registry-installed package afterward, covering `init`, `doctor`, `add`, and `serve` in disposable projects.
