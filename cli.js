@@ -57,7 +57,7 @@ Options:
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit
 
-Local preview URLs get a brief reachability check; warnings do not block saving.`,
+Local preview URLs get a brief reachability check; warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
   update: `Usage: ai-qa-inbox update --commit <sha> [options]
 
 Update an existing inbox change without replacing its screenshots or review state.

@@ -199,6 +199,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
   assert.match(output, /Local preview URLs get a brief reachability check/);
+  assert.match(output, /If you omit --details and --details-file.*no test steps but still saves the handoff/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   const updateHelp = execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(updateHelp, /Usage: ai-qa-inbox update --commit <sha>/);
