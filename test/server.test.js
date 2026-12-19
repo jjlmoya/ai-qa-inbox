@@ -1501,9 +1501,10 @@ test('add warns about a broken local preview without blocking the inbox entry', 
 
   const offline = await add('/', 'test-preview-offline');
   assert.match(offline, /WARN Local preview could not be reached/);
+  assert.match(offline, /If the app moved to another port, edit this entry's Preview URL in the Inbox/);
   const offlineChecks = await runCli('doctor', '--previews');
   assert.equal(offlineChecks.code, 1);
-  assert.match(offlineChecks.output, /FAIL Local preview http:\/\/127\.0\.0\.1:\d+\/ for .*could not be reached/);
+  assert.match(offlineChecks.output, /FAIL Local preview http:\/\/127\.0\.0\.1:\d+\/ for .*could not be reached.*edit this entry's Preview URL in the Inbox/);
   const external = await runSuccessful('add', '--summary', 'External preview', '--url', 'https://example.test/', '--commit', 'test-preview-external');
   assert.match(external, /Added to the QA inbox/);
   assert.doesNotMatch(external, /WARN Local preview/);

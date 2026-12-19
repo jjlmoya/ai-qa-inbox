@@ -699,7 +699,7 @@ async function checkLocalPreview(value) {
     return { severity: 'PASS', message: 'responded successfully.' };
   } catch (error) {
     const reason = error.name === 'TimeoutError' ? 'request timed out' : error.cause?.code || 'connection failed';
-    return { severity: 'FAIL', message: `Local preview could not be reached (${reason}). Start its server and verify the URL before handing it to QA.` };
+    return { severity: 'FAIL', message: `Local preview could not be reached (${reason}). Start its server and verify the URL. If the app moved to another port, edit this entry's Preview URL in the Inbox.` };
   }
 }
 

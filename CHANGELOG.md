@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Explain how to repair a pending preview link when its app moves to a different port, including why retrying the same commit does not update the existing entry.
 - Let reviewers leave notes on a pending change and give coding agents a read-only `feedback` command to pick them up on the next authorized iteration.
 - Export and import a validated settings backup to carry review preferences between browsers or local Inbox addresses without including search text or queue data.
 - Let `init` install the bundled Agent Skill in shared, Claude Code, GitHub Copilot, Cursor, or Cline project skill folders, with Codex and Gemini CLI aliases for the shared folder; have `doctor` check each supported location.
