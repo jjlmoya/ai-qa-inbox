@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve, sep } from 'node:path';
@@ -15,11 +15,16 @@ const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const cli = join(root, 'cli.js');
 const project = mkdtempSync(join(tmpdir(), 'ai-qa-inbox-test-'));
 const temporaryRoot = resolve(tmpdir()).toLowerCase() + sep;
+const dashboardPath = join(root, 'dashboard.html');
 let server;
 let origin;
 
+function readDashboard() {
+  return readFileSync(dashboardPath, 'utf8').replace(/\r\n/g, '\n');
+}
+
 test('dashboard inline script parses as JavaScript', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const scriptStart = dashboard.indexOf('<script>');
   const scriptEnd = dashboard.indexOf('</script>', scriptStart);
   assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
@@ -136,6 +141,7 @@ before(async () => {
 afterEach(() => {
   if (!origin) return;
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+  database.exec('PRAGMA busy_timeout = 5000');
   database.exec('DELETE FROM entry_visuals; DELETE FROM undo_visuals; DELETE FROM entries; DELETE FROM undo_entry;');
   database.close();
 });
@@ -384,7 +390,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   const log = JSON.parse(readFileSync(logPath, 'utf8'));
   assert.deepEqual(log.launch, { headless: true });
   assert.deepEqual(log.context.viewport, { width: 390, height: 844 });
-  assert.equal(log.context.storageState, join(captureProject, 'storage-state.json'));
+  assert.equal(log.context.storageState, join(realpathSync(captureProject), 'storage-state.json'));
   assert.deepEqual(log.goto, { url: 'http://localhost:3000/profile/', options: { waitUntil: 'domcontentloaded', timeout: 8000 } });
   assert.deepEqual(log.waitFor, { selector: '#profile-ready', options: { state: 'visible', timeout: 8000 } });
   assert.equal(log.elementScreenshot.selector, '[data-qa="profile-card"]');
@@ -437,7 +443,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
 });
 
 test('Reveal paints the clipped before image above the after image', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   assert.match(dashboard, /\.visual-panel\s*\{[^}]*margin:\s*0;/);
   assert.match(dashboard, /\.comparison-wipe-before-clip\s*\{[^}]*z-index:\s*1;[^}]*background:\s*#e9eeea;/);
   assert.match(dashboard, /\.comparison-wipe\s*\{[^}]*background:\s*#e9eeea;/);
@@ -446,18 +452,18 @@ test('Reveal paints the clipped before image above the after image', () => {
 });
 
 test('screenshot thumbnails load lazily and use asynchronous decoding', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   assert.equal((dashboard.match(/image\.loading = 'lazy'; image\.decoding = 'async';/g) || []).length, 2);
   assert.equal((dashboard.match(/decoding="async"/g) || []).length, 3);
 });
 
 test('Loading skeleton respects reduced-motion preference', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   assert.match(dashboard, /@media \(prefers-reduced-motion: reduce\)\s*\{\s*\*, \*::before, \*::after\s*\{[^}]*animation-iteration-count:\s*1 !important;[^}]*\}\s*\.skeleton\s*\{\s*animation:\s*none;\s*background:\s*#f5f8f5;/);
 });
 
 test('Settings reports when browser storage cannot save or clear preferences', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('function persistPreference(');
   const end = dashboard.indexOf('\n    function readSetting(', start);
   assert.ok(start >= 0 && end > start);
@@ -507,7 +513,7 @@ test('Settings reports when browser storage cannot save or clear preferences', (
 });
 
 test('open Inbox tabs sync Settings changes and reset their visible page', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('function syncPreferencesFromStorage(');
   const end = dashboard.indexOf('\n    window.addEventListener', start);
   assert.ok(start >= 0 && end > start);
@@ -581,7 +587,7 @@ test('open Inbox tabs sync Settings changes and reset their visible page', () =>
 });
 
 test('search shortcuts support slash and Ctrl or Command K without stealing typing', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('function handleKeyboardShortcut(event) {');
   const end = dashboard.indexOf('\n    document.addEventListener', start);
   assert.ok(start >= 0 && end > start);
@@ -621,7 +627,7 @@ test('search shortcuts support slash and Ctrl or Command K without stealing typi
 });
 
 test('Inbox announces failed search persistence and clears the notice after recovery', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf("searchControl.addEventListener('input', () => {");
   const end = dashboard.indexOf('\n    });', start);
   assert.ok(start >= 0 && end > start);
@@ -662,7 +668,7 @@ test('Inbox announces failed search persistence and clears the notice after reco
 });
 
 test('Before and After modes load only their selected screenshot', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('function showComparisonSide(');
   const end = dashboard.indexOf('\n    function showComparisonReveal()', start);
   assert.ok(start >= 0 && end > start);
@@ -722,7 +728,7 @@ test('Before and After modes load only their selected screenshot', () => {
 });
 
 test('late comparison image loads cannot update another viewport or side view', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const aspectStart = dashboard.indexOf('function updateComparisonAspect(');
   const dimensionsStart = dashboard.indexOf('function updateComparisonDimensions(', aspectStart);
   const capturesStart = dashboard.indexOf('\n    function comparisonCaptures(', dimensionsStart);
@@ -753,7 +759,7 @@ test('late comparison image loads cannot update another viewport or side view', 
 });
 
 test('comparison viewer keeps non-empty QA notes collapsed and hides empty notes', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const noteStyles = dashboard.match(/\.comparison-notes p\s*\{([^}]*)\}/)?.[1];
   assert.ok(noteStyles);
   assert.doesNotMatch(noteStyles, /max-height|overflow\s*:/);
@@ -776,7 +782,7 @@ test('comparison viewer keeps non-empty QA notes collapsed and hides empty notes
 });
 
 test('failed inbox refresh preserves loaded entries and points to Refresh', async () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('async function load(');
   const end = dashboard.indexOf('\n    function scheduleRefresh()', start);
   assert.ok(start >= 0 && end > start);
@@ -833,7 +839,7 @@ test('failed inbox refresh preserves loaded entries and points to Refresh', asyn
 });
 
 test('a timed-out Inbox request reports the timeout and releases Refresh', async () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('async function load(');
   const end = dashboard.indexOf('\n    function scheduleRefresh()', start);
   assert.ok(start >= 0 && end > start);
@@ -877,7 +883,7 @@ test('a timed-out Inbox request reports the timeout and releases Refresh', async
 });
 
 test('single-row delete modes stay separate from confirmed bulk cleanup', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const deleteStart = dashboard.indexOf("list.addEventListener('click', event => {");
   const deleteEnd = dashboard.indexOf("\n\n    editCancel.addEventListener", deleteStart);
   const bulkStart = dashboard.indexOf("clearButton.addEventListener('click', () => {");
@@ -938,7 +944,7 @@ test('single-row delete modes stay separate from confirmed bulk cleanup', () => 
 });
 
 test('Inbox search matches accentless terms across viewport labels and entry fields', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('function normalizeSearch(');
   const end = dashboard.indexOf('function orderedVisibleEntries(', start);
   assert.ok(start >= 0 && end > start);
@@ -960,7 +966,7 @@ test('Inbox search matches accentless terms across viewport labels and entry fie
 });
 
 test('Inbox pages visible changes in batches without limiting search or export data', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('function pageEntries(');
   const end = dashboard.indexOf('\n    function markdownText(', start);
   assert.ok(start >= 0 && end > start);
@@ -979,7 +985,7 @@ test('Inbox pages visible changes in batches without limiting search or export d
 });
 
 test('Inbox announces the number of loaded and matching changes without replacing errors', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('function updateSummary(');
   const end = dashboard.indexOf('\n    function showComparisonSide(', start);
   assert.ok(start >= 0 && end > start);
@@ -1008,7 +1014,7 @@ test('Inbox announces the number of loaded and matching changes without replacin
 });
 
 test('empty filtered Inbox offers direct ways to recover the list', async () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const start = dashboard.indexOf('function renderEmpty(');
   const end = dashboard.indexOf('\n    function updateSummary(', start);
   assert.ok(start >= 0 && end > start);
@@ -1091,7 +1097,7 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
 });
 
 test('Markdown export matches the filtered order and safely fences test notes', () => {
-  const dashboard = readFileSync(join(root, 'dashboard.html'), 'utf8');
+  const dashboard = readDashboard();
   const searchStart = dashboard.indexOf('function normalizeSearch(');
   const markdownStart = dashboard.indexOf('function markdownText(', searchStart);
   const markdownEnd = dashboard.indexOf('\n\n    function askForConfirmation', markdownStart);
