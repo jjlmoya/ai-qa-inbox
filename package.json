@@ -1,7 +1,7 @@
 {
   "name": "ai-qa-inbox",
-  "version": "0.12.0",
-  "description": "A local review queue for AI coding agents. Review changes later with a summary, preview link, test notes, screenshots or a focused before/after comparison.",
+  "version": "0.13.0",
+  "description": "A local inbox for reviewing AI coding agent changes with preview links, test steps, before/after screenshots, and reviewer feedback.",
   "type": "module",
   "bin": {
     "ai-qa-inbox": "cli.js"
@@ -29,6 +29,10 @@
     "qa",
     "qa-inbox",
     "review",
+    "code-review",
+    "agent-workflow",
+    "agent-handoff",
+    "human-review",
     "visual-qa",
     "screenshots",
     "cli",
@@ -46,6 +50,7 @@
     "docs/commands.md",
     "docs/troubleshooting.md",
     "README.md",
+    "README.es.md",
     "CONTRIBUTING.md",
     "CHANGELOG.md"
   ]

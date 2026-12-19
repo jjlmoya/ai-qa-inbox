@@ -26,6 +26,14 @@ function terminalText(value, { preserveLineBreaks = false } = {}) {
   return String(value).replace(controls, ' ');
 }
 
+class CliError extends Error {
+  constructor(message, code, remediation) {
+    super(message);
+    this.code = code;
+    this.remediation = remediation;
+  }
+}
+
 const commandHelp = {
   init: `Usage: ai-qa-inbox init [--agent agents|codex|gemini|claude|copilot|cursor|cline] [--update-skill]
 
@@ -149,12 +157,22 @@ async function main() {
   };
   if (!Object.hasOwn(commands, command)) throw new Error(help);
   if (args.includes('--help') || args.includes('-h')) return console.log(commandHelp[command]);
-  const { values, tokens } = parseArgs({ args, options: commands[command], tokens: true });
-  const entry = command === 'add' ? parseAdd(values) : null;
-  const update = command === 'update' ? parseUpdate(values) : null;
-  const port = command === 'serve' ? parsePort(values.port) : null;
-  const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
-  const doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
+  let parsed;
+  try { parsed = parseArgs({ args, options: commands[command], tokens: true }); }
+  catch (error) { throw new CliError(error.message, 'input.invalid'); }
+  const { values, tokens } = parsed;
+  let entry;
+  let update;
+  let port;
+  let screenshotOptions;
+  let doctorUrl;
+  try {
+    entry = command === 'add' ? parseAdd(values) : null;
+    update = command === 'update' ? parseUpdate(values) : null;
+    port = command === 'serve' ? parsePort(values.port) : null;
+    screenshotOptions = command === 'capture' ? parseCapture(values) : null;
+    doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
+  } catch (error) { throw new CliError(error.message, 'input.invalid'); }
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], agent: values.agent });
   if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews, values.json);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
@@ -218,7 +236,11 @@ async function main() {
   if (command === 'update') {
     try {
       const entry = db.prepare('SELECT id, url, details FROM entries WHERE commit_ref = ?').get(update.commit);
-      if (!entry) throw new Error('No inbox entry matches that commit reference.');
+      if (!entry) throw new CliError(
+        'No inbox entry matches that commit reference.',
+        'entry.not_found',
+        'Check the exact commit reference shown on the Inbox card, then retry the update.',
+      );
       const fields = [];
       const params = [];
       const updatedFields = [];
@@ -1172,6 +1194,19 @@ function serve(db, port, { fallback = false } = {}) {
 }
 
 main().catch(error => {
-  console.error(terminalText(error.message));
+  const command = process.argv[2];
+  const jsonOutput = process.argv.includes('--json') && ['doctor', 'add', 'update', 'feedback'].includes(command);
+  if (jsonOutput) {
+    const result = {
+      result: 'error',
+      command,
+      code: error instanceof CliError ? error.code : 'command.failed',
+      message: terminalText(error.message || 'The command failed.'),
+      ...(error instanceof CliError && error.remediation ? { remediation: error.remediation } : {}),
+    };
+    console.log(JSON.stringify(result, null, 2));
+  } else {
+    console.error(terminalText(error.message));
+  }
   process.exitCode = 1;
 });

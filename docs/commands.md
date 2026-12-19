@@ -86,6 +86,18 @@ Updates an existing entry selected by its exact `--commit` reference. Supply `--
 
 For scripts and agent integrations, add `--json` to print one object with `result: "updated"`, the entry `id`, `commit`, changed field names, and structured `warnings`. Each warning has a stable `code`, `severity`, and `message`; supported warnings also include `remediation`. A successful update with an unavailable local preview, for example, returns `preview_unavailable` and the recovery guidance used by `add --json`.
 
+If the command fails, it exits with code 1 and prints a JSON error object instead. Input errors use `input.invalid`; a commit that does not match an Inbox entry uses `entry.not_found` with a recovery step. Agents should branch on the top-level `result` and `code`, and use `message` only for display.
+
+```json
+{
+  "result": "error",
+  "command": "update",
+  "code": "entry.not_found",
+  "message": "No inbox entry matches that commit reference.",
+  "remediation": "Check the exact commit reference shown on the Inbox card, then retry the update."
+}
+```
+
 ```json
 {
   "result": "updated",

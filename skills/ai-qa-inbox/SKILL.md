@@ -20,7 +20,7 @@ Keep the app's preview server running while the entry waits for review. If the r
 npx --no-install ai-qa-inbox add --summary "Show the new profile filter" --url http://localhost:4321/profiles/ --details "Filter by role and confirm every result matches." --commit abc123
 ```
 
-When another tool needs to consume the result, pass `--json` to `add` or `update`. Read the stable `result`, `id`, and `commit` fields; `update` also returns the changed field names in `updated`. Handle each warning by its `code` and optional `remediation` instead of parsing `message`. Use `doctor --previews --json` for a structured check of all pending local preview links.
+When another tool needs to consume the result, pass `--json` to `add` or `update`. Read the stable `result`, `id`, and `commit` fields; `update` also returns the changed field names in `updated`. If `result` is `error`, use its stable `code` and optional `remediation` to decide what to do. Handle successful warnings by their `code` and optional `remediation` instead of parsing `message`. Use `doctor --previews --json` for a structured check of all pending local preview links.
 
 ## Check the preview link
 

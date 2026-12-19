@@ -2,12 +2,17 @@
 
 # AI QA Inbox
 
-**A local review queue for AI coding agents.**
+**Keep your focus. Let finished agent work wait for QA.**
 
-Let your coding agent keep working while finished changes wait in one place for your QA.
+When a coding agent says “done,” the useful context is easy to lose in a terminal or chat. AI QA Inbox turns that moment into a reviewable handoff: what changed, where to see it, and how to try it. Your agent can move on while each finished change waits in one local inbox for you.
+
+For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or Cline.
+
+[Get started](#get-started) · [See the review loop](#your-review-loop) · [Connect an agent](#connect-your-agent) · [Leer en español](README.es.md)
 
 [![npm version](https://img.shields.io/npm/v/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
 [![npm downloads](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
+[![GitHub stars](https://img.shields.io/github/stars/jjlmoya/ai-qa-inbox?style=social)](https://github.com/jjlmoya/ai-qa-inbox/stargazers)
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 [![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
@@ -32,11 +37,13 @@ Let your coding agent keep working while finished changes wait in one place for 
 
 </div>
 
-When an AI coding agent finishes a change, AI QA Inbox gives it a place to leave a review handoff: a summary, a link to the running preview, and steps to try. For frontend work, the agent can also attach before and after shots of the affected area so you can see exactly what changed. Open the change whenever you're ready, follow the notes, and mark it reviewed or leave feedback for the agent to pick up from the project queue.
+Instead of stopping to review every agent task as it finishes, collect the handoffs and review them when you have a clear moment. Each entry keeps the preview, test steps, screenshots, and reviewer feedback with the change in your project. There is no account to create and no hosted service to configure.
 
 **Agent finishes a change → inbox entry appears → you review the preview → mark it reviewed or send feedback for the next iteration.**
 
 Large inboxes render 50 changes at a time to keep the page responsive. Search and export still cover every matching change; choose **Show more changes** to add the next batch to the list.
+
+If this makes reviewing agent work easier, [give the project a star](https://github.com/jjlmoya/ai-qa-inbox) or share the README with someone building with coding agents. It helps more developers find the project.
 
 ## Get started
 
@@ -161,14 +168,14 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
 | `ai-qa-inbox feedback [--json]` | Read reviewer notes on pending changes so an agent can address them in the next authorized iteration |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>] [--json]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit; `--json` returns the result, entry ID, commit, and structured warnings |
-| `ai-qa-inbox update --commit <sha> [--url <url>] [--details <text> or --details-file <path>] [--json]` | Correct an existing entry's preview URL or test notes without replacing screenshots or review state; `--json` returns changed fields and structured warnings |
+| `ai-qa-inbox update --commit <sha> [--url <url>] [--details <text> or --details-file <path>] [--json]` | Correct an existing entry's preview URL or test notes without replacing screenshots or review state; `--json` returns changed fields, structured warnings, and error codes |
 | `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
 
 See the [command reference](docs/commands.md) for all flags and behavior, or [troubleshooting](docs/troubleshooting.md) for setup help.
-For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox doctor --previews` to check pending local preview links (the output omits query strings), `npx ai-qa-inbox feedback` to read reviewer notes, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. `add --json`, `update --json`, and `doctor --json` give integrations stable result fields and warning codes with recovery instructions, so an agent can repair a handoff without interpreting human-facing output. Check the installed version with `npx ai-qa-inbox --version`.
+For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox doctor --previews` to check pending local preview links (the output omits query strings), `npx ai-qa-inbox feedback` to read reviewer notes, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. `add --json`, `update --json`, and `doctor --json` give integrations stable result fields and warning codes with recovery instructions; failed `add` and `update` commands also return structured error codes. Check the installed version with `npx ai-qa-inbox --version`.
 
 ## Requirements and privacy
 

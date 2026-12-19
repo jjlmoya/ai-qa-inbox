@@ -52,7 +52,7 @@ test('primary Inbox text colors keep readable contrast against their surfaces', 
 });
 
 test('reader-facing Markdown keeps its local links valid', () => {
-  for (const relativePath of ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/troubleshooting.md', 'skills/ai-qa-inbox/SKILL.md']) {
+  for (const relativePath of ['README.md', 'README.es.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/troubleshooting.md', 'skills/ai-qa-inbox/SKILL.md']) {
     const markdownPath = join(root, relativePath);
     const markdown = readFileSync(markdownPath, 'utf8');
     for (const match of markdown.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
@@ -1799,6 +1799,17 @@ test('update repairs a preview by commit while preserving screenshots, review st
     assert.doesNotMatch(error.stderr.toString(), /\u001b/);
     return true;
   });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'missing-update', '--url', updatedUrl, '--json',
+  ], { cwd: project, encoding: 'utf8', stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.deepEqual(JSON.parse(error.stdout), {
+      result: 'error', command: 'update', code: 'entry.not_found',
+      message: 'No inbox entry matches that commit reference.',
+      remediation: 'Check the exact commit reference shown on the Inbox card, then retry the update.',
+    });
+    return true;
+  });
 });
 
 test('labelled viewport comparisons are served and survive undo', async () => {
@@ -1864,6 +1875,16 @@ test('invalid add data and serve ports do not create an inbox', () => {
   ], { cwd: invalidAddProject, stdio: 'pipe' }), error => {
     assert.equal(error.status, 1);
     assert.match(error.stderr.toString(), /absolute HTTP or HTTPS/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'A change', '--url', 'javascript:alert(1)', '--json',
+  ], { cwd: invalidAddProject, encoding: 'utf8', stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.deepEqual(JSON.parse(error.stdout), {
+      result: 'error', command: 'add', code: 'input.invalid',
+      message: 'Provide an absolute HTTP or HTTPS test URL with --url.',
+    });
     return true;
   });
   assert.equal(existsSync(join(invalidAddProject, '.ai-qa-inbox')), false);
