@@ -1927,7 +1927,7 @@ test('upgrades an existing queue schema without losing entries', () => {
 
   const upgraded = new DatabaseSync(join(queueDirectory, 'queue.sqlite'));
   try {
-    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label, review_feedback FROM entries ORDER BY rowid').all();
+    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label, review_feedback, created_at FROM entries ORDER BY rowid').all();
     const entryColumns = upgraded.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
     const undoColumns = upgraded.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
     const visualTables = upgraded.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('entry_visuals', 'undo_visuals')").all().map(row => row.name);
@@ -1936,6 +1936,8 @@ test('upgrades an existing queue schema without losing entries', () => {
     assert.equal(entries[0].details, 'Keep this note.');
     assert.equal(entries[0].image_label, 'Before / after');
     assert.equal(entries[0].review_feedback, '');
+    assert.equal(entries[0].created_at, 0, 'Legacy entries must keep an honest unknown date instead of receiving a false timestamp.');
+    assert.ok(entries[1].created_at > 0, 'New entries must store their arrival time.');
     assert.deepEqual(Buffer.from(entries[1].before_image_data), image);
     assert.deepEqual(Buffer.from(entries[1].image_data), image);
     assert.ok(undoColumns.includes('before_image_mime'));
@@ -1953,6 +1955,7 @@ test('review feedback reopens a change for the agent and survives undo', async (
   addEntry('Feedback change', 'test-feedback-fixture');
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
   const entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
+  assert.ok(entry.created_at > 0);
   const endpoint = `${origin}/entries/${entry.id}/feedback`;
   const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
   const note = 'Keep the preview open and fix the mobile card spacing.\u001b[31m\u0007';
@@ -1989,6 +1992,7 @@ test('review feedback reopens a change for the agent and survives undo', async (
   assert.equal(restored.status, 204);
   saved = (await list()).find(item => item.id === entry.id);
   assert.equal(saved.review_feedback, note, 'Undo must restore reviewer feedback.');
+  assert.equal(saved.created_at, entry.created_at, 'Undo must preserve the original arrival time.');
 });
 
 test('editing validates fields, protects the route, and preserves review state', async () => {

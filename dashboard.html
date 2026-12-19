@@ -1274,6 +1274,16 @@
       const content = document.createElement('div');
       const summary = document.createElement('h2'); summary.className = 'summary'; summary.textContent = entry.summary;
       const meta = document.createElement('div'); meta.className = 'meta';
+      const received = document.createElement('time'); received.className = 'entry-time';
+      if (Number.isSafeInteger(entry.created_at) && entry.created_at > 0) {
+        const receivedAt = new Date(entry.created_at);
+        received.dateTime = receivedAt.toISOString();
+        received.textContent = `Added ${receivedAt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
+        received.title = receivedAt.toLocaleString();
+      } else {
+        received.textContent = 'Date unavailable';
+      }
+      meta.append(received);
       const link = document.createElement('a'); link.className = 'open'; link.textContent = 'Open preview'; link.href = entry.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.setAttribute('aria-label', `Open preview for “${entry.summary}”`);
       link.innerHTML += ' <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5h6.5V10M12.2 3.8 6.5 9.5M11 9.5v3H3.5V5H7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       meta.append(link);

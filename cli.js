@@ -170,14 +170,14 @@ async function main() {
       commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
       details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB,
       before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
-      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT ''
+      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL DEFAULT 0
     );
     CREATE TABLE IF NOT EXISTS undo_entry (
       slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
       id TEXT NOT NULL, summary TEXT NOT NULL, url TEXT NOT NULL, commit_ref TEXT,
       commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
       image_mime TEXT NOT NULL, image_data BLOB,
-      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
+      before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB, created_at INTEGER NOT NULL DEFAULT 0,
       image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS entry_visuals (
@@ -204,11 +204,13 @@ async function main() {
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE entries ADD COLUMN before_image_data BLOB');
   if (!columns.includes('image_label')) db.exec("ALTER TABLE entries ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
   if (!columns.includes('review_feedback')) db.exec("ALTER TABLE entries ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('created_at')) db.exec('ALTER TABLE entries ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
   columns = db.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
   if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE undo_entry ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE undo_entry ADD COLUMN before_image_data BLOB');
   if (!columns.includes('image_label')) db.exec("ALTER TABLE undo_entry ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
   if (!columns.includes('review_feedback')) db.exec("ALTER TABLE undo_entry ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('created_at')) db.exec('ALTER TABLE undo_entry ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
 
   if (command === 'update') {
     try {
@@ -241,9 +243,9 @@ async function main() {
   if (command === 'add') {
     const result = transaction(db, () => {
       const inserted = db.prepare(`
-        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data, image_label) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data, image_label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(commit_ref) DO NOTHING
-      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel);
+      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel, Date.now());
       if (!inserted.changes) return inserted;
       const addVisual = db.prepare(`INSERT INTO entry_visuals
         (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
@@ -904,7 +906,7 @@ function serve(db, port, { fallback = false } = {}) {
           visualsByEntry.get(entry_id).push(capture);
         }
         const entries = db.prepare(`
-          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label, review_feedback,
+          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label, review_feedback, created_at,
             CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url,
             CASE WHEN length(before_image_data) > 0 THEN '/entries/' || id || '/before-image' ELSE NULL END AS before_image_url
           FROM entries ORDER BY rowid DESC
@@ -1001,9 +1003,9 @@ function serve(db, port, { fallback = false } = {}) {
           db.prepare('DELETE FROM undo_visuals').run();
           db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
           db.prepare(`INSERT INTO undo_entry
-            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback)
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback);
+            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at);
           db.prepare(`INSERT INTO undo_visuals
             (slot, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT 1, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
@@ -1037,9 +1039,9 @@ function serve(db, port, { fallback = false } = {}) {
         }
         transaction(db, () => {
           db.prepare(`INSERT INTO entries
-            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback);
+            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at);
           db.prepare(`INSERT INTO entry_visuals
             (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT ?, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
