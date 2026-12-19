@@ -41,7 +41,7 @@ Also check optional Playwright/Chromium capture setup and queue integrity.
 --previews   Check pending local preview links; flag wildcard bind addresses.
              External hosts are skipped. Unreachable routes and most HTTP errors fail.
              HTTP 401/403, redirects, and 405/501 are warnings.
---json       Print checks, severity counts, and overall status as one JSON object.
+--json       Include stable check codes and optional recovery steps in the JSON output.
 This command is read-only; it never creates or changes project files.`,
   add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
 
@@ -57,7 +57,7 @@ Options:
 --visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit
---json                 Print the result and warnings as one JSON object
+--json                 Print the result and structured warnings with recovery steps
 
 Local preview URLs get a brief reachability check; warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
   update: `Usage: ai-qa-inbox update --commit <sha> [options]
@@ -266,6 +266,7 @@ async function main() {
         code: previewWarning.severity === 'FAIL' ? 'preview_unavailable' : 'preview_needs_review',
         severity: previewWarning.severity,
         message: previewWarning.message,
+        remediation: previewWarning.remediation,
       });
     }
     if (values.json) {
@@ -604,51 +605,54 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false, asJson =
   const warnings = [];
   const checks = [];
   if (!asJson) console.log(`AI QA Inbox doctor · ${version}`);
-  const report = (state, message) => {
+  const report = (state, message, code, remediation) => {
     message = terminalText(message);
-    checks.push({ status: state.toLowerCase(), message });
+    if (!code) throw new Error('Doctor check is missing a stable code.');
+    const check = { status: state.toLowerCase(), code, message };
+    if (remediation) check.remediation = remediation;
+    checks.push(check);
     if (!asJson) console.log(`  ${state} ${message}`);
     if (state === 'FAIL') failures.push(message);
     if (state === 'WARN') warnings.push(message);
   };
   const [major, minor] = process.versions.node.split('.').map(Number);
-  if (major > 22 || (major === 22 && minor >= 13)) report('PASS', `Node.js ${process.versions.node}`);
-  else report('FAIL', `Node.js ${process.versions.node}; install 22.13 or newer.`);
+  if (major > 22 || (major === 22 && minor >= 13)) report('PASS', `Node.js ${process.versions.node}`, 'runtime.node_supported');
+  else report('FAIL', `Node.js ${process.versions.node}; install 22.13 or newer.`, 'runtime.node_unsupported', 'Install Node.js 22.13 or newer.');
 
   try {
     await import('node:sqlite');
-    report('PASS', 'Built-in SQLite module is available.');
+    report('PASS', 'Built-in SQLite module is available.', 'runtime.sqlite_available');
   } catch {
-    report('FAIL', 'Built-in SQLite is unavailable; use Node.js 22.13 or newer.');
+    report('FAIL', 'Built-in SQLite is unavailable; use Node.js 22.13 or newer.', 'runtime.sqlite_unavailable', 'Install Node.js 22.13 or newer.');
   }
 
   let ignoreContent = '';
   try {
     ignoreContent = readFileSync('.gitignore', 'utf8');
   } catch (error) {
-    if (error.code !== 'ENOENT') report('FAIL', `Could not read .gitignore: ${error.message}`);
+    if (error.code !== 'ENOENT') report('FAIL', `Could not read .gitignore: ${error.message}`, 'gitignore.unreadable', 'Check that .gitignore can be read from the project root.');
   }
   const ignoreLines = ignoreContent.split(/\r?\n/).map(line => line.trim());
   if (ignoreLines.some(line => ['.ai-qa-inbox', '.ai-qa-inbox/', '/.ai-qa-inbox/'].includes(line))) {
-    report('PASS', '.ai-qa-inbox/ is ignored by Git.');
+    report('PASS', '.ai-qa-inbox/ is ignored by Git.', 'gitignore.queue_ignored');
   } else {
-    report('WARN', 'The local queue is not ignored by Git; run `npx ai-qa-inbox init`.');
+    report('WARN', 'The local queue is not ignored by Git; run `npx ai-qa-inbox init`.', 'gitignore.queue_not_ignored', 'Run `npx ai-qa-inbox init`.');
   }
 
   const installedSkills = installedSkillDirectories
     .map(([label, directory, agent]) => [label, directory, agent, `${directory}/ai-qa-inbox/SKILL.md`])
     .filter(([, , , path]) => existsSync(path));
   if (!installedSkills.length) {
-    report('WARN', 'The Agent Skill is not installed; run `npx ai-qa-inbox init`.');
+    report('WARN', 'The Agent Skill is not installed; run `npx ai-qa-inbox init`.', 'agent.skill_missing', 'Run `npx ai-qa-inbox init`, then start a new agent session so it can discover the skill.');
   } else {
     const bundledSkill = readFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), 'utf8');
     for (const [agentName, , agent, skillPath] of installedSkills) {
       try {
         const installedSkill = readFileSync(skillPath, 'utf8');
-        if (installedSkill === bundledSkill) report('PASS', `The installed ${agentName} matches this package (${skillPath}).`);
-        else report('WARN', `The installed ${agentName} differs (${skillPath}); review it or update with npx ai-qa-inbox init --agent ${agent} --update-skill.`);
+        if (installedSkill === bundledSkill) report('PASS', `The installed ${agentName} matches this package (${skillPath}).`, 'agent.skill_current');
+        else report('WARN', `The installed ${agentName} differs (${skillPath}); review it or update with npx ai-qa-inbox init --agent ${agent} --update-skill.`, 'agent.skill_outdated', `Run npx ai-qa-inbox init --agent ${agent} --update-skill after reviewing local skill changes.`);
       } catch (error) {
-        report('FAIL', `Could not read the ${agentName} skill at ${skillPath}: ${error.message}`);
+        report('FAIL', `Could not read the ${agentName} skill at ${skillPath}: ${error.message}`, 'agent.skill_unreadable', `Check that ${skillPath} can be read from the project root.`);
       }
     }
   }
@@ -656,19 +660,19 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false, asJson =
   try {
     const playwright = loadProjectPlaywright();
     const chromiumPath = playwright.chromium.executablePath();
-    if (existsSync(chromiumPath)) report('PASS', 'Playwright and its Chromium browser executable are installed for screenshot capture.');
-    else report('INFO', 'Playwright is installed, but its Chromium browser is missing; run `npx playwright install chromium` or use `--browser chrome` if Google Chrome is installed.');
+    if (existsSync(chromiumPath)) report('PASS', 'Playwright and its Chromium browser executable are installed for screenshot capture.', 'capture.ready');
+    else report('INFO', 'Playwright is installed, but its Chromium browser is missing; run `npx playwright install chromium` or use `--browser chrome` if Google Chrome is installed.', 'capture.chromium_missing', 'Run `npx playwright install chromium`, or use `capture --browser chrome` if Google Chrome is installed.');
   } catch (error) {
     if (error.message.startsWith('Install Playwright in this project first:')) {
-      report('INFO', 'Optional screenshot capture is not set up; install with `npm install --save-dev playwright`.');
+      report('INFO', 'Optional screenshot capture is not set up; install with `npm install --save-dev playwright`.', 'capture.playwright_not_installed', 'If you want screenshot capture, run `npm install --save-dev playwright` and `npx playwright install chromium`.');
     } else {
-      report('WARN', `Playwright could not be loaded for screenshot capture: ${error.message}`);
+      report('WARN', `Playwright could not be loaded for screenshot capture: ${error.message}`, 'capture.playwright_load_failed', 'Check the Playwright installation in this project, or use `capture --browser chrome` with installed Google Chrome.');
     }
   }
 
   const databasePath = '.ai-qa-inbox/queue.sqlite';
   if (!existsSync(databasePath)) {
-    report('INFO', 'The queue database will be created when you run `add` or `serve`.');
+    report('INFO', 'The queue database will be created when you run `add` or `serve`.', 'queue.not_created');
   } else {
     let db;
     try {
@@ -676,13 +680,13 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false, asJson =
       db = new DatabaseSync(resolve(databasePath), { readOnly: true });
       const result = db.prepare('PRAGMA quick_check').get();
       const integrity = result && Object.values(result)[0];
-      if (integrity !== 'ok') report('FAIL', `Queue database check failed: ${integrity || 'no result'}.`);
+      if (integrity !== 'ok') report('FAIL', `Queue database check failed: ${integrity || 'no result'}.`, 'queue.integrity_failed', 'Back up `.ai-qa-inbox/queue.sqlite` before attempting database recovery.');
       else {
         const { count } = db.prepare('SELECT count(*) AS count FROM entries').get();
-        report('PASS', `Queue database is healthy (${count} ${count === 1 ? 'entry' : 'entries'}).`);
+        report('PASS', `Queue database is healthy (${count} ${count === 1 ? 'entry' : 'entries'}).`, 'queue.healthy');
       }
     } catch (error) {
-      report('FAIL', `Could not read the queue database: ${error.message}`);
+      report('FAIL', `Could not read the queue database: ${error.message}`, 'queue.unreadable', 'Back up `.ai-qa-inbox/queue.sqlite` before attempting database recovery.');
     } finally {
       db?.close();
     }
@@ -711,7 +715,7 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false, asJson =
 async function diagnoseQueuedPreviews(report) {
   const databasePath = '.ai-qa-inbox/queue.sqlite';
   if (!existsSync(databasePath)) {
-    report('INFO', 'No queue database exists, so there are no pending local previews to check.');
+    report('INFO', 'No queue database exists, so there are no pending local previews to check.', 'previews.queue_missing');
     return;
   }
   let entries;
@@ -721,7 +725,7 @@ async function diagnoseQueuedPreviews(report) {
     db = new DatabaseSync(resolve(databasePath), { readOnly: true });
     entries = db.prepare('SELECT summary, url FROM entries WHERE reviewed = 0 ORDER BY rowid DESC').all();
   } catch (error) {
-    report('FAIL', `Could not read pending previews: ${error.message}`);
+    report('FAIL', `Could not read pending previews: ${error.message}`, 'previews.queue_unreadable', 'Check that `.ai-qa-inbox/queue.sqlite` can be read from the project root.');
     return;
   } finally {
     db?.close();
@@ -735,7 +739,7 @@ async function diagnoseQueuedPreviews(report) {
     previews.set(entry.url, matching);
   }
   if (!previews.size) {
-    report('INFO', 'No pending local preview URLs to check. External links were skipped.');
+    report('INFO', 'No pending local preview URLs to check. External links were skipped.', 'previews.none_local');
     return;
   }
 
@@ -749,7 +753,7 @@ async function diagnoseQueuedPreviews(report) {
     for (const { url, summaries, check } of results) {
       const sample = summaries.slice(0, 3).map(summary => terminalText(summary).slice(0, 80)).join('; ');
       const remainder = summaries.length > 3 ? `; and ${summaries.length - 3} more` : '';
-      report(check.severity, `Local preview ${displayPreviewAddress(url)} for ${sample}${remainder}: ${check.message}`);
+      report(check.severity, `Local preview ${displayPreviewAddress(url)} for ${sample}${remainder}: ${check.message}`, check.code, check.remediation);
     }
   }
 }
@@ -766,25 +770,25 @@ async function diagnoseLocalServer(url, report) {
     const isDashboard = response.headers.get('content-type')?.includes('text/html');
     await response.body?.cancel();
     if (response.status !== 200 || !isDashboard) {
-      report('FAIL', `The local server returned HTTP ${response.status} instead of the Inbox dashboard.`);
+      report('FAIL', `The local server returned HTTP ${response.status} instead of the Inbox dashboard.`, 'inbox.invalid_response', 'Open the Inbox root URL and restart the intended local Inbox server if this is another app.');
     } else if (!runningVersion) {
-      report('FAIL', 'This server does not report its AI QA Inbox version; it may be an older build. Restart it with `npx ai-qa-inbox serve` to load the installed package.');
+      report('FAIL', 'This server does not report its AI QA Inbox version; it may be an older build. Restart it with `npx ai-qa-inbox serve` to load the installed package.', 'inbox.version_missing', 'Restart it with `npx ai-qa-inbox serve` to load the installed package.');
     } else if (runningVersion !== version) {
-      report('FAIL', 'This server runs AI QA Inbox ' + runningVersion + ', while this CLI is ' + version + '. Restart it with `npx ai-qa-inbox serve` to load the installed package.');
+      report('FAIL', 'This server runs AI QA Inbox ' + runningVersion + ', while this CLI is ' + version + '. Restart it with `npx ai-qa-inbox serve` to load the installed package.', 'inbox.version_mismatch', 'Restart it with `npx ai-qa-inbox serve` to load the installed package.');
     } else {
-      report('PASS', `Local inbox server is running version ${runningVersion}.`);
+      report('PASS', `Local inbox server is running version ${runningVersion}.`, 'inbox.version_current');
     }
   } catch (error) {
-    report('FAIL', `Could not reach the local inbox server (${error.message}); check that serve is running and the URL is correct.`);
+    report('FAIL', `Could not reach the local inbox server (${error.message}); check that serve is running and the URL is correct.`, 'inbox.unreachable', 'Start the Inbox with `npx ai-qa-inbox serve` and check that `--url` is its printed root address.');
   }
 }
 
 async function checkLocalPreview(value) {
   const url = new URL(value);
   if (['0.0.0.0', '[::]'].includes(url.hostname.toLowerCase())) {
-    return { severity: 'FAIL', message: 'Preview URL uses a wildcard bind address. Use localhost or a reachable hostname instead.' };
+    return { severity: 'FAIL', code: 'preview.wildcard_bind', message: 'Preview URL uses a wildcard bind address. Use localhost or a reachable hostname instead.', remediation: 'Change the preview URL to localhost, 127.0.0.1, [::1], or a hostname the reviewer can open.' };
   }
-  if (!isLocalPreview(url)) return { severity: 'PASS', message: 'external preview was not checked.' };
+  if (!isLocalPreview(url)) return { severity: 'PASS', code: 'preview.external_skipped', message: 'external preview was not checked.' };
   try {
     const response = await fetch(url, {
       method: 'HEAD',
@@ -794,14 +798,22 @@ async function checkLocalPreview(value) {
     const status = response.status;
     await response.body?.cancel();
     if ([401, 403, 405, 501].includes(status)) {
-      return { severity: 'WARN', message: `Local preview returned HTTP ${status}; confirm it opens for the reviewer.` };
+      const authenticationRequired = status === 401 || status === 403;
+      return {
+        severity: 'WARN',
+        code: authenticationRequired ? 'preview.authentication_required' : 'preview.head_unsupported',
+        message: `Local preview returned HTTP ${status}; confirm it opens for the reviewer.`,
+        remediation: authenticationRequired
+          ? 'Open the preview in the browser with the reviewer’s expected sign-in state and confirm the page loads.'
+          : 'Open the preview in the reviewer’s browser and confirm the page loads; this server does not support HEAD checks.',
+      };
     }
-    if (status >= 400) return { severity: 'FAIL', message: `Local preview returned HTTP ${status}. Check the route before handing it to QA.` };
-    if (status >= 300) return { severity: 'WARN', message: 'Local preview redirected. Confirm the final page opens for the reviewer.' };
-    return { severity: 'PASS', message: 'responded successfully.' };
+    if (status >= 400) return { severity: 'FAIL', code: 'preview.http_error', message: `Local preview returned HTTP ${status}. Check the route before handing it to QA.`, remediation: 'Start the app server, correct the preview route, and verify that it returns a successful response.' };
+    if (status >= 300) return { severity: 'WARN', code: 'preview.redirect', message: 'Local preview redirected. Confirm the final page opens for the reviewer.', remediation: 'Open the final redirected URL in the reviewer’s browser and update the handoff URL if needed.' };
+    return { severity: 'PASS', code: 'preview.reachable', message: 'responded successfully.' };
   } catch (error) {
     const reason = error.name === 'TimeoutError' ? 'request timed out' : error.cause?.code || 'connection failed';
-    return { severity: 'FAIL', message: `Local preview could not be reached (${reason}). Start its server and verify the URL. If it moved to another port, run \`ai-qa-inbox update --commit <sha> --url <url>\` or edit the Preview URL in the Inbox.` };
+    return { severity: 'FAIL', code: 'preview.unreachable', message: `Local preview could not be reached (${reason}). Start its server and verify the URL. If it moved to another port, run \`ai-qa-inbox update --commit <sha> --url <url>\` or edit the Preview URL in the Inbox.`, remediation: 'Start the app server and verify the URL. If it moved to another port, run `ai-qa-inbox update --commit <sha> --url <url>` or edit the Preview URL in the Inbox.' };
   }
 }
 

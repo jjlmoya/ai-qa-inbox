@@ -7,8 +7,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ### Improved
 
 - Check a local preview URL from the Inbox edit form before saving it, and explain when external URLs are skipped.
-- Return a structured `add --json` result so agent integrations can distinguish new handoffs, duplicate commits, and actionable warnings.
-- Return structured `doctor --json` diagnostics so agents can act on setup and preview check results without parsing terminal text.
+- Return a structured `add --json` result so agent integrations can distinguish new handoffs and duplicates, with suggested recovery steps for preview warnings.
+- Return structured `doctor --json` diagnostics with stable check codes and suggested recovery steps so agents can act without parsing terminal text.
 - Clarify agent-specific skill setup and add a ready-to-use first task prompt to the README quickstart.
 
 ## [0.12.0] - 2026-12-19

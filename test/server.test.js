@@ -229,7 +229,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--before-image <path>/);
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
-  assert.match(output, /--json\s+Print the result and warnings as one JSON object/);
+  assert.match(output, /--json\s+Print the result and structured warnings with recovery steps/);
   assert.match(output, /Local preview URLs get a brief reachability check/);
   assert.match(output, /If you omit --details and --details-file.*no test steps but still saves the handoff/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
@@ -257,7 +257,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(doctorHelp, /optional Playwright\/Chromium capture setup and queue integrity/);
   assert.match(doctorHelp, /Unreachable routes and most HTTP errors fail/);
   assert.match(doctorHelp, /HTTP 401\/403, redirects, and 405\/501 are warnings/);
-  assert.match(doctorHelp, /--json\s+Print checks, severity counts, and overall status as one JSON object/);
+  assert.match(doctorHelp, /--json\s+Include stable check codes and optional recovery steps in the JSON output/);
   const serveHelp = execFileSync(process.execPath, [cli, 'serve', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(serveHelp, /Keep this process running[\s\S]*press Ctrl\+C to stop it cleanly/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
@@ -283,7 +283,8 @@ test('doctor checks project setup without creating or changing files', () => {
   assert.equal(missingSetupJson.status, 'warning');
   assert.equal(missingSetupJson.version, JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
   assert.equal(missingSetupJson.summary.warn, missingSetupJson.checks.filter(check => check.status === 'warn').length);
-  assert.ok(missingSetupJson.checks.some(check => check.status === 'warn' && check.message.includes('not ignored by Git')));
+  assert.ok(missingSetupJson.checks.every(check => /^[a-z][a-z0-9_.]+$/.test(check.code)));
+  assert.ok(missingSetupJson.checks.some(check => check.status === 'warn' && check.code === 'gitignore.queue_not_ignored' && check.remediation.includes('ai-qa-inbox init')));
   assert.equal(existsSync(database), false, 'JSON diagnostics must remain read-only.');
 
   const runInit = (...args) => execFileSync(process.execPath, [cli, 'init', ...args], { cwd: doctorProject, encoding: 'utf8' });
@@ -352,7 +353,7 @@ test('doctor fails safely on a corrupt queue database without changing it', () =
     const diagnostics = JSON.parse(error.stdout.toString());
     assert.equal(diagnostics.status, 'fail');
     assert.equal(diagnostics.summary.fail, 1);
-    assert.ok(diagnostics.checks.some(check => check.status === 'fail' && check.message.includes('Could not read the queue database')));
+    assert.ok(diagnostics.checks.some(check => check.status === 'fail' && check.code === 'queue.unreadable' && check.remediation.includes('Back up')));
     return true;
   });
   assert.deepEqual(readFileSync(database), corruptBytes);
@@ -1646,6 +1647,7 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     assert.deepEqual(JSON.parse(structuredPreviewWarning.output).warnings, [{
       code: 'preview_unavailable', severity: 'FAIL',
       message: 'Local preview returned HTTP 404. Check the route before handing it to QA.',
+      remediation: 'Start the app server, correct the preview route, and verify that it returns a successful response.',
     }]);
     assert.match(await add('/private', 'test-preview-auth'), /WARN Local preview returned HTTP 401/);
     assert.match(await add('/redirect', 'test-preview-redirect'), /WARN Local preview redirected/);
@@ -1660,6 +1662,12 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/redirect for .*redirected/);
     assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/head-unsupported for .*Local preview returned HTTP 405/);
     assert.doesNotMatch(queuedChecks.output, /qa-secret-must-not-appear/);
+    const queuedChecksJson = await runCli('doctor', '--previews', '--json');
+    assert.equal(queuedChecksJson.code, 1);
+    const failedPreviews = JSON.parse(queuedChecksJson.output);
+    assert.equal(failedPreviews.status, 'fail');
+    assert.ok(failedPreviews.checks.some(check => check.status === 'fail' && check.code === 'preview.http_error' && check.remediation.includes('correct the preview route')));
+    assert.doesNotMatch(queuedChecksJson.output, /qa-secret-must-not-appear/);
 
     const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'));
     database.prepare('DELETE FROM entries WHERE commit_ref = ?').run('test-preview-missing-route');
@@ -1673,7 +1681,8 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     const diagnostics = JSON.parse(warningOnlyJson.output);
     assert.equal(diagnostics.status, 'warning');
     assert.equal(diagnostics.summary.warn, diagnostics.checks.filter(check => check.status === 'warn').length);
-    assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.message.includes('HTTP 401')));
+    assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.code === 'preview.authentication_required' && check.remediation.includes('reviewer')));
+    assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.code === 'preview.head_unsupported' && check.remediation.includes('HEAD checks')));
     assert.doesNotMatch(warningOnlyJson.output, /qa-secret-must-not-appear/);
   } finally {
     await new Promise((resolve, reject) => preview.close(error => error ? reject(error) : resolve()));

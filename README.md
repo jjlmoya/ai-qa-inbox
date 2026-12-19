@@ -51,7 +51,7 @@ npx ai-qa-inbox serve
 
 Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Leave that terminal running while you review; press **Ctrl+C** there to stop it cleanly. After a package upgrade, restart `serve`; the version badge and browser tab title show which version it loaded.
 
-For scripts or agents that need to act on setup problems, run `npx ai-qa-inbox doctor --previews --json`. It prints one JSON object with the overall status, severity counts, and each check; failures still exit with code 1.
+For scripts or agents that need to act on setup problems, run `npx ai-qa-inbox doctor --previews --json`. Each check includes a stable code and optional recovery step so automation can act without interpreting message text; failures still exit with code 1.
 
 `init` keeps the inbox database out of Git and installs the bundled Agent Skill. Choose the folder your agent discovers:
 
