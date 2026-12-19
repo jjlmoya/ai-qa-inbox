@@ -2,6 +2,15 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.11.9] - 2026-12-19
+
+### Improved
+
+- Warn when a local preview fails its lightweight reachability check during `add`, while preserving the entry.
+- Add `doctor --previews` to find unreachable local preview links in pending inbox entries.
+- Search Inbox changes by their labelled screenshot viewports, including Desktop and Mobile.
+- Match each Inbox search word independently across entry fields.
+
 ## [0.11.8] - 2026-12-19
 
 ### Changed

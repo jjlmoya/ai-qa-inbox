@@ -262,7 +262,7 @@
       <section class="inbox-surface" aria-label="Inbox changes">
       <div class="toolbar">
         <label class="field search-field" for="search">Search
-          <input id="search" class="search" type="search" placeholder="Summary, notes, commit or URL" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Escape">
+          <input id="search" class="search" type="search" placeholder="Summary, notes, labels, commit or URL" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Escape">
         </label>
         <div class="actions">
           <button type="button" class="button" id="export-view" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 13.5v2h11v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export view</button>
@@ -524,12 +524,20 @@
     }
 
     function filteredEntries(entries) {
-      const query = normalizeSearch(searchControl.value);
+      const terms = normalizeSearch(searchControl.value).split(/\s+/).filter(Boolean);
       return entries.filter(entry => {
         const matchesStatus = filterControl.value === 'pending' ? !entry.reviewed
           : filterControl.value === 'reviewed' ? entry.reviewed : true;
-        const searchable = normalizeSearch([entry.summary, entry.details, entry.commit_ref, entry.url, entry.commit_url].filter(Boolean).join('\n'));
-        return matchesStatus && (!query || searchable.includes(query));
+        const searchable = normalizeSearch([
+          entry.summary,
+          entry.details,
+          entry.image_label,
+          ...(entry.visuals || []).map(capture => capture.label),
+          entry.commit_ref,
+          entry.url,
+          entry.commit_url,
+        ].filter(Boolean).join('\n'));
+        return matchesStatus && terms.every(term => searchable.includes(term));
       });
     }
 

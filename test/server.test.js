@@ -138,9 +138,11 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--before-image <path>/);
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
+  assert.match(output, /Local preview URLs get a brief reachability check/);
   assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /local-inbox-url/);
+  assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /--previews/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
 });
@@ -386,6 +388,10 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="confirm-dialog"/);
   assert.match(html, /id="undo-delete"/);
   assert.match(html, /id="export-view"/);
+  assert.match(html, /placeholder="Summary, notes, labels, commit or URL"/);
+  assert.match(html, /entry\.image_label,[\s\S]*\.\.\.\(entry\.visuals \|\| \[\]\)\.map\(capture => capture\.label\)/);
+  assert.match(html, /normalizeSearch\(searchControl\.value\)\.split\(\/\\s\+\/\)\.filter\(Boolean\)/);
+  assert.match(html, /terms\.every\(term => searchable\.includes\(term\)\)/);
   assert.match(html, /Changes in this view:/);
   assert.match(html, /captures\.map\(capture => markdownText\(capture\.label\)\)/);
   assert.match(html, /entry-delete/);
@@ -558,6 +564,61 @@ test('add warns about mismatched screenshot dimensions for PNG, JPEG, all WebP v
     '--visuals-file', manifestPath, '--commit', 'test-dimensions-manifest',
   ], { cwd: fixture, encoding: 'utf8' });
   assert.match(manifest, /WARN Screenshot dimensions differ: Mobile: before 40 × 24, after 48 × 24/);
+});
+
+test('add warns about a broken local preview without blocking the inbox entry', async () => {
+  const fixture = join(project, 'preview-health-fixture');
+  mkdirSync(fixture);
+  const preview = createServer((request, response) => {
+    response.writeHead(request.url === '/missing' ? 404 : 200).end();
+  });
+  await new Promise((resolve, reject) => {
+    preview.once('error', reject);
+    preview.listen(0, '127.0.0.1', resolve);
+  });
+  const port = preview.address().port;
+  const liveCheck = await fetch(`http://127.0.0.1:${port}/`, { method: 'HEAD' });
+  assert.equal(liveCheck.status, 200);
+  const runCli = (...args) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [cli, ...args], { cwd: fixture, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    let errors = '';
+    child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+    child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
+    child.once('error', reject);
+    child.once('exit', code => code === 0 ? resolve(output) : reject(new Error(`${args[0]} exited ${code}: ${errors}`)));
+  });
+  const add = (path, commit) => runCli(
+    'add', '--summary', 'Check local preview', '--url', `http://127.0.0.1:${port}${path}`, '--commit', commit,
+  );
+
+  try {
+    const reachable = await add('/', 'test-preview-reachable');
+    assert.match(reachable, /Added to the QA inbox/);
+    assert.doesNotMatch(reachable, /WARN Local preview/);
+
+    const missingRoute = await add('/missing', 'test-preview-missing-route');
+    assert.match(missingRoute, /WARN Local preview returned HTTP 404/);
+
+    const queuedChecks = await runCli('doctor', '--previews');
+    assert.match(queuedChecks, /PASS Local preview for Check local preview: responded successfully\./);
+    assert.match(queuedChecks, /WARN Local preview for .*Local preview returned HTTP 404/);
+  } finally {
+    await new Promise((resolve, reject) => preview.close(error => error ? reject(error) : resolve()));
+  }
+
+  const offline = await add('/', 'test-preview-offline');
+  assert.match(offline, /WARN Local preview could not be reached/);
+  const offlineChecks = await runCli('doctor', '--previews');
+  assert.match(offlineChecks, /WARN Local preview for .*Local preview could not be reached/);
+  const external = await runCli('add', '--summary', 'External preview', '--url', 'https://example.test/', '--commit', 'test-preview-external');
+  assert.match(external, /Added to the QA inbox/);
+  assert.doesNotMatch(external, /WARN Local preview/);
+  const allChecks = await runCli('doctor', '--previews');
+  assert.doesNotMatch(allChecks, /example\.test/);
+  const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+  assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 4);
+  database.close();
 });
 
 test('labelled viewport comparisons are served and survive undo', async () => {

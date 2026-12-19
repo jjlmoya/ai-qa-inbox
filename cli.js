@@ -8,7 +8,7 @@ import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
   ai-qa-inbox init [--update-skill]
-  ai-qa-inbox doctor [--url <local-inbox-url>]
+  ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
@@ -22,11 +22,13 @@ const commandHelp = {
 
 Ignore the local queue and install the bundled Agent Skill.
 --update-skill  Replace an existing project copy of the skill.`,
-  doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>]
+  doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
 
 Check the Node.js runtime and AI QA Inbox setup in this project.
 --url <url>  Also check the version reported by a local inbox server.
              Must be the root URL on 127.0.0.1, localhost, or [::1].
+--previews   Check pending entries for unreachable local preview links.
+             Only loopback URLs are checked; external links are skipped.
 This command is read-only; it never creates or changes project files.`,
   add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
 
@@ -41,7 +43,9 @@ Options:
 --before-image <path>  Baseline of the same changed area (pair with --image; up to 3 MB)
 --visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
 --commit <sha>         Commit identifier
---commit-url <url>     HTTP or HTTPS link for that commit`,
+--commit-url <url>     HTTP or HTTPS link for that commit
+
+Local preview URLs get a brief reachability check; warnings do not block saving.`,
   capture: `Usage: ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]
 
 Capture a preview using Playwright installed in the current project.
@@ -72,7 +76,7 @@ async function main() {
 
   const commands = {
     init: { 'update-skill': { type: 'boolean' } },
-    doctor: { url: { type: 'string' } },
+    doctor: { url: { type: 'string' }, previews: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
@@ -86,7 +90,7 @@ async function main() {
   const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
   const doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'] });
-  if (command === 'doctor') return diagnoseProject(doctorUrl);
+  if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
 
   const { DatabaseSync } = await import('node:sqlite');
@@ -153,7 +157,11 @@ async function main() {
       return inserted;
     });
     console.log(result.changes ? 'Added to the QA inbox.' : 'This commit is already in the QA inbox.');
-    if (result.changes) entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${warning}`));
+    if (result.changes) {
+      entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${warning}`));
+      const previewWarning = await checkLocalPreview(entry.url);
+      if (previewWarning) console.log(`WARN ${previewWarning}`);
+    }
   }
 
   if (command === 'clear') {
@@ -420,7 +428,7 @@ function initializeProject({ updateSkill = false } = {}) {
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 
-async function diagnoseProject(serverUrl = null) {
+async function diagnoseProject(serverUrl = null, checkPreviews = false) {
   const failures = [];
   const warnings = [];
   console.log(`AI QA Inbox doctor · ${version}`);
@@ -501,6 +509,7 @@ async function diagnoseProject(serverUrl = null) {
   }
 
   if (serverUrl) await diagnoseLocalServer(serverUrl, report);
+  if (checkPreviews) await diagnoseQueuedPreviews(report);
 
   if (failures.length) {
     console.log(`${failures.length} check${failures.length === 1 ? '' : 's'} failed.`);
@@ -509,6 +518,51 @@ async function diagnoseProject(serverUrl = null) {
     console.log(`${warnings.length} warning${warnings.length === 1 ? '' : 's'} found; review the setup before relying on it.`);
   } else {
     console.log('All checks passed.');
+  }
+}
+
+async function diagnoseQueuedPreviews(report) {
+  const databasePath = '.ai-qa-inbox/queue.sqlite';
+  if (!existsSync(databasePath)) {
+    report('INFO', 'No queue database exists, so there are no pending local previews to check.');
+    return;
+  }
+  let entries;
+  let db;
+  try {
+    const { DatabaseSync } = await import('node:sqlite');
+    db = new DatabaseSync(resolve(databasePath), { readOnly: true });
+    entries = db.prepare('SELECT summary, url FROM entries WHERE reviewed = 0 ORDER BY rowid DESC').all();
+  } catch (error) {
+    report('FAIL', `Could not read pending previews: ${error.message}`);
+    return;
+  } finally {
+    db?.close();
+  }
+
+  const previews = new Map();
+  for (const entry of entries) {
+    if (!isLocalPreview(entry.url)) continue;
+    const matching = previews.get(entry.url) || [];
+    matching.push(entry.summary);
+    previews.set(entry.url, matching);
+  }
+  if (!previews.size) {
+    report('INFO', 'No pending local preview URLs to check. External links were skipped.');
+    return;
+  }
+
+  const checks = [...previews.entries()];
+  for (let index = 0; index < checks.length; index += 4) {
+    const results = await Promise.all(checks.slice(index, index + 4).map(async ([url, summaries]) => ({
+      summaries,
+      warning: await checkLocalPreview(url),
+    })));
+    for (const { summaries, warning } of results) {
+      const sample = summaries.slice(0, 3).map(summary => summary.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 80)).join('; ');
+      const remainder = summaries.length > 3 ? `; and ${summaries.length - 3} more` : '';
+      report(warning ? 'WARN' : 'PASS', `Local preview for ${sample}${remainder}: ${warning || 'responded successfully.'}`);
+    }
   }
 }
 
@@ -529,6 +583,35 @@ async function diagnoseLocalServer(url, report) {
     }
   } catch (error) {
     report('FAIL', `Could not reach the local inbox server (${error.message}); check that serve is running and the URL is correct.`);
+  }
+}
+
+async function checkLocalPreview(value) {
+  const url = new URL(value);
+  if (!isLocalPreview(url)) return null;
+  try {
+    const response = await fetch(url, {
+      method: 'HEAD',
+      redirect: 'manual',
+      signal: AbortSignal.timeout(1_500),
+    });
+    const status = response.status;
+    await response.body?.cancel();
+    if (status >= 400) return `Local preview returned HTTP ${status}. Check the route before handing it to QA.`;
+    if (status >= 300) return 'Local preview redirected. Confirm the final page opens for the reviewer.';
+    return null;
+  } catch (error) {
+    const reason = error.name === 'TimeoutError' ? 'request timed out' : error.cause?.code || 'connection failed';
+    return `Local preview could not be reached (${reason}). Start its server and verify the URL before handing it to QA.`;
+  }
+}
+
+function isLocalPreview(value) {
+  try {
+    const url = value instanceof URL ? value : new URL(value);
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname.toLowerCase());
+  } catch {
+    return false;
   }
 }
 
