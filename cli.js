@@ -19,6 +19,13 @@ const help = `AI QA Inbox
 Run "ai-qa-inbox <command> --help" for command options.`;
 const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
+function terminalText(value, { preserveLineBreaks = false } = {}) {
+  const controls = preserveLineBreaks
+    ? /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g
+    : /[\u0000-\u001f\u007f-\u009f]/g;
+  return String(value).replace(controls, ' ');
+}
+
 const commandHelp = {
   init: `Usage: ai-qa-inbox init [--agent agents|codex|gemini|claude|copilot|cursor|cline] [--update-skill]
 
@@ -110,12 +117,11 @@ async function printReviewerFeedback(asJson) {
     if (asJson) console.log(JSON.stringify(feedback, null, 2));
     else if (!feedback.length) console.log('No reviewer feedback is waiting for the agent.');
     else {
-      const terminalText = value => value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, ' ');
       console.log(`Reviewer feedback waiting for the agent (${feedback.length}):`);
       for (const item of feedback) {
-        console.log(`\n${terminalText(item.summary)}${item.commit_ref ? ` · commit ${terminalText(item.commit_ref)}` : ''}`);
+        console.log(`\n${terminalText(item.summary, { preserveLineBreaks: true })}${item.commit_ref ? ` · commit ${terminalText(item.commit_ref, { preserveLineBreaks: true })}` : ''}`);
         console.log(`ID: ${item.id}`);
-        console.log(terminalText(item.feedback));
+        console.log(terminalText(item.feedback, { preserveLineBreaks: true }));
       }
     }
   } finally {
@@ -250,7 +256,7 @@ async function main() {
       ? 'Added to the QA inbox.'
       : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL or test notes.');
     if (result.changes) {
-      entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${warning}`));
+      entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${terminalText(warning)}`));
       const previewWarning = await checkLocalPreview(entry.url);
       if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);
     }
@@ -381,7 +387,7 @@ async function captureScreenshot(options) {
     if (screenshot.length > 3 * 1024 * 1024) throw new Error('The screenshot exceeds 3 MB. Capture a smaller area with --selector or reduce --viewport.');
     mkdirSync(dirname(options.output), { recursive: true });
     writeFileSync(options.output, screenshot);
-    console.log(`Captured ${options.selector ? `element “${options.selector}”` : 'viewport'} to ${options.output} (${options.width}×${options.height}).`);
+    console.log(`Captured ${options.selector ? `element “${terminalText(options.selector)}”` : 'viewport'} to ${options.output} (${options.width}×${options.height}).`);
   } finally {
     await browser?.close();
   }
@@ -709,7 +715,7 @@ async function diagnoseQueuedPreviews(report) {
       check: await checkLocalPreview(url),
     })));
     for (const { url, summaries, check } of results) {
-      const sample = summaries.slice(0, 3).map(summary => summary.replace(/[\u0000-\u001f\u007f]/g, ' ').slice(0, 80)).join('; ');
+      const sample = summaries.slice(0, 3).map(summary => terminalText(summary).slice(0, 80)).join('; ');
       const remainder = summaries.length > 3 ? `; and ${summaries.length - 3} more` : '';
       report(check.severity, `Local preview ${displayPreviewAddress(url)} for ${sample}${remainder}: ${check.message}`);
     }

@@ -1438,12 +1438,13 @@ test('add warns about mismatched screenshot dimensions for PNG, JPEG, all WebP v
   assert.doesNotMatch(matched, /WARN Screenshot dimensions differ/);
 
   const manifestPath = join(fixture, 'captures.json');
-  writeFileSync(manifestPath, JSON.stringify({ captures: [{ label: 'Mobile', before: 'before.png', after: 'after.png' }] }));
+  writeFileSync(manifestPath, JSON.stringify({ captures: [{ label: 'Mobile\u001b[31m\u009b[31m', before: 'before.png', after: 'after.png' }] }));
   const manifest = execFileSync(process.execPath, [
     cli, 'add', '--summary', 'Compare labelled captures', '--url', `${origin}/preview`,
     '--visuals-file', manifestPath, '--commit', 'test-dimensions-manifest',
   ], { cwd: fixture, encoding: 'utf8' });
-  assert.match(manifest, /WARN Screenshot dimensions differ: Mobile: before 40 × 24, after 48 × 24/);
+  assert.match(manifest, /WARN Screenshot dimensions differ: Mobile \[31m \[31m: before 40 × 24, after 48 × 24/);
+  assert.doesNotMatch(manifest, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
 });
 
 test('add warns about a broken local preview without blocking the inbox entry', async () => {
