@@ -53,13 +53,14 @@ async function waitForImage(page, selector) {
   }, selector);
 }
 
-const html = (await readFile(dashboardPath, 'utf8')).replace('<head>', '<head><base href="http://qa-inbox.test/">');
+const html = await readFile(dashboardPath, 'utf8');
 const browser = await chromium.launch({ headless: true });
 
 try {
   for (const viewport of [
     { name: 'desktop', width: 1280, height: 900, isMobile: false, hasTouch: false },
     { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
+    { name: 'narrow mobile', width: 320, height: 740, isMobile: true, hasTouch: true },
   ]) {
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
@@ -72,6 +73,9 @@ try {
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.route('http://qa-inbox.test/**', async route => {
       const { pathname } = new URL(route.request().url());
+      if (pathname === '/' || pathname === '/settings') {
+        return route.fulfill({ contentType: 'text/html', body: html });
+      }
       if (pathname === '/entries') {
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) });
       }
@@ -84,7 +88,10 @@ try {
       }
       return route.fulfill({ status: 404, body: 'Not found' });
     });
-    await page.setContent(html, { waitUntil: 'load' });
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.locator('.row').waitFor();
+    let inboxWidth = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
+    assert.ok(inboxWidth.document <= inboxWidth.viewport, `${viewport.name}: Inbox overflows horizontally (${inboxWidth.document}px > ${inboxWidth.viewport}px)`);
     await page.locator('.entry-compare').click();
     await waitForImage(page, '#comparison-image');
 
@@ -113,9 +120,29 @@ try {
     assert.ok(colorIs(pixel, 'red'), `${viewport.name}: dragging the divider must move the before edge; got ${pixel}`);
     pixel = await sample(page.locator('#comparison-wipe'), 0.85, 0.75);
     assert.ok(colorIs(pixel, 'green'), `${viewport.name}: dragging the divider must keep After visible beyond it; got ${pixel}`);
+
+    await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
+    await page.locator('#settings-page:not([hidden])').waitFor();
+    const settings = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      cards: [...document.querySelectorAll('.settings-card')].map(card => {
+        const bounds = card.getBoundingClientRect();
+        return { left: bounds.left, right: bounds.right };
+      }),
+    }));
+    assert.ok(settings.document <= settings.viewport, `${viewport.name}: Settings overflows horizontally (${settings.document}px > ${settings.viewport}px)`);
+    for (const card of settings.cards) {
+      assert.ok(card.left >= 0 && card.right <= settings.viewport, `${viewport.name}: a Settings card exceeds the viewport`);
+    }
+    await page.locator('#settings-order').selectOption('oldest');
+    assert.equal(await page.locator('#settings-saved').textContent(), 'Inbox order saved');
+    await page.locator('#reset-settings').click();
+    assert.equal(await page.locator('#settings-order').inputValue(), 'newest');
+    assert.equal(await page.locator('#settings-saved').textContent(), 'All preferences reset to defaults');
     assert.deepEqual(pageErrors, [], `${viewport.name}: browser reported page errors`);
 
-    console.log(`Comparison render passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
+    console.log(`Inbox, Settings, and comparison passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
     await context.close();
   }
 } finally {
