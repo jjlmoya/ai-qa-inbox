@@ -13,7 +13,7 @@ permissions:
 
 concurrency:
   group: ai-qa-inbox-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:
