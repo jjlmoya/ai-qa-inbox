@@ -8,9 +8,9 @@ import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
   ai-qa-inbox init [--agent agents|codex|gemini|claude|copilot|cursor|cline] [--update-skill]
-  ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
+  ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--json]
-  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--details <text> | --details-file <path>]
+  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--details <text> | --details-file <path>] [--json]
   ai-qa-inbox feedback [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
@@ -70,6 +70,7 @@ Options:
 --url <url>            Replace its HTTP or HTTPS preview URL
 --details <text>       Replace its test notes (an empty string clears them)
 --details-file <path>  Read replacement test notes from a file instead
+--json                 Print the update result and structured warnings for agents
 
 Provide at least one of --url or --details. Local preview URLs get a brief reachability check;
 warnings do not block the update. If the handoff has no test steps, the CLI warns but still saves it.`,
@@ -140,7 +141,7 @@ async function main() {
     init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' }, json: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, json: { type: 'boolean' } },
-    update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' } },
+    update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, json: { type: 'boolean' } },
     feedback: { json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
@@ -216,25 +217,44 @@ async function main() {
 
   if (command === 'update') {
     try {
-      const entry = db.prepare('SELECT url, details FROM entries WHERE commit_ref = ?').get(update.commit);
+      const entry = db.prepare('SELECT id, url, details FROM entries WHERE commit_ref = ?').get(update.commit);
       if (!entry) throw new Error('No inbox entry matches that commit reference.');
       const fields = [];
       const params = [];
+      const updatedFields = [];
       if (update.url !== undefined) {
         fields.push('url = ?');
         params.push(update.url);
+        updatedFields.push('url');
       }
       if (update.details !== undefined) {
         fields.push('details = ?');
         params.push(update.details);
+        updatedFields.push('details');
       }
       params.push(update.commit);
       db.prepare(`UPDATE entries SET ${fields.join(', ')} WHERE commit_ref = ?`).run(...params);
-      console.log('Updated the existing QA inbox entry.');
-      if (!(update.details ?? entry.details)) console.log('WARN No test steps are saved on this handoff. Add --details or --details-file so the reviewer knows what to check.');
+      const warnings = [];
+      if (!(update.details ?? entry.details)) warnings.push({
+        code: 'missing_test_steps',
+        severity: 'WARN',
+        message: 'No test steps are saved on this handoff. Add --details or --details-file so the reviewer knows what to check.',
+        remediation: 'Run ai-qa-inbox update --commit <sha> --details "Steps the reviewer can follow".',
+      });
       if (update.url !== undefined) {
         const previewWarning = await checkLocalPreview(update.url);
-        if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);
+        if (previewWarning.severity !== 'PASS') warnings.push({
+          code: previewWarning.severity === 'FAIL' ? 'preview_unavailable' : 'preview_needs_review',
+          severity: previewWarning.severity,
+          message: previewWarning.message,
+          remediation: previewWarning.remediation,
+        });
+      }
+      if (values.json) {
+        console.log(JSON.stringify({ result: 'updated', id: entry.id, commit: update.commit, updated: updatedFields, warnings }, null, 2));
+      } else {
+        console.log('Updated the existing QA inbox entry.');
+        warnings.forEach(warning => console.log(`WARN ${warning.message}`));
       }
     } finally {
       db.close();

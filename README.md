@@ -158,17 +158,17 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | Command | What it does |
 | --- | --- |
 | `ai-qa-inbox init [--agent agents\|codex\|gemini\|claude\|copilot\|cursor\|cline] [--update-skill]` | Ignore the local database and install the Agent Skill in the selected agent's project skill folder; replace an existing copy only with `--update-skill` |
-| `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
+| `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
 | `ai-qa-inbox feedback [--json]` | Read reviewer notes on pending changes so an agent can address them in the next authorized iteration |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>] [--json]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit; `--json` returns the result, entry ID, commit, and structured warnings |
-| `ai-qa-inbox update --commit <sha> [--url <url>] [--details <text> or --details-file <path>]` | Correct an existing entry's preview URL or test notes without replacing screenshots or review state |
+| `ai-qa-inbox update --commit <sha> [--url <url>] [--details <text> or --details-file <path>] [--json]` | Correct an existing entry's preview URL or test notes without replacing screenshots or review state; `--json` returns changed fields and structured warnings |
 | `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
 | `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
 
 See the [command reference](docs/commands.md) for all flags and behavior, or [troubleshooting](docs/troubleshooting.md) for setup help.
-For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox doctor --previews` to check pending local preview links (the output omits query strings), `npx ai-qa-inbox feedback` to read reviewer notes, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. Check the installed version with `npx ai-qa-inbox --version`.
+For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox doctor --previews` to check pending local preview links (the output omits query strings), `npx ai-qa-inbox feedback` to read reviewer notes, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. `add --json`, `update --json`, and `doctor --json` give integrations stable result fields and warning codes with recovery instructions, so an agent can repair a handoff without interpreting human-facing output. Check the installed version with `npx ai-qa-inbox --version`.
 
 ## Requirements and privacy
 

@@ -79,10 +79,29 @@ When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a n
 ## `update`
 
 ```sh
-npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md]
+npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md] [--json]
 ```
 
 Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--details`, or both. Use an empty `--details ""` to clear the notes; the command then warns that the handoff has no test steps but still saves it. Replacement notes are limited to 1,000 characters, and `--details` and `--details-file` cannot be combined. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, commit details, reviewer feedback, and review state.
+
+For scripts and agent integrations, add `--json` to print one object with `result: "updated"`, the entry `id`, `commit`, changed field names, and structured `warnings`. Each warning has a stable `code`, `severity`, and `message`; supported warnings also include `remediation`. A successful update with an unavailable local preview, for example, returns `preview_unavailable` and the recovery guidance used by `add --json`.
+
+```json
+{
+  "result": "updated",
+  "id": "<entry-id>",
+  "commit": "abc123",
+  "updated": ["url", "details"],
+  "warnings": [
+    {
+      "code": "preview_unavailable",
+      "severity": "FAIL",
+      "message": "Local preview could not be reached (ECONNREFUSED). Start its server and verify the URL. If it moved to another port, run `ai-qa-inbox update --commit <sha> --url <url>` or edit the Preview URL in the Inbox.",
+      "remediation": "Start the app server and verify the URL. If it moved to another port, run `ai-qa-inbox update --commit <sha> --url <url>` or edit the Preview URL in the Inbox."
+    }
+  ]
+}
+```
 
 ## `capture`
 

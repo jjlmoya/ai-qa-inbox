@@ -236,6 +236,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   const updateHelp = execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(updateHelp, /Usage: ai-qa-inbox update --commit <sha>/);
   assert.match(updateHelp, /without replacing its screenshots or review state/);
+  assert.match(updateHelp, /--json\s+Print the update result and structured warnings for agents/);
   const emptyFeedbackProject = join(project, 'empty-feedback-project');
   mkdirSync(emptyFeedbackProject);
   assert.equal(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: emptyFeedbackProject, encoding: 'utf8' }), '[]\n');
@@ -1749,6 +1750,18 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.image_url}`)).arrayBuffer()), afterImage);
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.before_image_url}`)).arrayBuffer()), beforeImage);
 
+  const jsonUpdate = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--url', updatedUrl,
+    '--details', 'Check the current page.', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.equal(jsonUpdate.result, 'updated');
+  assert.equal(jsonUpdate.id, entry.id);
+  assert.equal(jsonUpdate.commit, 'test-update-preview');
+  assert.deepEqual(jsonUpdate.updated, ['url', 'details']);
+  assert.deepEqual(jsonUpdate.warnings.map(({ code, severity, remediation }) => ({ code, severity, remediation: Boolean(remediation) })), [
+    { code: 'preview_unavailable', severity: 'FAIL', remediation: true },
+  ]);
+
   const clearedNotes = execFileSync(process.execPath, [cli, 'update', '--commit', 'test-update-preview', '--details', ''], {
     cwd: project, encoding: 'utf8',
   });
@@ -1758,6 +1771,15 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.equal(updated.url, updatedUrl, 'Updating notes alone must preserve the preview URL.');
   assert.equal(updated.reviewed, 1);
   assert.equal(updated.review_feedback, 'Keep the focused capture.');
+
+  const jsonMissingSteps = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--details', '', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.equal(jsonMissingSteps.result, 'updated');
+  assert.deepEqual(jsonMissingSteps.updated, ['details']);
+  assert.deepEqual(jsonMissingSteps.warnings.map(({ code, severity, remediation }) => ({ code, severity, remediation: Boolean(remediation) })), [
+    { code: 'missing_test_steps', severity: 'WARN', remediation: true },
+  ]);
 
   const duplicate = execFileSync(process.execPath, [
     cli, 'add', '--summary', 'Replacement summary should be ignored', '--url', `${origin}/`,
