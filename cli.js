@@ -207,7 +207,7 @@ async function main() {
   if (command === 'update') {
     try {
       const entry = db.prepare('SELECT url, details FROM entries WHERE commit_ref = ?').get(update.commit);
-      if (!entry) throw new Error(`No inbox entry found for commit ${update.commit}.`);
+      if (!entry) throw new Error('No inbox entry matches that commit reference.');
       const fields = [];
       const params = [];
       if (update.url !== undefined) {

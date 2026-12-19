@@ -1590,10 +1590,11 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.equal(updated.details, '', 'A duplicate add must not overwrite data; the update command is explicit.');
 
   assert.throws(() => execFileSync(process.execPath, [
-    cli, 'update', '--commit', 'missing-update-target', '--url', updatedUrl,
+    cli, 'update', '--commit', 'missing-update-\u001b[2J-target', '--url', updatedUrl,
   ], { cwd: project, stdio: 'pipe' }), error => {
     assert.equal(error.status, 1);
-    assert.match(error.stderr.toString(), /No inbox entry found for commit missing-update-target/);
+    assert.match(error.stderr.toString(), /No inbox entry matches that commit reference/);
+    assert.doesNotMatch(error.stderr.toString(), /\u001b/);
     return true;
   });
 });
