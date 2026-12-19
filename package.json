@@ -8,7 +8,8 @@
   },
   "scripts": {
     "test": "node --test",
-    "test:visual": "node scripts/check-comparison-render.mjs"
+    "test:visual": "node scripts/check-comparison-render.mjs",
+    "docs:screenshots": "node scripts/capture-readme-screenshots.mjs"
   },
   "engines": {
     "node": ">=22.13"
