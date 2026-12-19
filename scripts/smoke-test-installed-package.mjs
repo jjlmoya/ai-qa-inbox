@@ -41,6 +41,7 @@ async function waitForDashboard() {
 }
 
 async function waitForExit() {
+  if (server.exitCode !== null || server.signalCode !== null) return [server.exitCode, server.signalCode];
   return new Promise((resolveExit, reject) => {
     const timer = setTimeout(() => reject(new Error('serve did not stop cleanly after SIGINT.')), 5_000);
     server.once('exit', (code, signal) => {
@@ -82,7 +83,7 @@ try {
     assert.equal(code, 0, `serve exited unexpectedly (${signal || code}).`);
   }
 } finally {
-  if (server && server.exitCode === null) {
+  if (server && server.exitCode === null && server.signalCode === null) {
     server.kill(process.platform === 'win32' ? undefined : 'SIGKILL');
     await once(server, 'exit').catch(() => {});
   }
