@@ -59,6 +59,6 @@ npx --no-install ai-qa-inbox add --summary "Improve profile responsiveness" --ur
 
 ## Set up and keep working
 
-For first-time setup, install the package if needed with `npm install --save-dev ai-qa-inbox`, then run `npx --no-install ai-qa-inbox init` from the project root. It adds the local queue to `.gitignore` and installs this skill if it is missing.
+For first-time setup, install the package if needed with `npm install --save-dev ai-qa-inbox`, then run `npx --no-install ai-qa-inbox init` from the project root. It adds the local queue to `.gitignore` and installs this skill if it is missing. Use `--agent claude` or `--agent copilot` when the project uses `.claude/skills/` or `.github/skills/` for skill discovery.
 
 After handing off a change, continue with the next task already authorized by the user. Do not wait for a checkbox, ask the human to approve an entry before continuing, mark your own entries reviewed, or run cleanup unless the human asks. Use the existing inbox for the project; stop only when the authorized work is complete or a separate blocker actually prevents progress.

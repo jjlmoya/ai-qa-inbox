@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Let `init` install the bundled Agent Skill in Codex, Claude Code, or GitHub Copilot project skill folders, and have `doctor` check each supported location.
 - Reorganize the bundled Agent Skill into clear handoff, preview-check, visual-capture, and setup steps.
 - Offer a direct way to clear a search or change the status view when Inbox filters hide every entry.
 - Render long inboxes in batches of 50 while keeping search and Markdown export across the complete queue, and announce the loaded and matching counts to screen readers.

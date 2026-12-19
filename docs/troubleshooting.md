@@ -26,11 +26,11 @@ Run `npx ai-qa-inbox doctor` to check whether Playwright and its Chromium browse
 
 ## My coding agent does not add changes to the inbox
 
-Run `npx ai-qa-inbox init` from the project root and confirm `.agents/skills/ai-qa-inbox/SKILL.md` exists. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with:
+Run `npx ai-qa-inbox init` from the project root, then `npx ai-qa-inbox doctor` to check the installed skill. The default path is `.agents/skills/ai-qa-inbox/SKILL.md`; use `init --agent claude` for `.claude/skills/` or `init --agent copilot` for `.github/skills/`. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with the matching agent option and `--update-skill`:
 
 ```sh
 npm install --save-dev ai-qa-inbox@latest
-npx ai-qa-inbox init --update-skill
+npx ai-qa-inbox init --agent claude --update-skill
 ```
 
 If the agent still does not use repository skills, ask it to follow the `add` example in the [command reference](commands.md); an entry needs a summary, a reachable preview URL, and short test notes.

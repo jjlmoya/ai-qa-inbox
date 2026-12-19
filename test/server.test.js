@@ -166,6 +166,19 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   assert.match(runInit('--update-skill'), /Updated agent skill/);
   assert.equal(readFileSync(skillPath, 'utf8'), bundledSkill);
   assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
+
+  const claudeSkillPath = join(initProject, '.claude', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'claude'), /Installed agent skill for Claude Code/);
+  assert.equal(readFileSync(claudeSkillPath, 'utf8'), bundledSkill);
+  writeFileSync(claudeSkillPath, 'custom Claude skill');
+  assert.match(runInit('--agent', 'claude'), /Kept existing agent skill for Claude Code/);
+  assert.match(runInit('--agent', 'claude', '--update-skill'), /Updated agent skill for Claude Code/);
+  assert.equal(readFileSync(claudeSkillPath, 'utf8'), bundledSkill);
+
+  const copilotSkillPath = join(initProject, '.github', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'copilot'), /Installed agent skill for GitHub Copilot/);
+  assert.equal(readFileSync(copilotSkillPath, 'utf8'), bundledSkill);
+  assert.throws(() => runInit('--agent', 'unknown'), /Unknown skill target/);
 });
 
 test('CLI subcommand help shows relevant options without parsing them as arguments', () => {
@@ -220,6 +233,15 @@ test('doctor checks project setup without creating or changing files', () => {
 
   runInit('--update-skill');
   assert.match(runDoctor(), /installed Agent Skill matches this package/);
+  assert.equal(existsSync(database), false);
+
+  runInit('--agent', 'claude');
+  const claudeSkill = join(doctorProject, '.claude', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runDoctor(), /installed Claude Code skill matches this package/);
+  writeFileSync(claudeSkill, 'custom Claude skill');
+  assert.match(runDoctor(), /installed Claude Code skill differs/);
+  assert.match(runInit('--agent', 'claude', '--update-skill'), /Updated agent skill for Claude Code/);
+  assert.match(runDoctor(), /installed Claude Code skill matches this package/);
   assert.equal(existsSync(database), false);
 
   const playwrightPath = join(doctorProject, 'node_modules', 'playwright');

@@ -115,7 +115,14 @@ npx ai-qa-inbox add --summary "Improve profile responsiveness" --url http://loca
 
 ## Connect your agent
 
-`init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`. Compatible agents can use its concise checklist for preview links, test notes, before/after captures, and continuing after handoff, without waiting for you to finish reviewing earlier entries. If `init` finds an existing skill at that path, it leaves it unchanged.
+`init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`, the default location used by Codex and supported by GitHub Copilot. Choose another native project skill folder with `--agent claude` or `--agent copilot`:
+
+```sh
+npx ai-qa-inbox init --agent claude  # .claude/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent copilot # .github/skills/ai-qa-inbox/
+```
+
+Compatible agents can use its concise checklist for preview links, test notes, before/after captures, and continuing after handoff, without waiting for you to finish reviewing earlier entries. If `init` finds an existing skill at that path, it leaves it unchanged. To refresh after upgrading, add `--update-skill` to the same command.
 
 To upgrade the local package and refresh the installed skill, run both commands from the project root:
 
@@ -130,8 +137,8 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 
 | Command | What it does |
 | --- | --- |
-| `ai-qa-inbox init [--update-skill]` | Ignore the local database and install the Agent Skill; replace an existing copy only with `--update-skill` |
-| `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]` | Check Node.js, SQLite, Git ignore setup, the installed Agent Skill, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
+| `ai-qa-inbox init [--agent agents\|claude\|copilot] [--update-skill]` | Ignore the local database and install the Agent Skill in the selected agent's project skill folder; replace an existing copy only with `--update-skill` |
+| `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit |
 | `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |

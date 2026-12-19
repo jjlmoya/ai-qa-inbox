@@ -7,16 +7,18 @@ Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to 
 
 ```sh
 npx ai-qa-inbox init
+npx ai-qa-inbox init --agent claude
+npx ai-qa-inbox init --agent copilot
 ```
 
-Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill at `.agents/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
+Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`; pass `--agent claude` for `.claude/skills/ai-qa-inbox/SKILL.md` or `--agent copilot` for `.github/skills/ai-qa-inbox/SKILL.md`. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
 
 ```sh
 npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
 
-The explicit flag replaces the existing project copy of the skill with the version bundled in the newly installed package.
+The explicit flag replaces the existing project copy of the skill in the selected agent folder with the version bundled in the newly installed package. The default folder works with Codex and GitHub Copilot; see [Claude Code's skills guide](https://code.claude.com/docs/en/skills) and [GitHub Copilot's skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills) for agent discovery behavior.
 
 If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain. If clipboard access is blocked, the prompt opens selected for manual copying.
 

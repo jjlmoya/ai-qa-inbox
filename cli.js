@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 
 const help = `AI QA Inbox
-  ai-qa-inbox init [--update-skill]
+  ai-qa-inbox init [--agent agents|claude|copilot] [--update-skill]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
@@ -18,9 +18,10 @@ Run "ai-qa-inbox <command> --help" for command options.`;
 const version = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 const commandHelp = {
-  init: `Usage: ai-qa-inbox init [--update-skill]
+  init: `Usage: ai-qa-inbox init [--agent agents|claude|copilot] [--update-skill]
 
 Ignore the local queue and install the bundled Agent Skill.
+--agent <name>  Install to the selected project's skill folder (default: agents).
 --update-skill  Replace an existing project copy of the skill.`,
   doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
 
@@ -78,7 +79,7 @@ async function main() {
   if (!command || command === '--help') return console.log(help);
 
   const commands = {
-    init: { 'update-skill': { type: 'boolean' } },
+    init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
@@ -92,7 +93,7 @@ async function main() {
   const port = command === 'serve' ? parsePort(values.port) : null;
   const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
   const doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
-  if (command === 'init') return initializeProject({ updateSkill: values['update-skill'] });
+  if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], agent: values.agent });
   if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
 
@@ -415,7 +416,21 @@ function screenshotDimensionWarning(label, before, after) {
   return `${label}: before ${before.width} × ${before.height}, after ${after.width} × ${after.height}. Capture the same route, viewport, and scroll position for a clearer comparison.`;
 }
 
-function initializeProject({ updateSkill = false } = {}) {
+const skillAgentDirectories = {
+  agents: '.agents/skills',
+  claude: '.claude/skills',
+  copilot: '.github/skills',
+};
+
+const installedSkillDirectories = [
+  ['Agent Skill', '.agents/skills', 'agents'],
+  ['Claude Code skill', '.claude/skills', 'claude'],
+  ['GitHub Copilot skill', '.github/skills', 'copilot'],
+];
+
+function initializeProject({ updateSkill = false, agent = 'agents' } = {}) {
+  const skillDirectory = skillAgentDirectories[agent];
+  if (!skillDirectory) throw new Error(`Unknown skill target “${agent}”. Choose agents, claude, or copilot.`);
   const ignorePath = '.gitignore';
   let ignoreContent = '';
   try {
@@ -432,7 +447,7 @@ function initializeProject({ updateSkill = false } = {}) {
     writeFileSync(ignorePath, `${ignoreContent}${separator}.ai-qa-inbox/${newline}`);
   }
 
-  const skillPath = '.agents/skills/ai-qa-inbox/SKILL.md';
+  const skillPath = `${skillDirectory}/ai-qa-inbox/SKILL.md`;
   const skillAlreadyPresent = existsSync(skillPath);
   if (!skillAlreadyPresent || updateSkill) {
     mkdirSync(dirname(skillPath), { recursive: true });
@@ -441,7 +456,7 @@ function initializeProject({ updateSkill = false } = {}) {
 
   console.log('Initialized AI QA Inbox.');
   console.log(`- ${alreadyIgnored ? 'Already ignored' : 'Added'} .ai-qa-inbox/ in .gitignore.`);
-  console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill at ${skillPath}.`);
+  console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill${agent === 'agents' ? '' : ` for ${agent === 'claude' ? 'Claude Code' : 'GitHub Copilot'}`} at ${skillPath}.`);
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 
@@ -478,17 +493,21 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false) {
     report('WARN', 'The local queue is not ignored by Git; run `npx ai-qa-inbox init`.');
   }
 
-  const skillPath = '.agents/skills/ai-qa-inbox/SKILL.md';
-  if (!existsSync(skillPath)) {
+  const installedSkills = installedSkillDirectories
+    .map(([label, directory, agent]) => [label, directory, agent, `${directory}/ai-qa-inbox/SKILL.md`])
+    .filter(([, , , path]) => existsSync(path));
+  if (!installedSkills.length) {
     report('WARN', 'The Agent Skill is not installed; run `npx ai-qa-inbox init`.');
   } else {
-    try {
-      const installedSkill = readFileSync(skillPath, 'utf8');
-      const bundledSkill = readFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), 'utf8');
-      if (installedSkill === bundledSkill) report('PASS', 'The installed Agent Skill matches this package.');
-      else report('WARN', 'The installed Agent Skill differs; review it or update with `npx ai-qa-inbox init --update-skill`.');
-    } catch (error) {
-      report('FAIL', `Could not read the Agent Skill: ${error.message}`);
+    const bundledSkill = readFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), 'utf8');
+    for (const [agentName, , agent, skillPath] of installedSkills) {
+      try {
+        const installedSkill = readFileSync(skillPath, 'utf8');
+        if (installedSkill === bundledSkill) report('PASS', `The installed ${agentName} matches this package (${skillPath}).`);
+        else report('WARN', `The installed ${agentName} differs (${skillPath}); review it or update with npx ai-qa-inbox init --agent ${agent} --update-skill.`);
+      } catch (error) {
+        report('FAIL', `Could not read the ${agentName} skill at ${skillPath}: ${error.message}`);
+      }
     }
   }
 
