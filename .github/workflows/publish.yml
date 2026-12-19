@@ -10,13 +10,38 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
-  group: ai-qa-inbox-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: false
+  group: ai-qa-inbox-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
+  cancel-in-progress: true
 
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      run_checks: ${{ steps.decision.outputs.run_checks }}
+    steps:
+      - id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          run_checks=true
+          if [[ "$EVENT_NAME" == "push" && "$REF_TYPE" == "branch" ]]; then
+            open_pr_count=$(gh pr list --repo "$REPOSITORY" --state open --head "$REPOSITORY_OWNER:$REF_NAME" --json number --jq 'length')
+            if (( open_pr_count > 0 )); then run_checks=false; fi
+          fi
+          echo "run_checks=$run_checks" >> "$GITHUB_OUTPUT"
+          echo "Run full CI: $run_checks"
+
   test:
+    needs: prepare
+    if: needs.prepare.outputs.run_checks == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -33,6 +58,8 @@ jobs:
         run: npm test
 
   visual:
+    needs: prepare
+    if: needs.prepare.outputs.run_checks == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -48,7 +75,8 @@ jobs:
         run: npm run test:visual
 
   package:
-    needs: [test, visual]
+    needs: [prepare, test, visual]
+    if: needs.prepare.outputs.run_checks == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -80,8 +108,8 @@ jobs:
           node "$GITHUB_WORKSPACE/scripts/smoke-test-installed-package.mjs"
 
   publish:
-    needs: package
-    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    needs: [prepare, package]
+    if: needs.prepare.outputs.run_checks == 'true' && (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
     runs-on: ubuntu-latest
     permissions:
       contents: write
