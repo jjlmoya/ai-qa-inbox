@@ -32,7 +32,7 @@ const commandHelp = {
 Ignore the local queue and install the bundled Agent Skill.
 --agent <name>  Install to the selected project's skill folder (agents, codex, gemini, claude, copilot, cursor, or cline; default: agents).
 --update-skill  Replace an existing project copy of the skill.`,
-  doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
+  doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]
 
 Check the Node.js runtime and AI QA Inbox setup in this project.
 Also check optional Playwright/Chromium capture setup and queue integrity.
@@ -41,6 +41,7 @@ Also check optional Playwright/Chromium capture setup and queue integrity.
 --previews   Check pending local preview links; flag wildcard bind addresses.
              External hosts are skipped. Unreachable routes and most HTTP errors fail.
              HTTP 401/403, redirects, and 405/501 are warnings.
+--json       Print checks, severity counts, and overall status as one JSON object.
 This command is read-only; it never creates or changes project files.`,
   add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
 
@@ -137,7 +138,7 @@ async function main() {
 
   const commands = {
     init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' } },
-    doctor: { url: { type: 'string' }, previews: { type: 'boolean' } },
+    doctor: { url: { type: 'string' }, previews: { type: 'boolean' }, json: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, json: { type: 'boolean' } },
     update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' } },
     feedback: { json: { type: 'boolean' } },
@@ -154,7 +155,7 @@ async function main() {
   const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
   const doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], agent: values.agent });
-  if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews);
+  if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews, values.json);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
   if (command === 'feedback') return printReviewerFeedback(values.json);
   if (command === 'update' && !existsSync(resolve('.ai-qa-inbox/queue.sqlite'))) {
@@ -598,13 +599,15 @@ function initializeProject({ updateSkill = false, agent = 'agents' } = {}) {
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 
-async function diagnoseProject(serverUrl = null, checkPreviews = false) {
+async function diagnoseProject(serverUrl = null, checkPreviews = false, asJson = false) {
   const failures = [];
   const warnings = [];
-  console.log(`AI QA Inbox doctor · ${version}`);
+  const checks = [];
+  if (!asJson) console.log(`AI QA Inbox doctor · ${version}`);
   const report = (state, message) => {
     message = terminalText(message);
-    console.log(`  ${state} ${message}`);
+    checks.push({ status: state.toLowerCase(), message });
+    if (!asJson) console.log(`  ${state} ${message}`);
     if (state === 'FAIL') failures.push(message);
     if (state === 'WARN') warnings.push(message);
   };
@@ -688,9 +691,16 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false) {
   if (serverUrl) await diagnoseLocalServer(serverUrl, report);
   if (checkPreviews) await diagnoseQueuedPreviews(report);
 
-  if (failures.length) {
+  if (failures.length) process.exitCode = 1;
+  if (asJson) {
+    const summary = Object.fromEntries(['pass', 'info', 'warn', 'fail'].map(status => [
+      status,
+      checks.filter(check => check.status === status).length,
+    ]));
+    const status = failures.length ? 'fail' : warnings.length ? 'warning' : 'pass';
+    console.log(JSON.stringify({ version, status, summary, checks }));
+  } else if (failures.length) {
     console.log(`${failures.length} check${failures.length === 1 ? '' : 's'} failed.`);
-    process.exitCode = 1;
   } else if (warnings.length) {
     console.log(`${warnings.length} warning${warnings.length === 1 ? '' : 's'} found; review the setup before relying on it.`);
   } else {

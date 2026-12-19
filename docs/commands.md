@@ -31,9 +31,12 @@ If the inbox is empty, use **Copy agent setup prompt** and paste it into your co
 ```sh
 npx ai-qa-inbox doctor
 npx ai-qa-inbox doctor --url http://127.0.0.1:4317/
+npx ai-qa-inbox doctor --previews --json
 ```
 
 Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` is ignored by Git, every installed Agent Skill in `.agents/skills`, `.claude/skills`, `.github/skills`, `.cursor/skills`, and `.cline/skills` matches the package, Playwright and its Chromium browser executable are available for optional screenshot capture, and an existing queue database passes SQLite's quick integrity check. If Playwright is installed but its Chromium browser is missing, `doctor` prints the install command; Google Chrome can also be used with `capture --browser chrome`. Pass `--url` to compare a running local Inbox server's `X-AI-QA-Inbox-Version` with this CLI. Because this is an explicit version check, `doctor` exits with an error if the server is unreachable, outdated, or does not report its version. The URL must point to the root of a server on `127.0.0.1`, `localhost`, or `[::1]`; remote hosts and paths are rejected. Use `--previews` to check pending local preview links; external URLs are skipped. Diagnostics show the local origin and route while omitting query strings and fragments. Wildcard bind URLs such as `0.0.0.0` and `[::]` fail without being probed because reviewers cannot open them. An unreachable local preview or most HTTP errors make `doctor` exit with an error. Authentication responses, redirects, and servers that reject `HEAD` with 405 or 501 are reported as warnings and need a manual browser check. The checks are read-only and never change entries or stop processes.
+
+Add `--json` when a script or agent needs to consume the result without parsing terminal text. Standard output contains one object with the package `version`, an overall `status` (`pass`, `warning`, or `fail`), counts in `summary` (`pass`, `info`, `warn`, and `fail`), and a `checks` array of `{ "status", "message" }` objects. Warnings keep the exit code at 0; failed checks still exit with code 1.
 
 ## `add`
 

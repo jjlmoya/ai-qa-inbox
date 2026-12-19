@@ -257,6 +257,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(doctorHelp, /optional Playwright\/Chromium capture setup and queue integrity/);
   assert.match(doctorHelp, /Unreachable routes and most HTTP errors fail/);
   assert.match(doctorHelp, /HTTP 401\/403, redirects, and 405\/501 are warnings/);
+  assert.match(doctorHelp, /--json\s+Print checks, severity counts, and overall status as one JSON object/);
   const serveHelp = execFileSync(process.execPath, [cli, 'serve', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(serveHelp, /Keep this process running[\s\S]*press Ctrl\+C to stop it cleanly/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
@@ -278,6 +279,12 @@ test('doctor checks project setup without creating or changing files', () => {
   assert.match(missingSetup, /Optional screenshot capture is not set up/);
   assert.match(missingSetup, /database will be created/);
   assert.equal(existsSync(database), false);
+  const missingSetupJson = JSON.parse(execFileSync(process.execPath, [cli, 'doctor', '--json'], { cwd: doctorProject, encoding: 'utf8' }));
+  assert.equal(missingSetupJson.status, 'warning');
+  assert.equal(missingSetupJson.version, JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
+  assert.equal(missingSetupJson.summary.warn, missingSetupJson.checks.filter(check => check.status === 'warn').length);
+  assert.ok(missingSetupJson.checks.some(check => check.status === 'warn' && check.message.includes('not ignored by Git')));
+  assert.equal(existsSync(database), false, 'JSON diagnostics must remain read-only.');
 
   const runInit = (...args) => execFileSync(process.execPath, [cli, 'init', ...args], { cwd: doctorProject, encoding: 'utf8' });
   runInit();
@@ -338,6 +345,14 @@ test('doctor fails safely on a corrupt queue database without changing it', () =
   assert.throws(() => execFileSync(process.execPath, [cli, 'doctor'], { cwd: doctorProject, encoding: 'utf8' }), error => {
     assert.equal(error.status, 1);
     assert.match(error.stdout, /FAIL Could not read the queue database/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [cli, 'doctor', '--json'], { cwd: doctorProject, encoding: 'utf8' }), error => {
+    assert.equal(error.status, 1);
+    const diagnostics = JSON.parse(error.stdout.toString());
+    assert.equal(diagnostics.status, 'fail');
+    assert.equal(diagnostics.summary.fail, 1);
+    assert.ok(diagnostics.checks.some(check => check.status === 'fail' && check.message.includes('Could not read the queue database')));
     return true;
   });
   assert.deepEqual(readFileSync(database), corruptBytes);
@@ -1653,6 +1668,13 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     const warningOnlyChecks = await runCli('doctor', '--previews');
     assert.equal(warningOnlyChecks.code, 0);
     assert.match(warningOnlyChecks.output, /\d+ warnings found; review the setup/);
+    const warningOnlyJson = await runCli('doctor', '--previews', '--json');
+    assert.equal(warningOnlyJson.code, 0);
+    const diagnostics = JSON.parse(warningOnlyJson.output);
+    assert.equal(diagnostics.status, 'warning');
+    assert.equal(diagnostics.summary.warn, diagnostics.checks.filter(check => check.status === 'warn').length);
+    assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.message.includes('HTTP 401')));
+    assert.doesNotMatch(warningOnlyJson.output, /qa-secret-must-not-appear/);
   } finally {
     await new Promise((resolve, reject) => preview.close(error => error ? reject(error) : resolve()));
   }
