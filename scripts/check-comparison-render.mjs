@@ -11,6 +11,7 @@ const fixture = [{
   url: 'http://localhost:3000/profile/',
   details: 'Inspect the card after changing its background.',
   reviewed: 0,
+  created_at: Date.UTC(2026, 11, 18, 19, 30),
   image_label: 'Before / after',
   image_url: `/entries/${entryId}/image`,
   before_image_url: `/entries/${entryId}/before-image`,
@@ -102,6 +103,8 @@ try {
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    assert.ok((await page.locator('.entry-time').first().textContent()).startsWith('Added '), `${viewport.name}: the handoff arrival time must be visible`);
+    assert.equal(await page.locator('.entry-time').first().getAttribute('datetime'), '2026-12-18T19:30:00.000Z');
     const projectName = await page.locator('#project-name').textContent();
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, value: true });
