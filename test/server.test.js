@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve, sep } from 'node:path';
+import { basename, dirname, join, resolve, sep } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { after, afterEach, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +30,18 @@ test('dashboard inline script parses as JavaScript', () => {
   assert.ok(scriptStart >= 0 && scriptEnd > scriptStart);
   const source = dashboard.slice(scriptStart + '<script>'.length, scriptEnd);
   assert.doesNotThrow(() => new Script(source));
+});
+
+test('reader-facing Markdown keeps its local links valid', () => {
+  for (const relativePath of ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/troubleshooting.md', 'skills/ai-qa-inbox/SKILL.md']) {
+    const markdownPath = join(root, relativePath);
+    const markdown = readFileSync(markdownPath, 'utf8');
+    for (const match of markdown.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
+      const destination = decodeURIComponent(match[1].split(/[?#]/, 1)[0]);
+      if (!destination || /^(https?:|mailto:|data:)/i.test(destination)) continue;
+      assert.ok(existsSync(resolve(dirname(markdownPath), destination)), `Broken local link in ${relativePath}: ${match[1]}`);
+    }
+  }
 });
 
 test('package smoke test resolves the install from its current working directory', () => {
