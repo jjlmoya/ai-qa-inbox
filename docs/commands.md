@@ -11,9 +11,11 @@ npx ai-qa-inbox init --agent claude
 npx ai-qa-inbox init --agent copilot
 npx ai-qa-inbox init --agent cursor
 npx ai-qa-inbox init --agent cline
+npx ai-qa-inbox init --agent codex
+npx ai-qa-inbox init --agent gemini
 ```
 
-Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`, shared by Codex and recognized by Gemini CLI, GitHub Copilot, and Cursor. Pass `--agent claude`, `--agent copilot`, `--agent cursor`, or `--agent cline` to use the native `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, or `.cline/skills/` folder. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
+Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`, shared by Codex and recognized by Gemini CLI, GitHub Copilot, and Cursor. Pass `--agent codex` or `--agent gemini` to name the shared target explicitly. Use `--agent claude`, `--agent copilot`, `--agent cursor`, or `--agent cline` to use the native `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, or `.cline/skills/` folder. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
 
 ```sh
 npm install --save-dev ai-qa-inbox@latest

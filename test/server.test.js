@@ -166,6 +166,8 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   assert.match(runInit('--update-skill'), /Updated agent skill/);
   assert.equal(readFileSync(skillPath, 'utf8'), bundledSkill);
   assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
+  assert.match(runInit('--agent', 'codex'), /Kept existing agent skill for Codex/);
+  assert.match(runInit('--agent', 'gemini'), /Kept existing agent skill for Gemini CLI/);
 
   const claudeSkillPath = join(initProject, '.claude', 'skills', 'ai-qa-inbox', 'SKILL.md');
   assert.match(runInit('--agent', 'claude'), /Installed agent skill for Claude Code/);
