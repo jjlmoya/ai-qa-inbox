@@ -103,6 +103,11 @@ try {
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'skip-link', `${viewport.name}: the skip link must be the first keyboard stop`);
+    assert.equal(await page.locator('#skip-link').textContent(), 'Skip to inbox');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'inbox-page', `${viewport.name}: the Inbox skip link must focus its destination`);
     assert.ok((await page.locator('.entry-time').first().textContent()).startsWith('Added '), `${viewport.name}: the handoff arrival time must be visible`);
     assert.equal(await page.locator('.entry-time').first().getAttribute('datetime'), '2026-12-18T19:30:00.000Z');
     const projectName = await page.locator('#project-name').textContent();
@@ -195,6 +200,11 @@ try {
 
     await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
     await page.locator('#settings-page:not([hidden])').waitFor();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'skip-link', `${viewport.name}: Settings must expose the skip link first`);
+    assert.equal(await page.locator('#skip-link').textContent(), 'Skip to settings');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'settings-page', `${viewport.name}: the Settings skip link must focus its destination`);
     const settings = await page.evaluate(() => ({
       viewport: window.innerWidth,
       document: document.documentElement.scrollWidth,
