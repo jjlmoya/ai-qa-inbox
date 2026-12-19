@@ -18,7 +18,7 @@ const fixture = [{
   visuals: [],
 }];
 
-const image = color => `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="${color}"/></svg>`;
+const image = (color, width = 320, height = 200) => `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><rect width="${width}" height="${height}" fill="${color}"/></svg>`;
 
 async function sample(locator, xPercent, yPercent) {
   const screenshot = await locator.screenshot();
@@ -45,6 +45,11 @@ function colorIs(pixel, expected) {
   const [red, green, blue] = pixel;
   if (expected === 'red') return red > 220 && green < 40 && blue < 40;
   return green > 100 && red < 40 && blue < 40;
+}
+
+function isMagenta(pixel) {
+  const [red, green, blue] = pixel;
+  return red > 220 && green < 100 && blue > 140;
 }
 
 async function waitForImage(page, selector) {
@@ -99,6 +104,12 @@ try {
       if (pathname === `/entries/${entryId}/image`) {
         return route.fulfill({ contentType: 'image/svg+xml', body: image('#00cc00') });
       }
+      if (pathname === `/entries/${entryId}/before-mismatch`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#ff0000', 320, 200) });
+      }
+      if (pathname === `/entries/${entryId}/after-mismatch`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#00cc00', 321, 200) });
+      }
       return route.fulfill({ status: 404, body: 'Not found' });
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
@@ -137,6 +148,12 @@ try {
     await waitForImage(page, '#comparison-image');
     pixel = await sample(page.locator('#comparison-image'), 0.5, 0.5);
     assert.ok(colorIs(pixel, 'green'), `${viewport.name}: After must render only the after image; got ${pixel}`);
+
+    await page.locator('#comparison-diff').click();
+    await page.waitForFunction(() => /% of pixels differ/.test(document.querySelector('#comparison-image-info').textContent));
+    assert.equal(await page.locator('#comparison-diff').getAttribute('aria-pressed'), 'true');
+    pixel = await sample(page.locator('#comparison-diff-image'), 0.5, 0.5);
+    assert.ok(isMagenta(pixel), `${viewport.name}: Diff must highlight changed pixels in magenta; got ${pixel}`);
 
     await page.locator('#comparison-reveal').click();
     await waitForImage(page, '#comparison-wipe-before');
@@ -181,6 +198,19 @@ try {
       viewport.hasTouch ? '35% before, 65% after' : '80% before, 20% after',
       `${viewport.name}: keyboard input must update the accessible divider value`,
     );
+
+    fixture[0].before_image_url = `/entries/${entryId}/before-mismatch`;
+    fixture[0].image_url = `/entries/${entryId}/after-mismatch`;
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.locator('.entry-compare').click();
+    await page.locator('#comparison-diff').click();
+    await page.locator('#comparison-image-info.mismatch').waitFor();
+    assert.match(await page.locator('#comparison-image-info').textContent(), /different sizes \(320 × 200 and 321 × 200\)/);
+    assert.equal(await page.locator('.comparison-stage').isVisible(), false, `${viewport.name}: a mismatch must not leave an empty comparison canvas`);
+    await page.locator('#comparison-before').click();
+    assert.equal(await page.locator('.comparison-stage').isVisible(), true, `${viewport.name}: switching back to Before must restore the screenshot stage`);
+    fixture[0].before_image_url = `/entries/${entryId}/before-image`;
+    fixture[0].image_url = `/entries/${entryId}/image`;
 
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();

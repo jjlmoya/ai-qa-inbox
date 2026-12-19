@@ -786,6 +786,8 @@ test('Before and After modes load only their selected screenshot', () => {
     activeComparisonCapture: { before_image_url: '/before.png', image_url: '/after.png', label: 'Desktop' },
     comparingEntry: { summary: 'Profile card layout' },
     comparisonImage: { hidden: true, src: '', alt: '' },
+    comparisonStage: { hidden: true },
+    comparisonDiffImage: { hidden: false },
     comparisonWipe: { hidden: false },
     comparisonWipeBefore: { src: '', alt: '', addEventListener() {} },
     comparisonWipeAfter: { src: '', alt: '', addEventListener() {} },
@@ -796,8 +798,10 @@ test('Before and After modes load only their selected screenshot', () => {
     comparisonCaption: { textContent: '' },
     comparisonSwitchButtons: [button('before'), button('after')],
     comparisonRevealButton: button('reveal'),
+    comparisonDiffButton: button('diff'),
     comparisonView: 'side',
     comparisonSide: 'after',
+    comparisonDiffRequest: 0,
     resetComparisonViewport() {},
     updateComparisonAspect() {},
     updateComparisonDimensions() {},
@@ -808,20 +812,26 @@ test('Before and After modes load only their selected screenshot', () => {
   assert.equal(ui.comparisonImage.src, '/before.png');
   assert.equal(ui.comparisonImage.alt, 'Before Desktop screenshot for Profile card layout');
   assert.equal(ui.comparisonImage.hidden, false);
+  assert.equal(ui.comparisonStage.hidden, false);
+  assert.equal(ui.comparisonDiffImage.hidden, true);
   assert.equal(ui.comparisonWipe.hidden, true);
   assert.equal(ui.comparisonSwitchButtons[0].pressed, 'true');
   assert.equal(ui.comparisonSwitchButtons[1].pressed, 'false');
+  assert.equal(ui.comparisonDiffButton.pressed, 'false');
 
   runInNewContext(`${switchMode}; showComparisonSide('after')`, ui);
   assert.equal(ui.comparisonImage.src, '/after.png');
   assert.equal(ui.comparisonImage.alt, 'After Desktop screenshot for Profile card layout');
   assert.equal(ui.comparisonImage.hidden, false);
+  assert.equal(ui.comparisonStage.hidden, false);
+  assert.equal(ui.comparisonDiffImage.hidden, true);
   assert.equal(ui.comparisonWipe.hidden, true);
   assert.equal(ui.comparisonSwitchButtons[0].pressed, 'false');
   assert.equal(ui.comparisonSwitchButtons[1].pressed, 'true');
 
   runInNewContext(`${revealMode}; showComparisonReveal()`, ui);
   assert.equal(ui.comparisonView, 'reveal');
+  assert.equal(ui.comparisonStage.hidden, false);
   assert.equal(ui.comparisonImage.hidden, true);
   assert.equal(ui.comparisonWipe.hidden, false);
   assert.equal(ui.comparisonWipeBefore.src, '/before.png');
@@ -1371,6 +1381,10 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="comparison-before"/);
   assert.match(html, /id="comparison-after"/);
   assert.match(html, /id="comparison-reveal"/);
+  assert.match(html, /id="comparison-diff" aria-pressed="false" aria-label="Show pixel differences">Diff/);
+  assert.match(html, /id="comparison-diff-image" role="img"/);
+  assert.match(html, /async function showComparisonDiff\(\)/);
+  assert.match(html, /Pixel diff is unavailable because the screenshots have different sizes/);
   assert.match(html, /id="comparison-wipe-range" type="range"/);
   assert.match(html, /id="comparison-image-info" aria-live="polite"/);
   assert.match(html, /id="comparison-zoom-in"/);

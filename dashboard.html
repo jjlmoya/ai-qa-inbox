@@ -124,6 +124,7 @@
     .comparison-image-info[hidden] { display: none; }
     .comparison-image-info.mismatch { background: #fff7e8; color: #795500; }
     .comparison-stage { display: grid; min-height: 180px; place-items: center; margin: 12px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f5f7f5; }
+    .comparison-stage[hidden] { display: none; }
     .comparison-full-image { display: block; max-width: 100%; max-height: min(70vh, 760px); object-fit: contain; }
     .comparison-full-image[hidden] { display: none; }
     .comparison-wipe { position: relative; width: auto; max-width: 100%; height: min(60vh, 654px); aspect-ratio: var(--comparison-aspect, 4 / 3); overflow: hidden; background: #e9eeea; touch-action: none; cursor: ew-resize; }
@@ -235,7 +236,7 @@
       .comparison-wipe { width: min(100%, 1000px); height: auto; max-height: min(62dvh, 600px); }
       .comparison-stage { min-height: 120px; padding: 7px; }
       .comparison-switch { width: 100%; }
-      .comparison-switch button { min-height: 44px; flex: 1; }
+      .comparison-switch button { min-width: 0; min-height: 44px; flex: 1; padding-inline: 5px; }
       .comparison-tools button { min-height: 44px; }
       .comparison-capture-switch button { min-height: 44px; }
       .comparison-capture-switch button { flex: 1; }
@@ -405,6 +406,7 @@
       <button type="button" id="comparison-before" data-side="before" aria-pressed="true">Before</button>
       <button type="button" id="comparison-after" data-side="after" aria-pressed="false">After</button>
       <button type="button" id="comparison-reveal" aria-pressed="false">Reveal</button>
+      <button type="button" id="comparison-diff" aria-pressed="false" aria-label="Show pixel differences">Diff</button>
     </div>
     <p class="comparison-hint" id="comparison-hint" hidden>Drag the handle or use ← / → to move the divider.</p>
     <div class="comparison-tools" id="comparison-tools" role="group" aria-label="Reveal zoom and pan" hidden>
@@ -418,6 +420,7 @@
     <figure class="comparison-stage">
       <figcaption id="comparison-caption"></figcaption>
       <img class="comparison-full-image" id="comparison-image" alt="" decoding="async">
+      <canvas class="comparison-full-image comparison-diff" id="comparison-diff-image" role="img" aria-label="Pixel differences" hidden></canvas>
       <div class="comparison-wipe" id="comparison-wipe" hidden>
         <div class="comparison-wipe-before-clip"><img id="comparison-wipe-before" alt="" decoding="async"></div>
         <img id="comparison-wipe-after" alt="" decoding="async">
@@ -452,8 +455,11 @@
     const comparisonNotesText = document.querySelector('#comparison-notes-text');
     const comparisonCaptureSwitch = document.querySelector('#comparison-capture-switch');
     const comparisonCaption = document.querySelector('#comparison-caption');
+    const comparisonStage = document.querySelector('.comparison-stage');
     const comparisonImage = document.querySelector('#comparison-image');
     const comparisonRevealButton = document.querySelector('#comparison-reveal');
+    const comparisonDiffButton = document.querySelector('#comparison-diff');
+    const comparisonDiffImage = document.querySelector('#comparison-diff-image');
     const comparisonHint = document.querySelector('#comparison-hint');
     const comparisonTools = document.querySelector('#comparison-tools');
     const comparisonZoomOut = document.querySelector('#comparison-zoom-out');
@@ -540,6 +546,7 @@
     let comparisonPanMode = false;
     let comparisonPointer = null;
     let comparisonView = 'side';
+    let comparisonDiffRequest = 0;
     let undoToken = null;
     let undoEntry = null;
     let undoTimer;
@@ -1088,10 +1095,13 @@
 
     function showComparisonSide(side) {
       if (!activeComparisonCapture || !['before', 'after'].includes(side)) return;
+      comparisonDiffRequest++;
       comparisonView = 'side';
       comparisonSide = side;
       const before = side === 'before';
+      comparisonStage.hidden = false;
       comparisonImage.hidden = false;
+      comparisonDiffImage.hidden = true;
       comparisonWipe.hidden = true;
       comparisonHint.hidden = true;
       comparisonTools.hidden = true;
@@ -1102,13 +1112,17 @@
       comparisonCaption.textContent = `${activeComparisonCapture.label} ${before ? 'before' : 'after'} view`;
       comparisonSwitchButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.side === side)));
       comparisonRevealButton.setAttribute('aria-pressed', 'false');
+      comparisonDiffButton.setAttribute('aria-pressed', 'false');
     }
 
     function showComparisonReveal() {
       if (!comparingEntry || !activeComparisonCapture) return;
+      comparisonDiffRequest++;
       const capture = activeComparisonCapture;
       comparisonView = 'reveal';
+      comparisonStage.hidden = false;
       comparisonImage.hidden = true;
+      comparisonDiffImage.hidden = true;
       comparisonWipe.hidden = false;
       comparisonHint.hidden = false;
       comparisonTools.hidden = false;
@@ -1126,7 +1140,104 @@
       comparisonCaption.textContent = `${capture.label}: before screenshot on the left, after screenshot on the right`;
       comparisonSwitchButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
       comparisonRevealButton.setAttribute('aria-pressed', 'true');
+      comparisonDiffButton.setAttribute('aria-pressed', 'false');
       comparisonWipeRange.focus({ preventScroll: true });
+    }
+
+    function loadComparisonImage(url) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error('A screenshot could not be loaded.'));
+        image.src = url;
+      });
+    }
+
+    async function showComparisonDiff() {
+      if (!comparingEntry || !activeComparisonCapture) return;
+      const capture = activeComparisonCapture;
+      const request = ++comparisonDiffRequest;
+      comparisonView = 'diff';
+      comparisonStage.hidden = false;
+      comparisonImage.hidden = true;
+      comparisonDiffImage.hidden = false;
+      comparisonWipe.hidden = true;
+      comparisonHint.hidden = true;
+      comparisonTools.hidden = true;
+      comparisonImageInfo.hidden = false;
+      comparisonImageInfo.classList.remove('mismatch');
+      comparisonImageInfo.textContent = 'Calculating pixel differences…';
+      comparisonDiffImage.width = 0;
+      comparisonDiffImage.height = 0;
+      comparisonDiffImage.setAttribute('aria-label', `Pixel differences for ${capture.label} screenshot for ${comparingEntry.summary}`);
+      comparisonCaption.textContent = `${capture.label}: changed pixels are highlighted in magenta`;
+      comparisonSwitchButtons.forEach(button => button.setAttribute('aria-pressed', 'false'));
+      comparisonRevealButton.setAttribute('aria-pressed', 'false');
+      comparisonDiffButton.setAttribute('aria-pressed', 'true');
+
+      try {
+        const [before, after] = await Promise.all([
+          loadComparisonImage(capture.before_image_url),
+          loadComparisonImage(capture.image_url),
+        ]);
+        if (request !== comparisonDiffRequest || comparisonView !== 'diff' || capture !== activeComparisonCapture) return;
+        if (before.naturalWidth !== after.naturalWidth || before.naturalHeight !== after.naturalHeight) {
+          comparisonDiffImage.hidden = true;
+          comparisonStage.hidden = true;
+          comparisonImageInfo.classList.add('mismatch');
+          comparisonImageInfo.textContent = `Pixel diff is unavailable because the screenshots have different sizes (${before.naturalWidth} × ${before.naturalHeight} and ${after.naturalWidth} × ${after.naturalHeight}). Capture the same area at the same viewport size.`;
+          return;
+        }
+
+        const pixelLimit = 2_000_000;
+        const scale = Math.min(1, 1800 / before.naturalWidth, 1800 / before.naturalHeight, Math.sqrt(pixelLimit / (before.naturalWidth * before.naturalHeight)));
+        const width = Math.max(1, Math.round(before.naturalWidth * scale));
+        const height = Math.max(1, Math.round(before.naturalHeight * scale));
+        const beforeCanvas = document.createElement('canvas');
+        const afterCanvas = document.createElement('canvas');
+        beforeCanvas.width = afterCanvas.width = width;
+        beforeCanvas.height = afterCanvas.height = height;
+        const beforeContext = beforeCanvas.getContext('2d', { willReadFrequently: true });
+        const afterContext = afterCanvas.getContext('2d', { willReadFrequently: true });
+        const outputContext = comparisonDiffImage.getContext('2d');
+        if (!beforeContext || !afterContext || !outputContext) throw new Error('Canvas pixel comparison is unavailable in this browser.');
+        for (const [context, image] of [[beforeContext, before], [afterContext, after]]) {
+          context.fillStyle = '#fff';
+          context.fillRect(0, 0, width, height);
+          context.imageSmoothingEnabled = true;
+          context.imageSmoothingQuality = 'high';
+          context.drawImage(image, 0, 0, width, height);
+        }
+        const beforePixels = beforeContext.getImageData(0, 0, width, height).data;
+        const afterPixels = afterContext.getImageData(0, 0, width, height).data;
+        const result = outputContext.createImageData(width, height);
+        let changedPixels = 0;
+        for (let index = 0; index < beforePixels.length; index += 4) {
+          const difference = Math.max(
+            Math.abs(beforePixels[index] - afterPixels[index]),
+            Math.abs(beforePixels[index + 1] - afterPixels[index + 1]),
+            Math.abs(beforePixels[index + 2] - afterPixels[index + 2]),
+          );
+          const changed = difference > 24;
+          if (changed) changedPixels++;
+          result.data[index] = changed ? 255 : 42;
+          result.data[index + 1] = changed ? 58 : 56;
+          result.data[index + 2] = changed ? 176 : 49;
+          result.data[index + 3] = 255;
+        }
+        if (request !== comparisonDiffRequest || comparisonView !== 'diff' || capture !== activeComparisonCapture) return;
+        comparisonDiffImage.width = width;
+        comparisonDiffImage.height = height;
+        comparisonDiffImage.getContext('2d').putImageData(result, 0, 0);
+        const percentage = (changedPixels / (width * height) * 100).toFixed(1);
+        comparisonImageInfo.textContent = `${percentage}% of pixels differ · ${width} × ${height}. Changed pixels are magenta; matching pixels are dark green.`;
+        comparisonDiffImage.setAttribute('aria-label', `Pixel differences for ${capture.label}: ${percentage}% of pixels differ`);
+      } catch {
+        if (request !== comparisonDiffRequest || comparisonView !== 'diff' || capture !== activeComparisonCapture) return;
+        comparisonDiffImage.hidden = true;
+        comparisonStage.hidden = true;
+        comparisonImageInfo.textContent = 'Could not calculate pixel differences. Switch to Before, After, or Reveal to inspect the saved screenshots.';
+      }
     }
 
     function updateComparisonWipe() {
@@ -1270,6 +1381,7 @@
             activeComparisonCapture = capture;
             comparisonCaptureSwitch.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
             if (comparisonView === 'reveal') showComparisonReveal();
+            else if (comparisonView === 'diff') showComparisonDiff();
             else showComparisonSide(comparisonSide);
           });
           comparisonCaptureSwitch.append(button);
@@ -1660,6 +1772,7 @@
     comparisonClose.addEventListener('click', () => comparisonDialog.close());
     comparisonSwitchButtons.forEach(button => button.addEventListener('click', () => showComparisonSide(button.dataset.side)));
     comparisonRevealButton.addEventListener('click', showComparisonReveal);
+    comparisonDiffButton.addEventListener('click', showComparisonDiff);
     comparisonWipeRange.addEventListener('input', updateComparisonWipe);
     comparisonZoomOut.addEventListener('click', () => { comparisonZoom = Math.max(1, Math.round((comparisonZoom - .25) * 100) / 100); updateComparisonViewport(); });
     comparisonZoomIn.addEventListener('click', () => { comparisonZoom = Math.min(4, Math.round((comparisonZoom + .25) * 100) / 100); updateComparisonViewport(); });

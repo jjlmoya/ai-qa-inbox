@@ -2,10 +2,11 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
-## [Unreleased]
+## [0.12.0] - 2026-12-19
 
 ### Improved
 
+- Add a local pixel-difference view that highlights changed pixels in magenta for same-size captures, while keeping mismatched captures on the safe Before, After, and Reveal views.
 - Show when each handoff arrived, preserve that time in Markdown exports, and use an honest fallback for entries created before timestamp tracking.
 - Give keyboard users a visible-on-focus jump to the active Inbox or Settings page.
 - Show the pending review count in the Inbox browser tab title while it is in the background, and restore the normal title when the reviewer returns.
