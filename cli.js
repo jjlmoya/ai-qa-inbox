@@ -10,6 +10,7 @@ const help = `AI QA Inbox
   ai-qa-inbox init [--agent agents|codex|gemini|claude|copilot|cursor|cline] [--update-skill]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
+  ai-qa-inbox feedback [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
@@ -49,6 +50,11 @@ Options:
 --commit-url <url>     HTTP or HTTPS link for that commit
 
 Local preview URLs get a brief reachability check; warnings do not block saving.`,
+  feedback: `Usage: ai-qa-inbox feedback [--json]
+
+Read reviewer feedback on pending inbox changes in this project.
+--json  Print the feedback as JSON for scripts and coding agents.
+This command is read-only. Mark a change reviewed in the Inbox when its feedback has been addressed.`,
   capture: `Usage: ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]
 
 Capture a preview using Playwright installed in the current project.
@@ -73,6 +79,35 @@ Remove reviewed entries; pending entries stay.
 --dry-run  Count reviewed entries without removing them.`,
 };
 
+async function printReviewerFeedback(asJson) {
+  const queuePath = resolve('.ai-qa-inbox/queue.sqlite');
+  if (!existsSync(queuePath)) {
+    console.log(asJson ? '[]' : 'No reviewer feedback is waiting for the agent.');
+    return;
+  }
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(queuePath, { readOnly: true });
+  try {
+    const columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
+    const feedback = columns.includes('review_feedback')
+      ? db.prepare(`SELECT id, summary, commit_ref, review_feedback AS feedback
+        FROM entries WHERE reviewed = 0 AND trim(review_feedback) <> '' ORDER BY rowid DESC`).all()
+      : [];
+    if (asJson) console.log(JSON.stringify(feedback, null, 2));
+    else if (!feedback.length) console.log('No reviewer feedback is waiting for the agent.');
+    else {
+      console.log(`Reviewer feedback waiting for the agent (${feedback.length}):`);
+      for (const item of feedback) {
+        console.log(`\n${item.summary}${item.commit_ref ? ` · commit ${item.commit_ref}` : ''}`);
+        console.log(`ID: ${item.id}`);
+        console.log(item.feedback);
+      }
+    }
+  } finally {
+    db.close();
+  }
+}
+
 async function main() {
   const [command, ...args] = process.argv.slice(2);
   if (command === '--version' || command === '-v') return console.log(version);
@@ -82,6 +117,7 @@ async function main() {
     init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
+    feedback: { json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
@@ -96,6 +132,7 @@ async function main() {
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], agent: values.agent });
   if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
+  if (command === 'feedback') return printReviewerFeedback(values.json);
 
   const { DatabaseSync } = await import('node:sqlite');
   mkdirSync('.ai-qa-inbox', { recursive: true });
@@ -107,7 +144,7 @@ async function main() {
       commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
       details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB,
       before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
-      image_label TEXT NOT NULL DEFAULT 'Before / after'
+      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS undo_entry (
       slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
@@ -115,7 +152,7 @@ async function main() {
       commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
       image_mime TEXT NOT NULL, image_data BLOB,
       before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
-      image_label TEXT NOT NULL DEFAULT 'Before / after'
+      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS entry_visuals (
       entry_id TEXT NOT NULL, visual_id TEXT NOT NULL, label TEXT NOT NULL, position INTEGER NOT NULL,
@@ -140,10 +177,12 @@ async function main() {
   if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE entries ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE entries ADD COLUMN before_image_data BLOB');
   if (!columns.includes('image_label')) db.exec("ALTER TABLE entries ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
+  if (!columns.includes('review_feedback')) db.exec("ALTER TABLE entries ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
   columns = db.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
   if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE undo_entry ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE undo_entry ADD COLUMN before_image_data BLOB');
   if (!columns.includes('image_label')) db.exec("ALTER TABLE undo_entry ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
+  if (!columns.includes('review_feedback')) db.exec("ALTER TABLE undo_entry ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
 
   if (command === 'add') {
     const result = transaction(db, () => {
@@ -791,7 +830,7 @@ function serve(db, port, { fallback = false } = {}) {
           visualsByEntry.get(entry_id).push(capture);
         }
         const entries = db.prepare(`
-          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label,
+          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label, review_feedback,
             CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url,
             CASE WHEN length(before_image_data) > 0 THEN '/entries/' || id || '/before-image' ELSE NULL END AS before_image_url
           FROM entries ORDER BY rowid DESC
@@ -858,6 +897,23 @@ function serve(db, port, { fallback = false } = {}) {
           .run(summary, url, details, commitRef || null, commitUrl, remove[1]);
         return response.writeHead(204).end();
       }
+      const feedback = /^\/entries\/([a-f0-9-]{36})\/feedback$/.exec(request.url);
+      if (request.method === 'POST' && feedback) {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'feedback') {
+          return response.writeHead(403).end();
+        }
+        const body = await readJsonBody(request);
+        if (!body || Array.isArray(body) || typeof body !== 'object') {
+          return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Request body must be an object.' }));
+        }
+        const note = typeof body.feedback === 'string' ? body.feedback.trim() : null;
+        if (note === null) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Reviewer feedback must be text.' }));
+        if (note.length > 1000) return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Keep reviewer feedback under 1,000 characters.' }));
+        const entry = db.prepare('SELECT reviewed FROM entries WHERE id = ?').get(feedback[1]);
+        if (!entry) return response.writeHead(404).end();
+        db.prepare('UPDATE entries SET review_feedback = ?, reviewed = ? WHERE id = ?').run(note, note ? 0 : entry.reviewed, feedback[1]);
+        return response.writeHead(204).end();
+      }
       if (request.method === 'DELETE' && remove) {
         if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'delete') {
           return response.writeHead(403).end();
@@ -871,9 +927,9 @@ function serve(db, port, { fallback = false } = {}) {
           db.prepare('DELETE FROM undo_visuals').run();
           db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
           db.prepare(`INSERT INTO undo_entry
-            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label)
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label);
+            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback);
           db.prepare(`INSERT INTO undo_visuals
             (slot, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT 1, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
@@ -907,9 +963,9 @@ function serve(db, port, { fallback = false } = {}) {
         }
         transaction(db, () => {
           db.prepare(`INSERT INTO entries
-            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label);
+            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback);
           db.prepare(`INSERT INTO entry_visuals
             (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT ?, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data

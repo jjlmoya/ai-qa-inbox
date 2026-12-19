@@ -14,7 +14,7 @@ Let your coding agent keep working while finished changes wait in one place for 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox with a change queue, Compare action, test notes, and before and after screenshot previews" width="100%"></a>
+      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox with a pending review note, before and after screenshots, and a request changes action" width="100%"></a>
       <p align="center"><strong>One queue for finished changes</strong><br>Open previews, follow test notes, compare screenshots, and track what still needs review.</p>
     </td>
     <td width="50%" valign="top">
@@ -32,9 +32,9 @@ Let your coding agent keep working while finished changes wait in one place for 
 
 </div>
 
-When an AI coding agent finishes a change, AI QA Inbox gives it a place to leave a review handoff: a summary, a link to the running preview, and steps to try. For frontend work, the agent can also attach before and after shots of the affected area so you can see exactly what changed. Open the change whenever you're ready, follow the notes, and mark it reviewed. Your agent can keep working while finished changes wait in the local queue.
+When an AI coding agent finishes a change, AI QA Inbox gives it a place to leave a review handoff: a summary, a link to the running preview, and steps to try. For frontend work, the agent can also attach before and after shots of the affected area so you can see exactly what changed. Open the change whenever you're ready, follow the notes, and mark it reviewed or leave feedback for the agent to pick up from the project queue.
 
-**Agent finishes a change → inbox entry appears → you open the preview and test notes → you mark it reviewed or export a QA report.**
+**Agent finishes a change → inbox entry appears → you review the preview → mark it reviewed or send feedback for the next iteration.**
 
 Large inboxes render 50 changes at a time to keep the page responsive. Search and export still cover every matching change; choose **Show more changes** to add the next batch to the list.
 
@@ -63,7 +63,7 @@ The command records a link; it does not start your app's preview server. Keep th
 
 1. **The agent records finished work.** Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. For local URLs, `add` checks that the preview responds and warns about a stopped server, redirect, or HTTP error without discarding the entry. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side; responsive changes can include labelled desktop and mobile pairs. Ask the agent to keep the preview server running while changes wait for review. AI QA Inbox records the link but does not manage your app server; if the server cannot stay running, the test notes should include the exact command to start it again.
 2. **You review when it suits you.** Search summaries, test notes, viewport labels such as **Desktop** or **Mobile**, commits, and preview URLs to find a change. Each search word can match anywhere in the entry, and accents are ignored. Use `/`, `Ctrl+K`, or `⌘K` to jump to search; press `Escape` to clear it. If a search hides every entry, clear it from the empty state; if the status view hides everything, open **Settings** to change it. Open a preview, expand **Details** or **Before / after**, and follow the test notes. A visible **Compare** button opens a large viewer with **Before**, **After**, and **Reveal** modes. Expand **Change notes & test steps** inside the viewer to read the handoff without closing the comparison. If the entry includes multiple viewport pairs, switch between them in the same viewer. In Reveal, drag the divider with a mouse or finger to sweep across the matching screenshots; arrow keys move the divider or switch images. Click an inline screenshot to open the viewer directly on that side and viewport.
-3. **You choose what happens next.** Mark a row reviewed, export the current view as a Markdown QA report, or clear reviewed rows. Exported reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. **Undo delete** restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. **Clear reviewed** is a separate, permanent bulk delete and always asks for confirmation.
+3. **You choose what happens next.** Mark a row reviewed, send a note back to the coding agent with **Request changes**, export the current view as a Markdown QA report, or clear reviewed rows. Pending feedback stays with its change, and the agent can read it with `ai-qa-inbox feedback`. Exported reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. **Undo delete** restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. **Clear reviewed** is a separate, permanent bulk delete and always asks for confirmation.
 
 ## Make the inbox yours
 
@@ -142,6 +142,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | --- | --- |
 | `ai-qa-inbox init [--agent agents\|codex\|gemini\|claude\|copilot\|cursor\|cline] [--update-skill]` | Ignore the local database and install the Agent Skill in the selected agent's project skill folder; replace an existing copy only with `--update-skill` |
 | `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
+| `ai-qa-inbox feedback [--json]` | Read reviewer notes on pending changes so an agent can address them in the next authorized iteration |
 | `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit |
 | `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
 | `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
@@ -149,14 +150,14 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 | `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
 
 See the [command reference](docs/commands.md) for all flags and behavior, or [troubleshooting](docs/troubleshooting.md) for setup help.
-For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox doctor --previews` to check pending local preview links (the output omits query strings), `npx ai-qa-inbox add --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. Check the installed version with `npx ai-qa-inbox --version`.
+For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox doctor --previews` to check pending local preview links (the output omits query strings), `npx ai-qa-inbox feedback` to read reviewer notes, `npx ai-qa-inbox add --help`, or `npx ai-qa-inbox capture --help` for command options and setup checks. Check the installed version with `npx ai-qa-inbox --version`.
 
 ## Requirements and privacy
 
 - Node.js **22.13+**, which provides the built-in `node:sqlite` module.
 - Run commands from the project root so the CLI finds the right inbox.
 - No account or cloud sync. The dashboard binds to `127.0.0.1` and makes requests only to its local server.
-- Queue entries and screenshots stay in `.ai-qa-inbox/queue.sqlite` in the project; review preferences stay in this browser unless you export a settings backup. Backups exclude search text and all queue data.
+- Queue entries, screenshots, and reviewer feedback stay in `.ai-qa-inbox/queue.sqlite` in the project; review preferences stay in this browser unless you export a settings backup. Backups exclude search text and all queue data.
 - No runtime dependencies.
 
 ## Contributing and releases

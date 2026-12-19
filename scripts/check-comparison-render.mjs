@@ -62,6 +62,8 @@ try {
     { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: true },
     { name: 'narrow mobile', width: 320, height: 740, isMobile: true, hasTouch: true },
   ]) {
+    fixture[0].review_feedback = '';
+    fixture[0].reviewed = 0;
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
       deviceScaleFactor: 1,
@@ -72,12 +74,22 @@ try {
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.route('http://qa-inbox.test/**', async route => {
-      const { pathname } = new URL(route.request().url());
+      const request = route.request();
+      const { pathname } = new URL(request.url());
       if (pathname === '/' || pathname === '/settings') {
         return route.fulfill({ contentType: 'text/html', body: html });
       }
       if (pathname === '/entries') {
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) });
+      }
+      const feedbackMatch = /^\/entries\/([a-f0-9-]{36})\/feedback$/.exec(pathname);
+      if (request.method() === 'POST' && feedbackMatch) {
+        const entry = fixture.find(item => item.id === feedbackMatch[1]);
+        if (!entry) return route.fulfill({ status: 404 });
+        const { feedback } = request.postDataJSON();
+        entry.review_feedback = feedback;
+        if (feedback) entry.reviewed = 0;
+        return route.fulfill({ status: 204 });
       }
       if (pathname === '/undo-delete') return route.fulfill({ status: 404 });
       if (pathname === `/entries/${entryId}/before-image`) {
@@ -120,6 +132,22 @@ try {
     assert.ok(colorIs(pixel, 'red'), `${viewport.name}: dragging the divider must move the before edge; got ${pixel}`);
     pixel = await sample(page.locator('#comparison-wipe'), 0.85, 0.75);
     assert.ok(colorIs(pixel, 'green'), `${viewport.name}: dragging the divider must keep After visible beyond it; got ${pixel}`);
+
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.locator('.row').first().waitFor();
+    await page.locator('.entry-feedback').click();
+    await page.locator('#feedback-dialog[open]').waitFor();
+    assert.equal(await page.locator('#feedback-title').textContent(), 'Request a change');
+    await page.locator('#feedback-form textarea').fill('Keep the card inside the mobile viewport.');
+    await page.locator('#feedback-save').click();
+    await page.locator('.review-feedback').waitFor();
+    assert.equal(await page.locator('.review-feedback p').textContent(), 'Keep the card inside the mobile viewport.');
+    assert.equal(await page.locator('.check').isChecked(), false, `${viewport.name}: requesting changes must leave the entry pending.`);
+    await page.locator('.entry-feedback').click();
+    assert.equal(await page.locator('#feedback-title').textContent(), 'Edit reviewer feedback');
+    await page.locator('#feedback-form textarea').fill('');
+    await page.locator('#feedback-save').click();
+    await page.locator('.review-feedback').waitFor({ state: 'detached' });
 
     await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
     await page.locator('#settings-page:not([hidden])').waitFor();

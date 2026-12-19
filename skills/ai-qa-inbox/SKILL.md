@@ -59,6 +59,8 @@ npx --no-install ai-qa-inbox add --summary "Improve profile responsiveness" --ur
 
 ## Set up and keep working
 
+When resuming an existing task or QA handoff, check for reviewer notes with `npx --no-install ai-qa-inbox feedback`. Address notes that apply to the user's authorized work, then add a new handoff with the updated commit and test steps. Do not mark the earlier entry reviewed or clear its feedback; the reviewer controls that status.
+
 For first-time setup, install the package if needed with `npm install --save-dev ai-qa-inbox`, then run `npx --no-install ai-qa-inbox init` from the project root. It adds the local queue to `.gitignore` and installs this skill if it is missing. Use `--agent codex` or `--agent gemini` to name the shared `.agents/skills/` target explicitly, or `--agent claude`, `--agent copilot`, `--agent cursor`, or `--agent cline` for that agent's native skill folder.
 
 After handing off a change, continue with the next task already authorized by the user. Do not wait for a checkbox, ask the human to approve an entry before continuing, mark your own entries reviewed, or run cleanup unless the human asks. Use the existing inbox for the project; stop only when the authorized work is complete or a separate blocker actually prevents progress.

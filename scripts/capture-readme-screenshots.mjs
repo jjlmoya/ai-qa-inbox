@@ -13,6 +13,7 @@ const entries = [
     summary: 'Polish the profile card layout',
     url: 'http://localhost:3000/profile/',
     details: 'Open /profile and check the updated card spacing, team label, and edit action. Confirm it fits at mobile widths.',
+    review_feedback: 'The card still overflows on narrow phones. Please tighten the spacing below 390 px.',
     commit_ref: 'a1b2c3d',
     commit_url: 'https://github.com/example-app/web/commit/a1b2c3d',
     reviewed: 0,
@@ -96,7 +97,7 @@ try {
 
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.row').first().waitFor();
-  await page.locator('.row').first().locator('details > summary').click();
+  await page.locator('.row').first().locator('.details > summary').click();
   await page.locator('.row').first().locator('.details-image').first().waitFor();
   await page.screenshot({ path: `${screenshotDirectory}dashboard.png`, fullPage: true, animations: 'disabled' });
 

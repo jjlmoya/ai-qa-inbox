@@ -199,6 +199,11 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
   assert.match(output, /Local preview URLs get a brief reachability check/);
+  assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
+  const emptyFeedbackProject = join(project, 'empty-feedback-project');
+  mkdirSync(emptyFeedbackProject);
+  assert.equal(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: emptyFeedbackProject, encoding: 'utf8' }), '[]\n');
+  assert.equal(existsSync(join(emptyFeedbackProject, '.ai-qa-inbox')), false, 'Reading feedback must not create an inbox.');
   assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /local-inbox-url/);
@@ -1005,7 +1010,7 @@ test('Inbox search matches accentless terms across viewport labels and entry fie
   assert.ok(start >= 0 && end > start);
   const searchFunctions = dashboard.slice(start, end);
   const entries = [
-    { id: 'profile', summary: 'Perfil móvil', details: 'Cambio del encabezado', image_label: 'Desktop', visuals: [{ label: 'Phone' }], url: 'http://localhost:3000/profile/', reviewed: 0 },
+    { id: 'profile', summary: 'Perfil móvil', details: 'Cambio del encabezado', review_feedback: 'Tighten spacing on narrow screens', image_label: 'Desktop', visuals: [{ label: 'Phone' }], url: 'http://localhost:3000/profile/', reviewed: 0 },
     { id: 'mobile-dialog', summary: 'Dialog layout', details: '', image_label: '', visuals: [{ label: 'Mobile' }], url: 'http://localhost:3000/dialog/', reviewed: 0 },
     { id: 'reviewed-profile', summary: 'Perfil móvil', details: '', image_label: 'Desktop', visuals: [], url: 'http://localhost:3000/profile/', reviewed: 1 },
   ];
@@ -1015,6 +1020,7 @@ test('Inbox search matches accentless terms across viewport labels and entry fie
   ));
 
   assert.deepEqual(findIds('desktop perfil', 'pending'), ['profile']);
+  assert.deepEqual(findIds('narrow screen'), ['profile']);
   assert.deepEqual(findIds('mobile dialog'), ['mobile-dialog']);
   assert.deepEqual(findIds('desktop perfil'), ['profile', 'reviewed-profile']);
   assert.deepEqual(findIds('desktop missing'), []);
@@ -1175,7 +1181,7 @@ test('Markdown export matches the filtered order and safely fences test notes', 
     }
   }
   const entries = [
-    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', visuals: [] },
+    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', review_feedback: 'Check the mobile panel and ```popover```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', visuals: [] },
     { summary: 'Profile button', details: 'Confirm success.', url: 'http://localhost:3000/profile/old', reviewed: 0, commit_ref: '', commit_url: '', visuals: [] },
     { summary: 'Profile archived', details: '', url: 'http://localhost:3000/profile/archive', reviewed: 1, commit_ref: '', commit_url: '', visuals: [] },
   ];
@@ -1216,6 +1222,7 @@ test('Markdown export matches the filtered order and safely fences test notes', 
   assert.match(report, /Sensitive URL values in query strings or fragments are replaced with `\[redacted\]`/);
   assert.ok(report.indexOf('## Profile button') < report.indexOf('## Profile \\| card\\*'));
   assert.match(report, /````\nCheck `label` and ```sample```\.\n````/);
+  assert.match(report, /### Reviewer feedback[\s\S]*````\nCheck the mobile panel and ```popover```\.\n````/);
   assert.doesNotMatch(report, /Profile archived/);
   assert.equal(downloadLink.clicked, true);
   assert.match(downloadLink.download, /^ai-qa-inbox-review-\d{4}-\d{2}-\d{2}\.md$/);
@@ -1788,22 +1795,66 @@ test('upgrades an existing queue schema without losing entries', () => {
 
   const upgraded = new DatabaseSync(join(queueDirectory, 'queue.sqlite'));
   try {
-    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label FROM entries ORDER BY rowid').all();
+    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label, review_feedback FROM entries ORDER BY rowid').all();
+    const entryColumns = upgraded.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
     const undoColumns = upgraded.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
     const visualTables = upgraded.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('entry_visuals', 'undo_visuals')").all().map(row => row.name);
     assert.equal(entries.length, 2);
     assert.equal(entries[0].summary, 'Existing queued change');
     assert.equal(entries[0].details, 'Keep this note.');
     assert.equal(entries[0].image_label, 'Before / after');
+    assert.equal(entries[0].review_feedback, '');
     assert.deepEqual(Buffer.from(entries[1].before_image_data), image);
     assert.deepEqual(Buffer.from(entries[1].image_data), image);
     assert.ok(undoColumns.includes('before_image_mime'));
     assert.ok(undoColumns.includes('before_image_data'));
     assert.ok(undoColumns.includes('image_label'));
+    assert.ok(entryColumns.includes('review_feedback'));
+    assert.ok(undoColumns.includes('review_feedback'));
     assert.deepEqual(visualTables.sort(), ['entry_visuals', 'undo_visuals']);
   } finally {
     upgraded.close();
   }
+});
+
+test('review feedback reopens a change for the agent and survives undo', async () => {
+  addEntry('Feedback change', 'test-feedback-fixture');
+  const list = async () => fetch(`${origin}/entries`).then(response => response.json());
+  const entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
+  const endpoint = `${origin}/entries/${entry.id}/feedback`;
+  const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
+  const note = 'Keep the preview open and fix the mobile card spacing.';
+
+  assert.equal((await fetch(endpoint, { method: 'POST', headers: { ...headers, Origin: 'http://example.test' }, body: JSON.stringify({ feedback: note }) })).status, 403);
+  assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 42 }) })).status, 400);
+  assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 'x'.repeat(1001) }) })).status, 400);
+
+  const sent = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
+  assert.equal(sent.status, 204);
+  let saved = (await list()).find(item => item.id === entry.id);
+  assert.equal(saved.review_feedback, note);
+  assert.equal(saved.reviewed, 0);
+  assert.match(execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' }), /Feedback change[\s\S]*Keep the preview open/);
+  const json = JSON.parse(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: project, encoding: 'utf8' }));
+  assert.deepEqual(json.map(({ summary, commit_ref, feedback }) => ({ summary, commit_ref, feedback })), [
+    { summary: 'Feedback change', commit_ref: 'test-feedback-fixture', feedback: note },
+  ]);
+
+  const reviewed = await fetch(`${origin}/entries/${entry.id}/1`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' } });
+  assert.equal(reviewed.status, 204);
+  assert.match(execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' }), /No reviewer feedback is waiting/);
+  const reopened = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
+  assert.equal(reopened.status, 204);
+  saved = (await list()).find(item => item.id === entry.id);
+  assert.equal(saved.reviewed, 0, 'New feedback must return a reviewed entry to the pending queue.');
+
+  const deleted = await fetch(`${origin}/entries/${entry.id}`, { method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' } });
+  assert.equal(deleted.status, 200);
+  const { token } = await deleted.json();
+  const restored = await fetch(`${origin}/undo-delete/${token}`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' } });
+  assert.equal(restored.status, 204);
+  saved = (await list()).find(item => item.id === entry.id);
+  assert.equal(saved.review_feedback, note, 'Undo must restore reviewer feedback.');
 });
 
 test('editing validates fields, protects the route, and preserves review state', async () => {

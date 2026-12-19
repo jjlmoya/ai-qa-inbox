@@ -35,6 +35,10 @@ npx ai-qa-inbox init --agent claude --update-skill
 
 If the agent still does not use repository skills, ask it to follow the `add` example in the [command reference](commands.md); an entry needs a summary, a reachable preview URL, and short test notes.
 
+## My coding agent cannot find reviewer feedback
+
+Run `npx ai-qa-inbox feedback` from the same project root used by `serve`. The command lists notes attached to pending changes; feedback on reviewed changes is hidden until a reviewer opens **Edit feedback** in the Inbox and saves the note again. Use `--json` for machine-readable output.
+
 ## A change is missing
 
 Run `npx ai-qa-inbox add` from the same project root used by `serve`. Check that `--url` is an absolute HTTP or HTTPS URL and that its local app is running. Select **Refresh** in the dashboard.
