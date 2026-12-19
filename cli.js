@@ -387,7 +387,7 @@ async function captureScreenshot(options) {
     if (screenshot.length > 3 * 1024 * 1024) throw new Error('The screenshot exceeds 3 MB. Capture a smaller area with --selector or reduce --viewport.');
     mkdirSync(dirname(options.output), { recursive: true });
     writeFileSync(options.output, screenshot);
-    console.log(`Captured ${options.selector ? `element “${terminalText(options.selector)}”` : 'viewport'} to ${options.output} (${options.width}×${options.height}).`);
+    console.log(`Captured ${options.selector ? `element “${terminalText(options.selector)}”` : 'viewport'} to ${terminalText(options.output)} (${options.width}×${options.height}).`);
   } finally {
     await browser?.close();
   }
@@ -582,6 +582,7 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false) {
   const warnings = [];
   console.log(`AI QA Inbox doctor · ${version}`);
   const report = (state, message) => {
+    message = terminalText(message);
     console.log(`  ${state} ${message}`);
     if (state === 'FAIL') failures.push(message);
     if (state === 'WARN') warnings.push(message);
@@ -852,7 +853,7 @@ function registerGracefulShutdown(server, db, timer, runtime = process) {
     server.close(error => {
       db.close();
       if (error) {
-        console.error(`Could not close the AI QA Inbox server cleanly: ${error.message}`);
+        console.error(terminalText(`Could not close the AI QA Inbox server cleanly: ${error.message}`));
         runtime.exitCode = 1;
       }
     });
@@ -1063,7 +1064,7 @@ function serve(db, port, { fallback = false } = {}) {
       }
       response.writeHead(404).end();
     } catch (error) {
-      console.error(error.message);
+      console.error(terminalText(error.message));
       response.writeHead(error.status || 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.status ? error.message : 'The request could not be completed.' }));
     }
   });
@@ -1075,7 +1076,7 @@ function serve(db, port, { fallback = false } = {}) {
       server.listen(activePort, '127.0.0.1');
       return;
     }
-    console.error(error.message);
+    console.error(terminalText(error.message));
     db.close();
     process.exitCode = 1;
   });
@@ -1089,6 +1090,6 @@ function serve(db, port, { fallback = false } = {}) {
 }
 
 main().catch(error => {
-  console.error(error.message);
+  console.error(terminalText(error.message));
   process.exitCode = 1;
 });

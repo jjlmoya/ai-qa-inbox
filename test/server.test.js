@@ -465,11 +465,12 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
 
   assert.throws(() => execFileSync(process.execPath, [
     cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', 'not-ready.png',
-    '--wait-for', '[data-qa="profile-ready"]', '--timeout', '8000',
+    '--wait-for', '[data-qa="profile-ready"]\u001b[31m', '--timeout', '8000',
   ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath, QA_CAPTURE_WAIT_FAILURE: '1' } }), error => {
     assert.equal(error.status, 1);
     const message = error.stderr.toString();
-    assert.match(message, /--wait-for selector “\[data-qa="profile-ready"\]” was not visible within 8000 ms/);
+    assert.match(message, /--wait-for selector “\[data-qa="profile-ready"\] \[31m” was not visible within 8000 ms/);
+    assert.doesNotMatch(message, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
     assert.match(message, /Check the CSS selector or increase --timeout/);
     assert.equal(JSON.parse(readFileSync(logPath, 'utf8')).closed, true);
     return true;

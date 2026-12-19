@@ -31,6 +31,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Fixed
 
+- Strip terminal control characters from agent-provided labels, preview summaries, selectors, and CLI errors before displaying them.
 - Keep an unknown commit reference out of terminal errors from `update` so untrusted terminal control codes are not echoed.
 - Keep change notes and test steps available in the visual comparison viewer without closing it.
 - Report when browser storage prevents Settings from saving or clearing preferences.
