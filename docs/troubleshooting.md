@@ -45,7 +45,7 @@ Run `npx ai-qa-inbox add` from the same project root used by `serve`. Check that
 
 ## A preview link does not open
 
-The preview server may have stopped after the agent finished. Run `npx ai-qa-inbox doctor --previews` to check every pending loopback preview link, then expand **Details** and run the provided start command if available. Ask the agent to keep its preview server running for QA or add the exact command and URL to the entry. When `add` receives a local URL, it warns if the server is unreachable or the route returns an HTTP error; this warning does not discard the entry. If the app is already running on a different port, use the exact URL it prints and choose **Edit** on the existing Inbox row to update its Preview URL. Repeating `add` with the same commit will not replace that entry. Refresh the Inbox after correcting the link.
+The preview server may have stopped after the agent finished. Run `npx ai-qa-inbox doctor --previews` to check every pending loopback preview link, then expand **Details** and run the provided start command if available. Ask the agent to keep its preview server running for QA or add the exact command and URL to the entry. When `add` receives a local URL, it warns if the server is unreachable or the route returns an HTTP error; this warning does not discard the entry. If the app is already running on a different port, use the exact URL it prints and run `npx ai-qa-inbox update --commit <sha> --url <new-url>` to repair the existing entry. This preserves its screenshots and review state. If there is no commit reference, choose **Edit** on the Inbox row instead. Repeating `add` with the same commit will not replace that entry. Refresh the Inbox after correcting the link.
 
 ## A review mark disappeared
 

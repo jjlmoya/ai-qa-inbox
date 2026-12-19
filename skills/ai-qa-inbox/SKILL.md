@@ -23,7 +23,7 @@ npx --no-install ai-qa-inbox add --summary "Show the new profile filter" --url h
 ## Check the preview link
 
 - For loopback URLs (`localhost`, `127.0.0.1`, or `[::1]`), `add` makes a brief `HEAD` request. It warns if the preview is unreachable, redirects, or returns an HTTP error, but still saves the entry.
-- If a preview server is already running on a different port, use the exact URL it printed; do not start a duplicate server just to reuse a guessed port. If the server's port changes after handoff, the reviewer can use **Edit** on the existing Inbox entry to update its Preview URL. Retrying `add` with the same commit will not update that entry.
+- If a preview server is already running on a different port, use the exact URL it printed; do not start a duplicate server just to reuse a guessed port. If the server's port changes after handoff, update the existing entry with `ai-qa-inbox update --commit <sha> --url <new-url>` when it has a commit reference; otherwise, tell the reviewer to use **Edit**. This changes only the URL, preserves screenshots and review state, and avoids the duplicate guard on `add`.
 - Never use `0.0.0.0` or `[::]`; those wildcard bind addresses cannot be opened by a reviewer. Fix the URL or keep the app server running before handing off.
 - Before handoff, run `ai-qa-inbox doctor --previews`. It exits nonzero for unreachable previews, wildcard addresses, and most HTTP errors. HTTP 401/403, redirects, and 405/501 responses are warnings and need a manual browser check. External preview hosts are skipped.
 - If the Inbox server may have started before a package upgrade, run `ai-qa-inbox doctor --url <local-inbox-url>` and resolve any version error.

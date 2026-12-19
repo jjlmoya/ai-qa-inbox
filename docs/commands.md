@@ -1,7 +1,7 @@
 # Command reference
 
 Run commands from the project root. Node.js 22.13 or newer is required.
-Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `doctor`, `add`, `capture`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
+Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `doctor`, `add`, `update`, `feedback`, `capture`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
 
 ## `init`
 
@@ -69,6 +69,14 @@ Manifest shape:
 Labels must be unique and each image must be PNG, JPEG, or WebP under 3 MB. In the inbox, each viewport pair has its own thumbnails and **Compare** opens a viewer with a quick viewport switch. Reveal supports zoom, pan, and size-mismatch feedback for the selected pair. If aspect ratios differ, it keeps the before layer opaque so after pixels do not bleed through its empty margins.
 
 When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a non-blocking warning for each pair with different sizes. Capture the same component at the same viewport and state to make the comparison easier to align; intentionally different sizes are still accepted.
+
+## `update`
+
+```sh
+npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md]
+```
+
+Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--details`, or both. Use an empty `--details ""` to clear the notes. Replacement notes are limited to 1,000 characters, and `--details` and `--details-file` cannot be combined. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, commit details, reviewer feedback, and review state.
 
 ## `capture`
 

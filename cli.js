@@ -10,6 +10,7 @@ const help = `AI QA Inbox
   ai-qa-inbox init [--agent agents|codex|gemini|claude|copilot|cursor|cline] [--update-skill]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
+  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--details <text> | --details-file <path>]
   ai-qa-inbox feedback [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
@@ -50,6 +51,19 @@ Options:
 --commit-url <url>     HTTP or HTTPS link for that commit
 
 Local preview URLs get a brief reachability check; warnings do not block saving.`,
+  update: `Usage: ai-qa-inbox update --commit <sha> [options]
+
+Update an existing inbox change without replacing its screenshots or review state.
+Required:
+--commit <sha>         Exact commit reference of the inbox change to update
+
+Options:
+--url <url>            Replace its HTTP or HTTPS preview URL
+--details <text>       Replace its test notes (an empty string clears them)
+--details-file <path>  Read replacement test notes from a file instead
+
+Provide at least one of --url or --details. Local preview URLs get a brief reachability check;
+warnings do not block the update.`,
   feedback: `Usage: ai-qa-inbox feedback [--json]
 
 Read reviewer feedback on pending inbox changes in this project.
@@ -118,6 +132,7 @@ async function main() {
     init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
+    update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' } },
     feedback: { json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
@@ -127,6 +142,7 @@ async function main() {
   if (args.includes('--help') || args.includes('-h')) return console.log(commandHelp[command]);
   const { values, tokens } = parseArgs({ args, options: commands[command], tokens: true });
   const entry = command === 'add' ? parseAdd(values) : null;
+  const update = command === 'update' ? parseUpdate(values) : null;
   const port = command === 'serve' ? parsePort(values.port) : null;
   const screenshotOptions = command === 'capture' ? parseCapture(values) : null;
   const doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
@@ -134,6 +150,9 @@ async function main() {
   if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
   if (command === 'feedback') return printReviewerFeedback(values.json);
+  if (command === 'update' && !existsSync(resolve('.ai-qa-inbox/queue.sqlite'))) {
+    throw new Error('No inbox database exists in this project. Run `ai-qa-inbox add` before updating an entry.');
+  }
 
   const { DatabaseSync } = await import('node:sqlite');
   mkdirSync('.ai-qa-inbox', { recursive: true });
@@ -185,6 +204,33 @@ async function main() {
   if (!columns.includes('image_label')) db.exec("ALTER TABLE undo_entry ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
   if (!columns.includes('review_feedback')) db.exec("ALTER TABLE undo_entry ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
 
+  if (command === 'update') {
+    try {
+      const entry = db.prepare('SELECT url, details FROM entries WHERE commit_ref = ?').get(update.commit);
+      if (!entry) throw new Error(`No inbox entry found for commit ${update.commit}.`);
+      const fields = [];
+      const params = [];
+      if (update.url !== undefined) {
+        fields.push('url = ?');
+        params.push(update.url);
+      }
+      if (update.details !== undefined) {
+        fields.push('details = ?');
+        params.push(update.details);
+      }
+      params.push(update.commit);
+      db.prepare(`UPDATE entries SET ${fields.join(', ')} WHERE commit_ref = ?`).run(...params);
+      console.log('Updated the existing QA inbox entry.');
+      if (update.url !== undefined) {
+        const previewWarning = await checkLocalPreview(update.url);
+        if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);
+      }
+    } finally {
+      db.close();
+    }
+    return;
+  }
+
   if (command === 'add') {
     const result = transaction(db, () => {
       const inserted = db.prepare(`
@@ -226,6 +272,22 @@ function parsePort(value) {
   const port = Number(value);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port.');
   return port;
+}
+
+function parseUpdate(values) {
+  const commit = values.commit?.trim();
+  if (!commit) throw new Error('Provide the existing commit reference with --commit.');
+  if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
+  if (values.url === undefined && values.details === undefined && values['details-file'] === undefined) {
+    throw new Error('Provide --url or --details to update.');
+  }
+  const url = values.url === undefined ? undefined : parseHttpUrl(values.url.trim(), 'Preview URL');
+  const details = values['details-file'] !== undefined
+    ? readFileSync(values['details-file'], 'utf8').trim()
+    : values.details?.trim();
+  if (values['details-file'] !== undefined && !details) throw new Error('The details file is empty.');
+  if (details !== undefined && details.length > 1000) throw new Error('Keep details under 1,000 characters.');
+  return { commit, url, details };
 }
 
 function parseCapture(values) {
@@ -699,7 +761,7 @@ async function checkLocalPreview(value) {
     return { severity: 'PASS', message: 'responded successfully.' };
   } catch (error) {
     const reason = error.name === 'TimeoutError' ? 'request timed out' : error.cause?.code || 'connection failed';
-    return { severity: 'FAIL', message: `Local preview could not be reached (${reason}). Start its server and verify the URL. If the app moved to another port, edit this entry's Preview URL in the Inbox.` };
+    return { severity: 'FAIL', message: `Local preview could not be reached (${reason}). Start its server and verify the URL. If it moved to another port, run \`ai-qa-inbox update --commit <sha> --url <url>\` or edit the Preview URL in the Inbox.` };
   }
 }
 

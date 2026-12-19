@@ -200,10 +200,21 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--commit-url <url>/);
   assert.match(output, /Local preview URLs get a brief reachability check/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
+  const updateHelp = execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(updateHelp, /Usage: ai-qa-inbox update --commit <sha>/);
+  assert.match(updateHelp, /without replacing its screenshots or review state/);
   const emptyFeedbackProject = join(project, 'empty-feedback-project');
   mkdirSync(emptyFeedbackProject);
   assert.equal(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: emptyFeedbackProject, encoding: 'utf8' }), '[]\n');
   assert.equal(existsSync(join(emptyFeedbackProject, '.ai-qa-inbox')), false, 'Reading feedback must not create an inbox.');
+  assert.throws(() => execFileSync(process.execPath, [cli, 'update', '--commit', 'missing', '--url', 'http://localhost:4321/'], {
+    cwd: emptyFeedbackProject, stdio: 'pipe',
+  }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /No inbox database exists/);
+    return true;
+  });
+  assert.equal(existsSync(join(emptyFeedbackProject, '.ai-qa-inbox')), false, 'Updating a missing entry must not create an inbox.');
   assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /local-inbox-url/);
@@ -1501,10 +1512,10 @@ test('add warns about a broken local preview without blocking the inbox entry', 
 
   const offline = await add('/', 'test-preview-offline');
   assert.match(offline, /WARN Local preview could not be reached/);
-  assert.match(offline, /If the app moved to another port, edit this entry's Preview URL in the Inbox/);
+  assert.match(offline, /If it moved to another port, run `ai-qa-inbox update --commit <sha> --url <url>` or edit the Preview URL in the Inbox/);
   const offlineChecks = await runCli('doctor', '--previews');
   assert.equal(offlineChecks.code, 1);
-  assert.match(offlineChecks.output, /FAIL Local preview http:\/\/127\.0\.0\.1:\d+\/ for .*could not be reached.*edit this entry's Preview URL in the Inbox/);
+  assert.match(offlineChecks.output, /FAIL Local preview http:\/\/127\.0\.0\.1:\d+\/ for .*could not be reached.*ai-qa-inbox update --commit <sha>/);
   const external = await runSuccessful('add', '--summary', 'External preview', '--url', 'https://example.test/', '--commit', 'test-preview-external');
   assert.match(external, /Added to the QA inbox/);
   assert.doesNotMatch(external, /WARN Local preview/);
@@ -1516,6 +1527,65 @@ test('add warns about a broken local preview without blocking the inbox entry', 
   const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
   assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 8);
   database.close();
+});
+
+test('update repairs a preview by commit while preserving screenshots, review state, and feedback', async () => {
+  const previewUrl = `${origin}/`;
+  const afterPath = join(project, 'update-after.png');
+  const beforePath = join(project, 'update-before.png');
+  const afterImage = imageFixture('png', 2, 1);
+  const beforeImage = imageFixture('png', 1, 1);
+  writeFileSync(afterPath, afterImage);
+  writeFileSync(beforePath, beforeImage);
+
+  execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Updateable preview', '--url', previewUrl,
+    '--details', 'Initial test notes.', '--image', afterPath, '--before-image', beforePath,
+    '--commit', 'test-update-preview',
+  ], { cwd: project, encoding: 'utf8' });
+  const list = async () => fetch(`${origin}/entries`).then(response => response.json());
+  const entry = (await list()).find(item => item.commit_ref === 'test-update-preview');
+  assert.ok(entry);
+  const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
+  assert.equal((await fetch(`${origin}/entries/${entry.id}/feedback`, {
+    method: 'POST', headers, body: JSON.stringify({ feedback: 'Keep the focused capture.' }),
+  })).status, 204);
+  assert.equal((await fetch(`${origin}/entries/${entry.id}/1`, {
+    method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' },
+  })).status, 204);
+
+  const updatedUrl = 'http://127.0.0.1:1/current/';
+  const output = execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--url', updatedUrl, '--details', 'Check the current page.',
+  ], { cwd: project, encoding: 'utf8' });
+  assert.match(output, /Updated the existing QA inbox entry/);
+  assert.match(output, /WARN Local preview could not be reached/);
+  assert.match(output, /ai-qa-inbox update --commit <sha>/);
+
+  let updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.url, updatedUrl);
+  assert.equal(updated.details, 'Check the current page.');
+  assert.equal(updated.reviewed, 1, 'Updating handoff details must preserve the review mark.');
+  assert.equal(updated.review_feedback, 'Keep the focused capture.');
+  assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.image_url}`)).arrayBuffer()), afterImage);
+  assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.before_image_url}`)).arrayBuffer()), beforeImage);
+
+  execFileSync(process.execPath, [cli, 'update', '--commit', 'test-update-preview', '--details', ''], {
+    cwd: project, encoding: 'utf8',
+  });
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.details, '', 'An empty --details value clears the existing notes.');
+  assert.equal(updated.url, updatedUrl, 'Updating notes alone must preserve the preview URL.');
+  assert.equal(updated.reviewed, 1);
+  assert.equal(updated.review_feedback, 'Keep the focused capture.');
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'missing-update-target', '--url', updatedUrl,
+  ], { cwd: project, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /No inbox entry found for commit missing-update-target/);
+    return true;
+  });
 });
 
 test('labelled viewport comparisons are served and survive undo', async () => {
