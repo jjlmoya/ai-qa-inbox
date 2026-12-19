@@ -1,20 +1,48 @@
 # AI QA Inbox
 
-**Tu agente puede seguir avanzando. Tú revisas cuando puedas.**
+### El agente termina. Tu bandeja recuerda qué toca revisar.
 
-Cuando un agente de programación dice «listo», el contexto suele quedarse perdido entre terminales y conversaciones. AI QA Inbox convierte ese momento en una entrega revisable: qué cambió, dónde verlo y cómo probarlo. Los cambios terminados esperan juntos en una bandeja local mientras el agente sigue con lo siguiente.
+```text
+  EL AGENTE DICE «LISTO»  ─────▶  ENTREGA REVISABLE  ─────▶  TÚ LE ECHAS UN OJO
+  vista previa · pruebas          capturas · comentarios       aprobar · iterar
+```
 
-[English](README.md) · [Empezar](#empezar) · [Cómo funciona](#el-ciclo-de-revisión) · [Configurar el agente](#conectar-tu-agente)
+**AI QA Inbox guarda el contexto entre «el agente terminó» y «ya lo he revisado».**
+
+Cada cambio terminado tiene un sitio propio con su vista previa, pasos para probarlo, capturas y comentarios. El agente puede seguir avanzando; tú revisas cuando tengas un momento. Todo vive en tu proyecto y en tu navegador. Sin cuenta. Sin servicio alojado.
+
+[⚡ Empezar](#empezar)　·　[↻ Ver el ciclo](#el-ciclo-de-revisión)　·　[◈ Comparar cambios visuales](README.md#review-visual-changes-at-a-glance)　·　[🤖 Configurar el agente](#empezar)　·　[English](README.md)
+
+[![versión npm](https://img.shields.io/npm/v/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
+[![descargas npm](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
+[![estrellas en GitHub](https://img.shields.io/github/stars/jjlmoya/ai-qa-inbox?style=social)](https://github.com/jjlmoya/ai-qa-inbox/stargazers)
 
 ![AI QA Inbox con un cambio pendiente, capturas antes y después y la acción para pedir cambios](docs/images/dashboard.png)
 
+| **01 · RECIBIR** | **02 · VER** | **03 · PROBAR** | **04 · ITERAR** |
+|:---:|:---:|:---:|:---:|
+| El agente deja la entrega | Abres su vista previa | Sigues los pasos | Apruebas o pides cambios |
+
 ## Qué aporta
+
+<p><em>Una bandeja para ese momento en que el trabajo está «hecho», pero aún falta mirarlo.</em></p>
 
 - **Una bandeja para el trabajo terminado:** cada entrega conserva el resumen, el enlace a la vista previa y los pasos para probarla.
 - **Comparativas visuales útiles:** el agente puede adjuntar capturas antes y después de la zona modificada. Revisa cada lado por separado, arrastra el comparador o consulta los píxeles cambiados.
 - **Un ciclo de revisión claro:** marca un cambio como revisado o deja comentarios para que el agente los atienda en la siguiente iteración autorizada.
 - **A tu ritmo:** busca, exporta y ajusta el orden, la actualización automática y el comportamiento al borrar desde Settings.
 - **Local y privado:** la cola y las capturas quedan en el proyecto; no hay cuenta, servicio alojado ni sincronización en la nube.
+
+<details>
+  <summary><strong>¿Qué incluye una buena entrega?</strong></summary>
+
+  <table>
+    <tr><td><strong>Qué cambió</strong></td><td>«Ajustar el diseño de la tarjeta de perfil»</td></tr>
+    <tr><td><strong>Dónde verlo</strong></td><td><code>http://localhost:3000/profile/</code></td></tr>
+    <tr><td><strong>Cómo probarlo</strong></td><td>«Abre el perfil y revisa el espacio entre tarjetas en escritorio y móvil»</td></tr>
+    <tr><td><strong>Qué cambió visualmente</strong></td><td>Capturas antes y después de la misma zona</td></tr>
+  </table>
+</details>
 
 ## Empezar
 
@@ -50,6 +78,8 @@ npx ai-qa-inbox add --summary "Probar el filtro de perfiles" --url http://localh
 AI QA Inbox guarda el enlace, pero no inicia el servidor de tu aplicación. Mantén esa vista previa abierta hasta terminar la revisión.
 
 ## El ciclo de revisión
+
+<p><em>El agente deja el contexto. Tú eliges cuándo retomarlo.</em></p>
 
 1. **El agente entrega el cambio:** resumen, vista previa, pasos para probar y, si ayuda, capturas antes/después.
 2. **Tú revisas cuando te venga bien:** abre la vista previa, sigue los pasos y compara la zona modificada.
