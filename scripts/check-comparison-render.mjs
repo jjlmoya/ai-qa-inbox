@@ -140,6 +140,79 @@ try {
     await page.locator('#reset-settings').click();
     assert.equal(await page.locator('#settings-order').inputValue(), 'newest');
     assert.equal(await page.locator('#settings-saved').textContent(), 'All preferences reset to defaults');
+
+    const backup = {
+      format: 'ai-qa-inbox-settings',
+      version: 1,
+      preferences: { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate' },
+    };
+    await page.evaluate(() => {
+      const originalSetItem = Storage.prototype.setItem;
+      let failed = false;
+      Storage.prototype.setItem = function (key, value) {
+        if (key === 'ai-qa-inbox.auto-refresh' && !failed) {
+          failed = true;
+          throw new Error('Storage quota reached');
+        }
+        return originalSetItem.call(this, key, value);
+      };
+      window.restoreStorage = () => { Storage.prototype.setItem = originalSetItem; };
+    });
+    await page.locator('#settings-file').setInputFiles({
+      name: 'review-settings.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await page.waitForFunction(() => document.querySelector('#settings-backup-status').textContent === 'Could not save imported settings. Your previous preferences were restored where possible.');
+    assert.equal(await page.locator('#settings-backup-status').textContent(), 'Could not save imported settings. Your previous preferences were restored where possible.');
+    assert.equal(await page.evaluate(() => localStorage.getItem('ai-qa-inbox.order')), null, 'A partial import must roll back earlier writes.');
+    await page.evaluate(() => window.restoreStorage());
+
+    await page.locator('#settings-file').setInputFiles({
+      name: 'review-settings.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await page.waitForFunction(() => document.querySelector('#settings-backup-status').textContent === 'Settings imported. Your Inbox view has been updated.');
+    assert.equal(await page.locator('#settings-order').inputValue(), 'oldest');
+    assert.equal(await page.locator('#settings-filter').inputValue(), 'reviewed');
+    assert.equal(await page.locator('#settings-auto-refresh').inputValue(), '120');
+    assert.equal(await page.locator('input[name="delete-mode"]:checked').inputValue(), 'immediate');
+    assert.equal(await page.locator('#settings-backup-status').textContent(), 'Settings imported. Your Inbox view has been updated.');
+    assert.equal(await page.evaluate(() => localStorage.getItem('ai-qa-inbox.search')), null, 'Import must not alter the saved search.');
+
+    await page.locator('#settings-file').setInputFiles({
+      name: 'invalid-settings.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ ...backup, preferences: { ...backup.preferences, order: 'invalid' } })),
+    });
+    await page.waitForFunction(() => document.querySelector('#settings-backup-status').textContent === 'This file is not a valid AI QA Inbox settings backup.');
+    assert.equal(await page.locator('#settings-order').inputValue(), 'oldest', 'An invalid backup must leave current preferences unchanged.');
+    assert.equal(await page.locator('#settings-backup-status').textContent(), 'This file is not a valid AI QA Inbox settings backup.');
+
+    await page.locator('#settings-file').setInputFiles({
+      name: 'oversized-settings.json',
+      mimeType: 'application/json',
+      buffer: Buffer.alloc(17 * 1024, ' '),
+    });
+    await page.waitForFunction(() => document.querySelector('#settings-backup-status').textContent === 'Settings backup is too large (maximum 16 KB).');
+    assert.equal(await page.locator('#settings-order').inputValue(), 'oldest', 'An oversized backup must not change preferences.');
+
+    await page.evaluate(() => {
+      const originalGetItem = Storage.prototype.getItem;
+      Storage.prototype.getItem = () => { throw new Error('Storage disabled'); };
+      window.restoreStorageRead = () => { Storage.prototype.getItem = originalGetItem; };
+    });
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('#export-settings').click();
+    const download = await downloadPromise;
+    assert.equal(download.suggestedFilename(), 'ai-qa-inbox-settings.json');
+    const downloadPath = await download.path();
+    const exported = JSON.parse(await readFile(downloadPath, 'utf8'));
+    assert.deepEqual(exported.preferences, backup.preferences);
+    assert.equal('search' in exported.preferences, false, 'Export must exclude the saved search.');
+    await page.evaluate(() => window.restoreStorageRead());
+
     assert.deepEqual(pageErrors, [], `${viewport.name}: browser reported page errors`);
 
     console.log(`Inbox, Settings, and comparison passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);

@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Export and import a validated settings backup to carry review preferences between browsers or local Inbox addresses without including search text or queue data.
 - Let `init` install the bundled Agent Skill in shared, Claude Code, GitHub Copilot, Cursor, or Cline project skill folders, with Codex and Gemini CLI aliases for the shared folder; have `doctor` check each supported location.
 - Smoke-test every supported `init --agent` target from the packed npm artifact and confirm `doctor` recognizes each installed copy.
 - Tailor the empty-inbox setup prompt so agents install the skill in the folder their tool discovers.

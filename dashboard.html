@@ -74,6 +74,9 @@
     .settings-fields select { width: 100%; min-width: 0; }
     .settings-saved { min-height: 24px; margin: 16px 0 0; color: var(--green); font-size: .8rem; }
     .settings-saved.error { color: #a4372e; }
+    .settings-backup-actions { display: flex; flex-wrap: wrap; gap: 9px; }
+    .settings-backup-status { min-height: 24px; margin: 12px 0 0; color: var(--green); font-size: .8rem; }
+    .settings-backup-status.error { color: #a4372e; }
     .settings-footer { max-width: 1080px; display: flex; justify-content: flex-end; align-items: center; margin-top: 12px; }
     body.on-settings-page #count { display: none; }
     .button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); font-size: .86rem; font-weight: 650; transition: background .15s, border-color .15s, transform .15s; }
@@ -243,6 +246,7 @@
       .settings-footer .button { width: 100%; }
       .settings-fields { display: grid; }
       .settings-fields .field, .settings-fields select { width: 100%; }
+      .settings-backup-actions .button { flex: 1 1 100%; }
       .visual-comparison { grid-template-columns: 1fr; gap: 9px; }
       .details-image { max-height: 240px; }
     }
@@ -294,7 +298,7 @@
     <main class="settings-page" id="settings-page" hidden>
       <a class="settings-back" href="/">← Back to inbox</a>
       <h1>Settings</h1>
-      <p class="settings-intro">Choose how changes appear and what happens when you review or remove them. These preferences stay in this browser.</p>
+      <p class="settings-intro">Choose how changes appear and what happens when you review or remove them. Preferences stay in this browser unless you export a backup.</p>
       <div class="settings-grid">
         <section class="settings-card" aria-labelledby="review-behavior-title">
           <h2 id="review-behavior-title">Review behavior</h2>
@@ -322,6 +326,16 @@
             </label>
           </div>
           <p class="settings-saved" id="settings-saved" role="status" aria-live="polite"></p>
+        </section>
+        <section class="settings-card" aria-labelledby="settings-backup-title">
+          <h2 id="settings-backup-title">Back up settings</h2>
+          <p>Move your review preferences to another browser or local Inbox address. Search, queue entries, and screenshots are not included.</p>
+          <div class="settings-backup-actions">
+            <button type="button" class="button" id="export-settings">Export settings</button>
+            <button type="button" class="button" id="import-settings">Import settings</button>
+            <input id="settings-file" type="file" accept="application/json,.json" hidden>
+          </div>
+          <p class="settings-backup-status" id="settings-backup-status" role="status" aria-live="polite"></p>
         </section>
       </div>
       <div class="settings-footer">
@@ -446,6 +460,10 @@
     const settingsPage = document.querySelector('#settings-page');
     const settingsSaved = document.querySelector('#settings-saved');
     const resetSettingsButton = document.querySelector('#reset-settings');
+    const exportSettingsButton = document.querySelector('#export-settings');
+    const importSettingsButton = document.querySelector('#import-settings');
+    const settingsFile = document.querySelector('#settings-file');
+    const settingsBackupStatus = document.querySelector('#settings-backup-status');
     const deleteModeControls = [...document.querySelectorAll('input[name="delete-mode"]')];
     const PAGE_SIZE = 50;
     const INBOX_REQUEST_TIMEOUT_MS = 15_000;
@@ -528,6 +546,93 @@
       settingsSaved.textContent = cleared ? 'All preferences reset to defaults'
         : 'Could not clear saved settings. The Inbox may keep its previous preferences.';
     });
+
+    exportSettingsButton.addEventListener('click', () => {
+      try {
+        const backup = createPreferencesBackup({
+          order: orderControl.value,
+          filter: filterControl.value,
+          autoRefresh: autoRefreshControl.value,
+          deleteMode: deleteMode(),
+        });
+        const blob = new Blob([JSON.stringify(backup, null, 2) + '\n'], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'ai-qa-inbox-settings.json';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setBackupStatus('Settings backup downloaded. Keep it somewhere private.');
+      } catch {
+        setBackupStatus('Could not export settings in this browser.', true);
+      }
+    });
+
+    importSettingsButton.addEventListener('click', () => settingsFile.click());
+    settingsFile.addEventListener('change', async () => {
+      const file = settingsFile.files?.[0];
+      if (!file) return;
+      try {
+        if (file.size > 16_384) throw new Error('size');
+        const backup = parsePreferencesBackup(await file.text());
+        const storageKeys = { order: 'order', filter: 'filter', autoRefresh: 'auto-refresh', deleteMode: 'delete-mode' };
+        const preferenceKeys = Object.keys(backup).map(key => `ai-qa-inbox.${storageKeys[key]}`);
+        let previous;
+        try {
+          previous = new Map(preferenceKeys.map(key => [key, localStorage.getItem(key)]));
+          for (const [key, value] of Object.entries(backup)) localStorage.setItem(`ai-qa-inbox.${storageKeys[key]}`, value);
+        } catch {
+          for (const [key, value] of previous || []) {
+            try {
+              if (value === null) localStorage.removeItem(key);
+              else localStorage.setItem(key, value);
+            } catch {}
+          }
+          throw new Error('storage');
+        }
+        orderControl.value = backup.order;
+        filterControl.value = backup.filter;
+        autoRefreshControl.value = backup.autoRefresh;
+        for (const control of deleteModeControls) control.checked = control.value === backup.deleteMode;
+        renderedSignature = null;
+        visibleLimit = PAGE_SIZE;
+        settingsSaved.classList.remove('error');
+        settingsSaved.textContent = 'Imported preferences saved';
+        scheduleRefresh();
+        setBackupStatus('Settings imported. Your Inbox view has been updated.');
+      } catch (error) {
+        setBackupStatus(error.message === 'storage'
+          ? 'Could not save imported settings. Your previous preferences were restored where possible.'
+          : error.message === 'size' ? 'Settings backup is too large (maximum 16 KB).'
+            : 'This file is not a valid AI QA Inbox settings backup.', true);
+      } finally {
+        settingsFile.value = '';
+      }
+    });
+
+    function setBackupStatus(message, isError = false) {
+      settingsBackupStatus.classList.toggle('error', isError);
+      settingsBackupStatus.textContent = message;
+    }
+
+    function createPreferencesBackup(preferences) {
+      return { format: 'ai-qa-inbox-settings', version: 1, preferences };
+    }
+
+    function parsePreferencesBackup(serialized) {
+      const data = JSON.parse(serialized);
+      if (!data || data.format !== 'ai-qa-inbox-settings' || data.version !== 1 || !data.preferences || typeof data.preferences !== 'object' || Array.isArray(data.preferences)) throw new Error('format');
+      const preferences = data.preferences;
+      const allowedKeys = ['order', 'filter', 'autoRefresh', 'deleteMode'];
+      if (Object.keys(preferences).length !== allowedKeys.length || Object.keys(preferences).some(key => !allowedKeys.includes(key))) throw new Error('keys');
+      if (!['newest', 'oldest'].includes(preferences.order)
+        || !['all', 'pending', 'reviewed'].includes(preferences.filter)
+        || !['0', '5', '15', '30', '60', '120', '300'].includes(preferences.autoRefresh)
+        || !['confirm', 'immediate', 'reviewed'].includes(preferences.deleteMode)) throw new Error('values');
+      return preferences;
+    }
 
     function persistPreference(key, value, successMessage) {
       try { localStorage.setItem(key, value); }

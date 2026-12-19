@@ -73,8 +73,9 @@ The standalone **Settings** page keeps your review preferences together:
 - **Default order:** newest first or oldest first.
 - **Auto refresh:** turn it off or check every 5 seconds to 5 minutes.
 - **Single-row behavior:** ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.
+- **Back up settings:** export these review preferences as a JSON file and import them in another browser or local Inbox address. Search text, queue entries, and screenshots are never included.
 
-**Clear reviewed** is a separate bulk action: it always asks first and permanently removes checked rows. **Reset to defaults** restores the preferences above and clears the saved search. Preferences stay in this browser and sync across open Inbox tabs for the same local address; review marks and queued changes stay in the project and survive reloads and restarts. The Inbox and Settings report when the browser cannot save search or preferences.
+**Clear reviewed** is a separate bulk action: it always asks first and permanently removes checked rows. **Reset to defaults** restores the preferences above and clears the saved search. Preferences stay in this browser and sync across open Inbox tabs for the same local address unless you export them; importing validates the whole backup before applying it. Review marks and queued changes stay in the project and survive reloads and restarts. The Inbox and Settings report when the browser cannot save search or preferences.
 
 ## Review visual changes at a glance
 
@@ -155,7 +156,7 @@ For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doct
 - Node.js **22.13+**, which provides the built-in `node:sqlite` module.
 - Run commands from the project root so the CLI finds the right inbox.
 - No account or cloud sync. The dashboard binds to `127.0.0.1` and makes requests only to its local server.
-- Queue entries and screenshots stay in `.ai-qa-inbox/queue.sqlite` in the project; review preferences stay in this browser.
+- Queue entries and screenshots stay in `.ai-qa-inbox/queue.sqlite` in the project; review preferences stay in this browser unless you export a settings backup. Backups exclude search text and all queue data.
 - No runtime dependencies.
 
 ## Contributing and releases

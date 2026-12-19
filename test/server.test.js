@@ -546,6 +546,27 @@ test('Settings reports when browser storage cannot save or clear preferences', (
   assert.equal(failedClasses.has('error'), true);
 });
 
+test('Settings backups accept only supported preference values and exclude other data', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function createPreferencesBackup(');
+  const end = dashboard.indexOf('\n    function persistPreference(', start);
+  assert.ok(start >= 0 && end > start);
+  const helpers = dashboard.slice(start, end);
+  const preferences = { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate' };
+  const valid = runInNewContext(`${helpers}; parsePreferencesBackup(JSON.stringify(createPreferencesBackup(preferences)))`, { preferences });
+  assert.deepEqual({ ...valid }, preferences);
+
+  for (const backup of [
+    { format: 'other', version: 1, preferences },
+    { format: 'ai-qa-inbox-settings', version: 2, preferences },
+    { format: 'ai-qa-inbox-settings', version: 1, preferences: { ...preferences, search: 'private query' } },
+    { format: 'ai-qa-inbox-settings', version: 1, preferences: { ...preferences, order: 'random' } },
+  ]) {
+    assert.throws(() => runInNewContext(`${helpers}; parsePreferencesBackup(serialized)`, { serialized: JSON.stringify(backup) }));
+  }
+  assert.throws(() => runInNewContext(`${helpers}; parsePreferencesBackup(serialized)`, { serialized: '{' }));
+});
+
 test('open Inbox tabs sync Settings changes and reset their visible page', () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('function syncPreferencesFromStorage(');
@@ -1271,6 +1292,9 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(settingsHtml, /id="settings-order"/);
   assert.match(settingsHtml, /id="settings-filter"/);
   assert.match(settingsHtml, /id="settings-auto-refresh"/);
+  assert.match(settingsHtml, /id="export-settings"/);
+  assert.match(settingsHtml, /id="import-settings"/);
+  assert.match(settingsHtml, /Search, queue entries, and screenshots are not included/);
 
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
   let [entry] = await list();
