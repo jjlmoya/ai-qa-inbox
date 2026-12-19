@@ -9,7 +9,7 @@ import { parseArgs } from 'node:util';
 const help = `AI QA Inbox
   ai-qa-inbox init [--agent agents|codex|gemini|claude|copilot|cursor|cline] [--update-skill]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews]
-  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...]
+  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--json]
   ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--details <text> | --details-file <path>]
   ai-qa-inbox feedback [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
@@ -56,6 +56,7 @@ Options:
 --visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit
+--json                 Print the result and warnings as one JSON object
 
 Local preview URLs get a brief reachability check; warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
   update: `Usage: ai-qa-inbox update --commit <sha> [options]
@@ -137,7 +138,7 @@ async function main() {
   const commands = {
     init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' } },
-    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' } },
+    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, json: { type: 'boolean' } },
     update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' } },
     feedback: { json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
@@ -255,14 +256,30 @@ async function main() {
       });
       return inserted;
     });
-    console.log(result.changes
-      ? 'Added to the QA inbox.'
-      : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL or test notes.');
+    const warnings = [];
     if (result.changes) {
-      if (!entry.details) console.log('WARN No test steps were provided. Add --details or --details-file so the reviewer knows what to check.');
-      entry.visualWarnings.forEach(warning => console.log(`WARN Screenshot dimensions differ: ${terminalText(warning)}`));
+      if (!entry.details) warnings.push({ code: 'missing_test_steps', message: 'No test steps were provided. Add --details or --details-file so the reviewer knows what to check.' });
+      entry.visualWarnings.forEach(warning => warnings.push({ code: 'visual_dimensions_differ', message: `Screenshot dimensions differ: ${terminalText(warning)}` }));
       const previewWarning = await checkLocalPreview(entry.url);
-      if (previewWarning.severity !== 'PASS') console.log(`WARN ${previewWarning.message}`);
+      if (previewWarning.severity !== 'PASS') warnings.push({
+        code: previewWarning.severity === 'FAIL' ? 'preview_unavailable' : 'preview_needs_review',
+        severity: previewWarning.severity,
+        message: previewWarning.message,
+      });
+    }
+    if (values.json) {
+      const existing = result.changes ? null : db.prepare('SELECT id FROM entries WHERE commit_ref = ?').get(entry.commit);
+      console.log(JSON.stringify({
+        result: result.changes ? 'added' : 'duplicate',
+        id: result.changes ? entry.id : existing?.id ?? null,
+        commit: entry.commit ?? null,
+        warnings,
+      }, null, 2));
+    } else {
+      console.log(result.changes
+        ? 'Added to the QA inbox.'
+        : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL or test notes.');
+      warnings.forEach(warning => console.log(`WARN ${warning.message}`));
     }
   }
 

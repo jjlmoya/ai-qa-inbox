@@ -38,7 +38,7 @@ Checks that Node.js and built-in SQLite meet the requirements, `.ai-qa-inbox/` i
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>]
+npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>] [--json]
 ```
 
 | Option | Required | Details |
@@ -52,8 +52,11 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--visuals-file` | No | JSON manifest for 1 to 4 labelled before/after viewport pairs; replaces `--image` and `--before-image`, with paths relative to the manifest |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored. Use `update --commit <sha>` to change that entry's preview URL or test notes |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
+| `--json` | No | Print exactly one JSON object with `result` (`added` or `duplicate`), entry `id`, `commit`, and any structured `warnings`; useful when another tool consumes the handoff |
 
 If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
+
+With `--json`, these conditions are returned in `warnings` instead of human-readable log lines. Warning objects have a stable `code` and `message`; local preview warnings also include their `severity`. A duplicate commit returns the existing entry ID and does not replace the saved handoff.
 
 Manifest shape:
 

@@ -20,6 +20,8 @@ Keep the app's preview server running while the entry waits for review. If the r
 npx --no-install ai-qa-inbox add --summary "Show the new profile filter" --url http://localhost:4321/profiles/ --details "Filter by role and confirm every result matches." --commit abc123
 ```
 
+When another tool needs to consume the result, pass `--json` to return the entry ID, whether it was added or was already queued for that commit, and any warnings as structured data.
+
 ## Check the preview link
 
 - For loopback URLs (`localhost`, `127.0.0.1`, or `[::1]`), `add` makes a brief `HEAD` request. It warns if the preview is unreachable, redirects, or returns an HTTP error, but still saves the entry.

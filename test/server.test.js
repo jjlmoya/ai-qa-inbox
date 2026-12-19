@@ -229,6 +229,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--before-image <path>/);
   assert.match(output, /--visuals-file <path>/);
   assert.match(output, /--commit-url <url>/);
+  assert.match(output, /--json\s+Print the result and warnings as one JSON object/);
   assert.match(output, /Local preview URLs get a brief reachability check/);
   assert.match(output, /If you omit --details and --details-file.*no test steps but still saves the handoff/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
@@ -1560,6 +1561,26 @@ test('add reminds the agent to include test steps without blocking the handoff',
   ], { cwd: fixture, encoding: 'utf8' });
   assert.match(provided, /Added to the QA inbox/);
   assert.doesNotMatch(provided, /WARN No test steps were provided/);
+
+  const structuredFixture = join(project, 'structured-add-fixture');
+  mkdirSync(structuredFixture);
+  const added = JSON.parse(execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Structured handoff', '--url', 'https://example.test/profile/',
+    '--commit', 'test-structured-add', '--json',
+  ], { cwd: structuredFixture, encoding: 'utf8' }));
+  assert.equal(added.result, 'added');
+  assert.match(added.id, /^[a-f0-9-]{36}$/);
+  assert.equal(added.commit, 'test-structured-add');
+  assert.deepEqual(added.warnings, [{
+    code: 'missing_test_steps',
+    message: 'No test steps were provided. Add --details or --details-file so the reviewer knows what to check.',
+  }]);
+
+  const duplicate = JSON.parse(execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Ignored duplicate', '--url', 'https://example.test/other/',
+    '--commit', 'test-structured-add', '--json',
+  ], { cwd: structuredFixture, encoding: 'utf8' }));
+  assert.deepEqual(duplicate, { result: 'duplicate', id: added.id, commit: 'test-structured-add', warnings: [] });
 });
 
 test('add warns about a broken local preview without blocking the inbox entry', async () => {
@@ -1602,6 +1623,15 @@ test('add warns about a broken local preview without blocking the inbox entry', 
 
     const missingRoute = await add('/missing', 'test-preview-missing-route');
     assert.match(missingRoute, /WARN Local preview returned HTTP 404/);
+    const structuredPreviewWarning = await runCli(
+      'add', '--summary', 'Structured broken preview', '--url', `http://127.0.0.1:${port}/missing`,
+      '--details', 'Open the route.', '--commit', 'test-structured-preview-warning', '--json',
+    );
+    assert.equal(structuredPreviewWarning.code, 0);
+    assert.deepEqual(JSON.parse(structuredPreviewWarning.output).warnings, [{
+      code: 'preview_unavailable', severity: 'FAIL',
+      message: 'Local preview returned HTTP 404. Check the route before handing it to QA.',
+    }]);
     assert.match(await add('/private', 'test-preview-auth'), /WARN Local preview returned HTTP 401/);
     assert.match(await add('/redirect', 'test-preview-redirect'), /WARN Local preview redirected/);
     assert.match(await add('/head-unsupported', 'test-preview-head-unsupported'), /WARN Local preview returned HTTP 405/);
@@ -1618,6 +1648,7 @@ test('add warns about a broken local preview without blocking the inbox entry', 
 
     const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'));
     database.prepare('DELETE FROM entries WHERE commit_ref = ?').run('test-preview-missing-route');
+    database.prepare('DELETE FROM entries WHERE commit_ref = ?').run('test-structured-preview-warning');
     database.close();
     const warningOnlyChecks = await runCli('doctor', '--previews');
     assert.equal(warningOnlyChecks.code, 0);
