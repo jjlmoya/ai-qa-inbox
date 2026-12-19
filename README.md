@@ -162,6 +162,6 @@ For quick terminal guidance, run `npx ai-qa-inbox --help`, `npx ai-qa-inbox doct
 
 ## Contributing and releases
 
-Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for the development and release workflow. Pull requests and pushes to `main` run the test suite on Linux, Windows, and macOS with Node.js 22.13 and 24 and smoke-test the packed package. GitHub Actions publishes matching `vX.Y.Z` tags, verifies the registry installation in a clean project, and creates the GitHub release.
+Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for the development and release workflow. Pushes to any branch and pull requests run the test suite on Linux, Windows, and macOS with Node.js 22.13 and 24 and smoke-test the packed package. GitHub Actions publishes matching `vX.Y.Z` tags, verifies the registry installation in a clean project, and creates the GitHub release.
 
 [npm package](https://www.npmjs.com/package/ai-qa-inbox) · [GitHub repository](https://github.com/jjlmoya/ai-qa-inbox) · [Releases](https://github.com/jjlmoya/ai-qa-inbox/releases)
