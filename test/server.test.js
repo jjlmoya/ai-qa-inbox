@@ -1244,8 +1244,8 @@ test('Markdown export matches the filtered order and safely fences test notes', 
     }
   }
   const entries = [
-    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', review_feedback: 'Check the mobile panel and ```popover```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', visuals: [] },
-    { summary: 'Profile button', details: 'Confirm success.', url: 'http://localhost:3000/profile/old', reviewed: 0, commit_ref: '', commit_url: '', visuals: [] },
+    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', review_feedback: 'Check the mobile panel and ```popover```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', created_at: 2_000, visuals: [] },
+    { summary: 'Profile button', details: 'Confirm success.', url: 'http://localhost:3000/profile/old', reviewed: 0, commit_ref: '', commit_url: '', created_at: 1_000, visuals: [] },
     { summary: 'Profile archived', details: '', url: 'http://localhost:3000/profile/archive', reviewed: 1, commit_ref: '', commit_url: '', visuals: [] },
   ];
   const ui = {
@@ -1270,6 +1270,7 @@ test('Markdown export matches the filtered order and safely fences test notes', 
   assert.match(report, /^# QA review: example-app/m);
   assert.match(report, /Changes in this view: 2/);
   assert.match(report, /Order: Oldest first/);
+  assert.match(report, /- Added: 1970-01-01T00:00:01\.000Z/);
   assert.match(report, /Filter: To review/);
   assert.match(report, /Search: "profile"/);
   assert.match(report, /tab=overview/);

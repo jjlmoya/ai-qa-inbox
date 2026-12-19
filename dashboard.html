@@ -804,6 +804,8 @@
       for (const entry of entries) {
         lines.push(`## ${markdownText(entry.summary)}`, '');
         lines.push(`- Review: ${entry.reviewed ? 'Reviewed' : 'To review'}`);
+        const receivedAt = Number.isSafeInteger(entry.created_at) && entry.created_at > 0 ? new Date(entry.created_at) : null;
+        lines.push(`- Added: ${receivedAt && Number.isFinite(receivedAt.valueOf()) ? receivedAt.toISOString() : 'Date unavailable'}`);
         lines.push(`- Preview: <${safeReportUrl(entry.url)}>`);
         if (entry.commit_ref) {
           const commitRef = entry.commit_ref.replace(/[\u0000-\u001f\u007f]/g, ' ').replaceAll('`', '\\`');
