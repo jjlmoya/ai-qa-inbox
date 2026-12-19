@@ -32,6 +32,25 @@ test('dashboard inline script parses as JavaScript', () => {
   assert.doesNotThrow(() => new Script(source));
 });
 
+test('primary Inbox text colors keep readable contrast against their surfaces', () => {
+  const dashboard = readDashboard();
+  const colors = Object.fromEntries([...dashboard.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{3,8})/gi)].map(match => [match[1], match[2]]));
+  const luminance = color => {
+    let hex = color.slice(1);
+    if (hex.length === 3) hex = [...hex].map(channel => channel + channel).join('');
+    const [red, green, blue] = hex.match(/../g).map(channel => parseInt(channel, 16) / 255)
+      .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const contrast = (foreground, background) => {
+    const [lighter, darker] = [luminance(foreground), luminance(background)].sort((a, b) => b - a);
+    return (lighter + 0.05) / (darker + 0.05);
+  };
+  assert.ok(contrast(colors.muted, colors.paper) >= 4.5, 'Muted supporting text must meet WCAG AA normal-text contrast.');
+  assert.ok(contrast(colors.green, colors.paper) >= 4.5, 'Green links and actions must meet WCAG AA normal-text contrast.');
+  assert.ok(contrast('#53665b', '#f4faf6') >= 4.5, 'Reviewer feedback text must meet WCAG AA normal-text contrast.');
+});
+
 test('reader-facing Markdown keeps its local links valid', () => {
   for (const relativePath of ['README.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/troubleshooting.md', 'skills/ai-qa-inbox/SKILL.md']) {
     const markdownPath = join(root, relativePath);
