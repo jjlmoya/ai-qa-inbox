@@ -1,6 +1,6 @@
 {
   "name": "ai-qa-inbox",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "A local inbox for reviewing AI coding agent changes with preview links, test steps, before/after screenshots, and reviewer feedback.",
   "type": "module",
   "bin": {

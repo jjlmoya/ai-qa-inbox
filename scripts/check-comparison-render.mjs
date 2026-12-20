@@ -275,6 +275,8 @@ try {
     for (const card of settings.cards) {
       assert.ok(card.left >= 0 && card.right <= settings.viewport, `${viewport.name}: a Settings card exceeds the viewport`);
     }
+    assert.match(await page.locator('#notifications-status').textContent(), /Desktop alerts are (off|not supported)|Alerts are blocked/);
+    assert.equal(await page.locator('#notifications-status').getAttribute('aria-live'), 'polite');
     await page.locator('#settings-order').selectOption('oldest');
     assert.equal(await page.locator('#settings-saved').textContent(), 'Inbox order saved');
     await page.locator('#reset-settings').click();
@@ -283,8 +285,8 @@ try {
 
     const backup = {
       format: 'ai-qa-inbox-settings',
-      version: 1,
-      preferences: { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate' },
+      version: 2,
+      preferences: { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate', notifications: 'on' },
     };
     await page.evaluate(() => {
       const originalSetItem = Storage.prototype.setItem;

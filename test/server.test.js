@@ -613,25 +613,181 @@ test('Settings reports when browser storage cannot save or clear preferences', (
   assert.equal(failedClasses.has('error'), true);
 });
 
-test('Settings backups accept only supported preference values and exclude other data', () => {
+test('Settings backups preserve alert preferences and still import legacy backups', () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('function createPreferencesBackup(');
   const end = dashboard.indexOf('\n    function persistPreference(', start);
   assert.ok(start >= 0 && end > start);
   const helpers = dashboard.slice(start, end);
-  const preferences = { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate' };
+  const preferences = { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate', notifications: 'on' };
   const valid = runInNewContext(`${helpers}; parsePreferencesBackup(JSON.stringify(createPreferencesBackup(preferences)))`, { preferences });
   assert.deepEqual({ ...valid }, preferences);
 
+  const legacyPreferences = { order: 'newest', filter: 'all', autoRefresh: '30', deleteMode: 'confirm' };
+  const legacy = runInNewContext(`${helpers}; parsePreferencesBackup(JSON.stringify({ format: 'ai-qa-inbox-settings', version: 1, preferences: legacyPreferences }))`, { legacyPreferences });
+  assert.deepEqual({ ...legacy }, { ...legacyPreferences, notifications: 'off' });
+
   for (const backup of [
     { format: 'other', version: 1, preferences },
-    { format: 'ai-qa-inbox-settings', version: 2, preferences },
-    { format: 'ai-qa-inbox-settings', version: 1, preferences: { ...preferences, search: 'private query' } },
-    { format: 'ai-qa-inbox-settings', version: 1, preferences: { ...preferences, order: 'random' } },
+    { format: 'ai-qa-inbox-settings', version: 3, preferences },
+    { format: 'ai-qa-inbox-settings', version: 2, preferences: { ...preferences, search: 'private query' } },
+    { format: 'ai-qa-inbox-settings', version: 2, preferences: { ...preferences, notifications: 'ask' } },
+    { format: 'ai-qa-inbox-settings', version: 1, preferences: { ...legacyPreferences, order: 'random' } },
   ]) {
     assert.throws(() => runInNewContext(`${helpers}; parsePreferencesBackup(serialized)`, { serialized: JSON.stringify(backup) }));
   }
   assert.throws(() => runInNewContext(`${helpers}; parsePreferencesBackup(serialized)`, { serialized: '{' }));
+});
+
+test('background handoff alerts notify only once for entries added after the initial load', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('async function load(');
+  const end = dashboard.indexOf('\n    function scheduleRefresh()', start);
+  assert.ok(start >= 0 && end > start);
+  const loadInbox = dashboard.slice(start, end);
+  const responses = [
+    { ok: true, json: async () => [{ id: 'existing', summary: 'Existing change' }] },
+    { ok: true, json: async () => [{ id: 'new', summary: 'Private change title' }, { id: 'existing', summary: 'Existing change' }] },
+    { ok: true, json: async () => [{ id: 'new', summary: 'Private change title' }, { id: 'existing', summary: 'Existing change' }] },
+  ];
+  const announced = [];
+  const ui = {
+    loading: false, updates: 0, refresh: { disabled: false },
+    status: { classList: { add() {}, remove() {} }, textContent: '' },
+    mutationVersion: 0, hasLoaded: false, inboxLoadFailed: false,
+    INBOX_REQUEST_TIMEOUT_MS: 15_000, AbortController,
+    window: { setTimeout: () => 1, clearTimeout() {} },
+    fetch: async () => responses.shift(),
+    lastUpdated: { textContent: '', title: '' },
+    knownEntryIds: new Set(),
+    newlyAddedEntries(entries, ids) {
+      const added = entries.filter(entry => !ids.has(entry.id));
+      for (const entry of entries) ids.add(entry.id);
+      return added;
+    },
+    announceNewEntries(entries) { announced.push(entries.map(entry => entry.id)); },
+    renderEntries() {}, list: { replaceChildren() {} }, currentEntries: [], renderedSignature: 'existing', count: { textContent: '1' },
+  };
+
+  await runInNewContext(`${loadInbox}; (async () => { await load(); await load({ silent: true }); await load({ silent: true }); })()`, ui);
+
+  assert.deepEqual(announced, [['new']]);
+  assert.equal(ui.knownEntryIds.size, 2);
+});
+
+test('desktop notifications stay generic and only appear in the background', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function announceNewEntries(');
+  const end = dashboard.indexOf('\n    function deleteMode()', start);
+  assert.ok(start >= 0 && end > start);
+  const announce = dashboard.slice(start, end);
+  const notices = [];
+  let focused = 0;
+  const ui = {
+    notificationsEnabled: true,
+    pendingAlertIds: new Set(),
+    notificationPermission: () => 'granted',
+    document: { visibilityState: 'hidden', hasFocus: () => false },
+    window: {
+      Notification: class {
+        constructor(title, options) { this.title = title; this.options = options; notices.push(this); }
+        close() { this.closed = true; }
+      },
+      focus() { focused++; },
+    },
+  };
+
+  runInNewContext(`${announce}; announceNewEntries([{ id: 'private-id', summary: 'Private issue title' }])`, ui);
+  assert.equal(notices.length, 1);
+  assert.equal(notices[0].title, 'New changes ready to review');
+  assert.equal(notices[0].options.body, '1 new change waiting in your local Inbox.');
+  assert.equal(notices[0].options.tag, 'ai-qa-inbox-new-handoffs');
+  assert.doesNotMatch(JSON.stringify(notices[0].options), /Private issue title|private-id/);
+  runInNewContext(`${announce}; announceNewEntries([{ id: 'private-id-2', summary: 'Another private title' }])`, ui);
+  assert.equal(notices.length, 2);
+  assert.equal(notices[1].options.body, '2 new changes waiting in your local Inbox.');
+  notices[1].onclick();
+  assert.equal(focused, 1);
+  assert.equal(notices[1].closed, true);
+  assert.equal(ui.pendingAlertIds.size, 0);
+
+  ui.document.visibilityState = 'visible';
+  ui.document.hasFocus = () => true;
+  runInNewContext(`${announce}; announceNewEntries([{ id: 'another' }])`, ui);
+  assert.equal(notices.length, 2);
+});
+
+test('background polling runs only when desktop alerts are enabled and permission is granted', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function shouldPollInBackground(');
+  const end = dashboard.indexOf('\n    function announceNewEntries(', start);
+  assert.ok(start >= 0 && end > start);
+  const predicate = dashboard.slice(start, end);
+  const result = runInNewContext(`${predicate}; [shouldPollInBackground(false, 'granted'), shouldPollInBackground(true, 'default'), shouldPollInBackground(true, 'denied'), shouldPollInBackground(true, 'granted')]`);
+  assert.deepEqual([...result], [false, false, false, true]);
+});
+
+test('auto refresh polls hidden Inbox tabs only for granted desktop alerts', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function scheduleRefresh()');
+  const end = dashboard.indexOf('\n    function clearUndo(', start);
+  assert.ok(start >= 0 && end > start);
+  const schedule = dashboard.slice(start, end);
+  const run = (notificationsEnabled, permission, interval = '5') => {
+    let tick;
+    let loads = 0;
+    const ui = {
+      refreshTimer: undefined, isSettingsPage: false, notificationsEnabled,
+      autoRefreshControl: { value: interval },
+      document: { visibilityState: 'hidden' },
+      notificationPermission: () => permission,
+      shouldPollInBackground: (enabled, state) => enabled && state === 'granted',
+      window: { clearInterval() {}, setInterval(callback) { tick = callback; return 1; } },
+      load: () => { loads++; },
+    };
+    runInNewContext(`${schedule}; scheduleRefresh()`, ui);
+    if (tick) tick();
+    return loads;
+  };
+  assert.equal(run(false, 'granted'), 0);
+  assert.equal(run(true, 'default'), 0);
+  assert.equal(run(true, 'granted'), 1);
+  assert.equal(run(true, 'granted', '0'), 0);
+});
+
+test('notification settings explain support, permission, and disabled refresh states', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function notificationPermission()');
+  const end = dashboard.indexOf('\n    function newlyAddedEntries(', start);
+  assert.ok(start >= 0 && end > start);
+  const settings = dashboard.slice(start, end);
+  const makeUi = (permission, enabled, interval = '30') => ({
+    window: permission === 'unsupported' ? {} : { Notification: { permission } },
+    notificationsEnabled: enabled,
+    autoRefreshControl: { value: interval },
+    notificationsStatus: { textContent: '' },
+    enableNotificationsButton: { hidden: false, disabled: false },
+    disableNotificationsButton: { hidden: false },
+  });
+  const off = makeUi('granted', false);
+  runInNewContext(`${settings}; renderNotificationSettings()`, off);
+  assert.match(off.notificationsStatus.textContent, /Desktop alerts are off/);
+  assert.equal(off.enableNotificationsButton.hidden, false);
+  assert.equal(off.disableNotificationsButton.hidden, true);
+
+  const noRefresh = makeUi('granted', true, '0');
+  runInNewContext(`${settings}; renderNotificationSettings()`, noRefresh);
+  assert.match(noRefresh.notificationsStatus.textContent, /auto refresh is off/);
+
+  const blocked = makeUi('denied', false);
+  runInNewContext(`${settings}; renderNotificationSettings()`, blocked);
+  assert.equal(blocked.enableNotificationsButton.disabled, true);
+  assert.match(blocked.notificationsStatus.textContent, /blocked/);
+
+  const unsupported = makeUi('unsupported', false);
+  runInNewContext(`${settings}; renderNotificationSettings()`, unsupported);
+  assert.equal(unsupported.enableNotificationsButton.hidden, true);
+  assert.match(unsupported.notificationsStatus.textContent, /not supported/);
 });
 
 test('open Inbox tabs sync Settings changes and reset their visible page', () => {
@@ -646,13 +802,14 @@ test('open Inbox tabs sync Settings changes and reset their visible page', () =>
     ['ai-qa-inbox.auto-refresh', '5'],
     ['ai-qa-inbox.search', 'profile'],
     ['ai-qa-inbox.delete-mode', 'immediate'],
+    ['ai-qa-inbox.notifications', 'on'],
   ]);
   const localStorage = { getItem: key => stored.get(key) ?? null };
   let renders = 0;
   let scheduled = 0;
   const ui = {
     localStorage,
-    defaults: { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm' },
+    defaults: { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm', notifications: 'off' },
     readSetting(key, allowed, fallback) {
       const value = localStorage.getItem(key);
       return value !== null && (allowed === null || allowed.includes(value)) ? value : fallback;
@@ -662,6 +819,8 @@ test('open Inbox tabs sync Settings changes and reset their visible page', () =>
     autoRefreshControl: { value: '30' },
     searchControl: { value: '' },
     deleteModeControls: [{ value: 'confirm', checked: true }, { value: 'immediate', checked: false }],
+    notificationsEnabled: false,
+    renderNotificationSettings() {},
     visibleLimit: 150,
     renderedSignature: 'old-view',
     isSettingsPage: false,
@@ -679,6 +838,7 @@ test('open Inbox tabs sync Settings changes and reset their visible page', () =>
   assert.equal(ui.searchControl.value, 'profile');
   assert.equal(ui.deleteModeControls[0].checked, false);
   assert.equal(ui.deleteModeControls[1].checked, true);
+  assert.equal(ui.notificationsEnabled, true);
   assert.equal(ui.visibleLimit, 50);
   assert.equal(ui.renderedSignature, null);
   assert.equal(renders, 1);
@@ -703,6 +863,7 @@ test('open Inbox tabs sync Settings changes and reset their visible page', () =>
   assert.equal(ui.searchControl.value, '');
   assert.equal(ui.deleteModeControls[0].checked, true);
   assert.equal(ui.deleteModeControls[1].checked, false);
+  assert.equal(ui.notificationsEnabled, false);
   assert.equal(ui.visibleLimit, 50);
   assert.equal(renders, 2);
   assert.equal(scheduled, 2);
@@ -940,6 +1101,13 @@ test('failed inbox refresh preserves loaded entries and points to Refresh', asyn
     window: { setTimeout: () => 1, clearTimeout() {} },
     fetch: async () => responses.shift(),
     lastUpdated: { textContent: '', title: '' },
+    knownEntryIds: new Set(),
+    newlyAddedEntries(entries, ids) {
+      const added = entries.filter(entry => !ids.has(entry.id));
+      for (const entry of entries) ids.add(entry.id);
+      return added;
+    },
+    announceNewEntries() {},
     renderEntries(entries) {
       renderCalls++;
       renderedEntries = entries;

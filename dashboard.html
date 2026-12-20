@@ -345,6 +345,15 @@
           </div>
           <p class="settings-saved" id="settings-saved" role="status" aria-live="polite"></p>
         </section>
+        <section class="settings-card" aria-labelledby="notifications-title">
+          <h2 id="notifications-title">New handoff alerts</h2>
+          <p>Get a desktop alert when a new change arrives while this Inbox is in the background. Alerts never include change summaries or preview links.</p>
+          <div class="settings-backup-actions">
+            <button type="button" class="button" id="enable-notifications">Enable desktop alerts</button>
+            <button type="button" class="button" id="disable-notifications" hidden>Turn off alerts</button>
+          </div>
+          <p class="settings-backup-status" id="notifications-status" role="status" aria-live="polite"></p>
+        </section>
         <section class="settings-card" aria-labelledby="settings-backup-title">
           <h2 id="settings-backup-title">Back up settings</h2>
           <p>Move your review preferences to another browser or local Inbox address. Search, queue entries, and screenshots are not included.</p>
@@ -511,15 +520,19 @@
     const importSettingsButton = document.querySelector('#import-settings');
     const settingsFile = document.querySelector('#settings-file');
     const settingsBackupStatus = document.querySelector('#settings-backup-status');
+    const enableNotificationsButton = document.querySelector('#enable-notifications');
+    const disableNotificationsButton = document.querySelector('#disable-notifications');
+    const notificationsStatus = document.querySelector('#notifications-status');
     const deleteModeControls = [...document.querySelectorAll('input[name="delete-mode"]')];
     const PAGE_SIZE = 50;
     const INBOX_REQUEST_TIMEOUT_MS = 15_000;
-    const defaults = { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm' };
+    const defaults = { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm', notifications: 'off' };
     const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], defaults.order);
     const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], defaults.filter);
     const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '5', '15', '30', '60', '120', '300'], defaults.autoRefresh);
     const savedSearch = readSetting('ai-qa-inbox.search', null, defaults.search);
     const savedDeleteMode = readSetting('ai-qa-inbox.delete-mode', ['confirm', 'immediate', 'reviewed'], defaults.deleteMode);
+    let notificationsEnabled = readSetting('ai-qa-inbox.notifications', ['off', 'on'], defaults.notifications) === 'on';
     orderControl.value = savedOrder;
     filterControl.value = savedFilter;
     autoRefreshControl.value = savedInterval;
@@ -534,17 +547,24 @@
     document.body.classList.toggle('on-settings-page', isSettingsPage);
     if (isSettingsPage) document.title = `Settings · ${document.querySelector('#project-name').textContent} · AI QA Inbox v@@VERSION@@`;
     let pendingCount = 0;
+    const pendingAlertIds = new Set();
     function updateDocumentTitle() {
       if (isSettingsPage) return;
       document.title = document.hidden && pendingCount > 0 ? `(${pendingCount} pending) ${inboxTitle}` : inboxTitle;
     }
-    document.addEventListener('visibilitychange', updateDocumentTitle);
+    document.addEventListener('visibilitychange', () => {
+      updateDocumentTitle();
+      if (!document.hidden) pendingAlertIds.clear();
+    });
+    window.addEventListener('focus', () => pendingAlertIds.clear());
+    renderNotificationSettings();
     for (const control of deleteModeControls) control.checked = control.value === savedDeleteMode;
     let updates = 0;
     let mutationVersion = 0;
     let loading = false;
     let refreshTimer;
     let currentEntries = [];
+    const knownEntryIds = new Set();
     let visibleLimit = PAGE_SIZE;
     let hasLoaded = false;
     let inboxLoadFailed = false;
@@ -569,6 +589,58 @@
     let renderedSignature = null;
     const searchStorageError = 'Search could not be saved; it will reset when you reopen the Inbox.';
 
+    function notificationPermission() {
+      return 'Notification' in window ? window.Notification.permission : 'unsupported';
+    }
+
+    function renderNotificationSettings() {
+      if (!notificationsStatus) return;
+      const permission = notificationPermission();
+      const supported = permission !== 'unsupported';
+      enableNotificationsButton.hidden = !supported || (notificationsEnabled && permission === 'granted');
+      disableNotificationsButton.hidden = !notificationsEnabled;
+      enableNotificationsButton.disabled = permission === 'denied';
+      if (!supported) notificationsStatus.textContent = 'Desktop alerts are not supported in this browser.';
+      else if (permission === 'denied') notificationsStatus.textContent = 'Alerts are blocked for this local Inbox. Allow notifications in your browser’s site settings, then return here.';
+      else if (notificationsEnabled && permission === 'granted' && autoRefreshControl.value === '0') notificationsStatus.textContent = 'Desktop alerts are on, but auto refresh is off. Choose a refresh interval to receive them.';
+      else if (notificationsEnabled && permission === 'granted') notificationsStatus.textContent = 'Desktop alerts are on. New handoffs will be announced without showing their contents.';
+      else if (notificationsEnabled) notificationsStatus.textContent = 'Allow notifications in this browser to finish enabling desktop alerts.';
+      else notificationsStatus.textContent = 'Desktop alerts are off. This Inbox will not request permission until you enable them.';
+    }
+
+    function newlyAddedEntries(entries, knownIds) {
+      const added = [];
+      for (const entry of entries) {
+        if (!knownIds.has(entry.id)) {
+          added.push(entry);
+        }
+        knownIds.add(entry.id);
+      }
+      return added;
+    }
+
+    function shouldPollInBackground(enabled, permission) {
+      return enabled && permission === 'granted';
+    }
+
+    function announceNewEntries(entries) {
+      if (!entries.length || !notificationsEnabled || notificationPermission() !== 'granted'
+        || document.visibilityState === 'visible' && document.hasFocus()) return;
+      try {
+        for (const entry of entries) pendingAlertIds.add(entry.id);
+        const count = pendingAlertIds.size;
+        const notification = new window.Notification('New changes ready to review', {
+          body: `${count} new ${count === 1 ? 'change' : 'changes'} waiting in your local Inbox.`,
+          tag: 'ai-qa-inbox-new-handoffs',
+        });
+        notification.onclick = () => {
+          pendingAlertIds.clear();
+          window.focus();
+          notification.close();
+        };
+      } catch {}
+    }
+
     function deleteMode() {
       return deleteModeControls.find(control => control.checked)?.value || 'confirm';
     }
@@ -590,16 +662,45 @@
     });
     autoRefreshControl.addEventListener('change', () => {
       persistPreference('ai-qa-inbox.auto-refresh', autoRefreshControl.value, 'Auto refresh saved');
+      renderNotificationSettings();
+      scheduleRefresh();
+    });
+
+    enableNotificationsButton.addEventListener('click', async () => {
+      if (notificationPermission() === 'unsupported') return renderNotificationSettings();
+      try {
+        const permission = await window.Notification.requestPermission();
+        if (permission === 'granted') {
+          notificationsEnabled = persistPreference('ai-qa-inbox.notifications', 'on', 'Desktop alerts enabled');
+        } else {
+          notificationsEnabled = false;
+          persistPreference('ai-qa-inbox.notifications', 'off', permission === 'denied' ? 'Notifications are blocked in this browser' : 'Desktop alerts remain off');
+        }
+      } catch {
+        notificationsEnabled = false;
+        settingsSaved.classList.add('error');
+        settingsSaved.textContent = 'Could not enable desktop alerts in this browser.';
+      }
+      renderNotificationSettings();
+      scheduleRefresh();
+    });
+
+    disableNotificationsButton.addEventListener('click', () => {
+      notificationsEnabled = !persistPreference('ai-qa-inbox.notifications', 'off', 'Desktop alerts turned off');
+      if (notificationsEnabled) notificationsEnabled = true;
+      renderNotificationSettings();
       scheduleRefresh();
     });
 
     resetSettingsButton.addEventListener('click', () => {
-      const cleared = clearSavedPreferences(['order', 'filter', 'auto-refresh', 'search', 'delete-mode']);
+      const cleared = clearSavedPreferences(['order', 'filter', 'auto-refresh', 'search', 'delete-mode', 'notifications']);
       orderControl.value = defaults.order;
       filterControl.value = defaults.filter;
       autoRefreshControl.value = defaults.autoRefresh;
       searchControl.value = defaults.search;
       for (const control of deleteModeControls) control.checked = control.value === defaults.deleteMode;
+      notificationsEnabled = defaults.notifications === 'on';
+      renderNotificationSettings();
       renderedSignature = null;
       scheduleRefresh();
       settingsSaved.classList.toggle('error', !cleared);
@@ -614,6 +715,7 @@
           filter: filterControl.value,
           autoRefresh: autoRefreshControl.value,
           deleteMode: deleteMode(),
+          notifications: notificationsEnabled ? 'on' : 'off',
         });
         const blob = new Blob([JSON.stringify(backup, null, 2) + '\n'], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -637,7 +739,7 @@
       try {
         if (file.size > 16_384) throw new Error('size');
         const backup = parsePreferencesBackup(await file.text());
-        const storageKeys = { order: 'order', filter: 'filter', autoRefresh: 'auto-refresh', deleteMode: 'delete-mode' };
+        const storageKeys = { order: 'order', filter: 'filter', autoRefresh: 'auto-refresh', deleteMode: 'delete-mode', notifications: 'notifications' };
         const preferenceKeys = Object.keys(backup).map(key => `ai-qa-inbox.${storageKeys[key]}`);
         let previous;
         try {
@@ -656,6 +758,8 @@
         filterControl.value = backup.filter;
         autoRefreshControl.value = backup.autoRefresh;
         for (const control of deleteModeControls) control.checked = control.value === backup.deleteMode;
+        notificationsEnabled = backup.notifications === 'on';
+        renderNotificationSettings();
         renderedSignature = null;
         visibleLimit = PAGE_SIZE;
         settingsSaved.classList.remove('error');
@@ -678,19 +782,21 @@
     }
 
     function createPreferencesBackup(preferences) {
-      return { format: 'ai-qa-inbox-settings', version: 1, preferences };
+      return { format: 'ai-qa-inbox-settings', version: 2, preferences };
     }
 
     function parsePreferencesBackup(serialized) {
       const data = JSON.parse(serialized);
-      if (!data || data.format !== 'ai-qa-inbox-settings' || data.version !== 1 || !data.preferences || typeof data.preferences !== 'object' || Array.isArray(data.preferences)) throw new Error('format');
+      if (!data || data.format !== 'ai-qa-inbox-settings' || ![1, 2].includes(data.version) || !data.preferences || typeof data.preferences !== 'object' || Array.isArray(data.preferences)) throw new Error('format');
       const preferences = data.preferences;
-      const allowedKeys = ['order', 'filter', 'autoRefresh', 'deleteMode'];
+      const allowedKeys = data.version === 1 ? ['order', 'filter', 'autoRefresh', 'deleteMode'] : ['order', 'filter', 'autoRefresh', 'deleteMode', 'notifications'];
       if (Object.keys(preferences).length !== allowedKeys.length || Object.keys(preferences).some(key => !allowedKeys.includes(key))) throw new Error('keys');
       if (!['newest', 'oldest'].includes(preferences.order)
         || !['all', 'pending', 'reviewed'].includes(preferences.filter)
         || !['0', '5', '15', '30', '60', '120', '300'].includes(preferences.autoRefresh)
-        || !['confirm', 'immediate', 'reviewed'].includes(preferences.deleteMode)) throw new Error('values');
+        || !['confirm', 'immediate', 'reviewed'].includes(preferences.deleteMode)
+        || data.version === 2 && !['off', 'on'].includes(preferences.notifications)) throw new Error('values');
+      if (data.version === 1) preferences.notifications = 'off';
       return preferences;
     }
 
@@ -723,17 +829,19 @@
     }
 
     function syncPreferencesFromStorage(event) {
-      const keys = ['ai-qa-inbox.order', 'ai-qa-inbox.filter', 'ai-qa-inbox.auto-refresh', 'ai-qa-inbox.search', 'ai-qa-inbox.delete-mode'];
+      const keys = ['ai-qa-inbox.order', 'ai-qa-inbox.filter', 'ai-qa-inbox.auto-refresh', 'ai-qa-inbox.search', 'ai-qa-inbox.delete-mode', 'ai-qa-inbox.notifications'];
       if (event.storageArea && event.storageArea !== localStorage) return;
       if (event.key !== null && !keys.includes(event.key)) return;
       const viewChanged = event.key === null || ['ai-qa-inbox.order', 'ai-qa-inbox.filter', 'ai-qa-inbox.search'].includes(event.key);
-      const refreshChanged = event.key === null || event.key === 'ai-qa-inbox.auto-refresh';
+      const refreshChanged = event.key === null || event.key === 'ai-qa-inbox.auto-refresh' || event.key === 'ai-qa-inbox.notifications';
       orderControl.value = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], defaults.order);
       filterControl.value = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], defaults.filter);
       autoRefreshControl.value = readSetting('ai-qa-inbox.auto-refresh', ['0', '5', '15', '30', '60', '120', '300'], defaults.autoRefresh);
       searchControl.value = readSetting('ai-qa-inbox.search', null, defaults.search);
       const savedDeleteMode = readSetting('ai-qa-inbox.delete-mode', ['confirm', 'immediate', 'reviewed'], defaults.deleteMode);
       for (const control of deleteModeControls) control.checked = control.value === savedDeleteMode;
+      notificationsEnabled = readSetting('ai-qa-inbox.notifications', ['off', 'on'], defaults.notifications) === 'on';
+      renderNotificationSettings();
       if (viewChanged) {
         visibleLimit = PAGE_SIZE;
         renderedSignature = null;
@@ -925,6 +1033,8 @@
         if (!response.ok) throw new Error('Inbox request failed');
         const entries = await response.json();
         if (mutationVersion !== startMutationVersion) return;
+        const addedEntries = newlyAddedEntries(entries, knownEntryIds);
+        if (hasLoaded && addedEntries.length) announceNewEntries(addedEntries);
         const recovered = inboxLoadFailed;
         inboxLoadFailed = false;
         hasLoaded = true;
@@ -960,7 +1070,7 @@
       const seconds = Number(autoRefreshControl.value);
       if (seconds > 0) {
         refreshTimer = window.setInterval(() => {
-          if (document.visibilityState === 'visible') load({ silent: true });
+          if (document.visibilityState === 'visible' || shouldPollInBackground(notificationsEnabled, notificationPermission())) load({ silent: true });
         }, seconds * 1000);
       }
     }
