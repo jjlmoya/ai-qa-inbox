@@ -107,6 +107,19 @@ Necesitas Node.js **22.13 o posterior** y ejecutar los comandos desde la carpeta
 
 Para scripts o agentes que necesiten actuar sobre problemas de configuración, usa `npx ai-qa-inbox doctor --previews --json`. Cada comprobación devuelve un código estable y un paso de recuperación opcional; si hay fallos, el comando termina con código 1.
 
+<details>
+<summary><strong>Prueba el ciclo sin un agente</strong> · deja tu primer recibo a mano</summary>
+
+Arranca la vista previa de tu app y, desde otro terminal en la raíz del proyecto, registra la página que quieras revisar:
+
+```sh
+npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localhost:3000/profile/ --details "Abre el perfil y revisa el espacio entre las tarjetas en escritorio y móvil."
+```
+
+`add` guarda el enlace y los pasos; no inicia el servidor de vista previa. Déjalo funcionando mientras revisas la entrega. Cambia la URL del ejemplo por la dirección real de tu app.
+
+</details>
+
 ## 02 / El ciclo de revisión
 
 <p align="center"><strong>Tres pasos. Sin arqueología.</strong><br><code>01 RECIBE</code> → <code>02 COMPRUEBA</code> → <code>03 DECIDE</code></p>

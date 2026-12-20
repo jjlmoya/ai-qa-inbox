@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [Unreleased]
+
+### Improved
+
+- Add a Spanish no-agent first-run walkthrough that creates a reviewable handoff from a running app preview.
+
 ## [0.17.0] - 2026-12-20
 
 ### Added
