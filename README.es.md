@@ -19,12 +19,30 @@
 
 </div>
 
+<blockquote><strong>¿Quieres entrar ya?</strong> Node.js 22.13 o posterior. Desde la carpeta de tu proyecto, copia este recorrido completo:</blockquote>
+
+```sh
+npm install --save-dev ai-qa-inbox
+npx ai-qa-inbox init
+npx ai-qa-inbox doctor
+npx ai-qa-inbox serve
+```
+
+<p align="center"><a href="#01--empezar"><strong>Qué hace cada paso ↓</strong></a>　·　<a href="#02--el-ciclo-de-revisión">Ver primero cómo funciona ↗</a></p>
+
 <table>
   <tr>
     <td width="50%"><a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="Bandeja de AI QA Inbox con una entrega pendiente y acciones de revisión" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
     <td width="50%"><a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador visual Before, After, Reveal y Diff con la acción para marcar la entrega como revisada" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Before, After, Reveal arrastrable y píxeles cambiados; marca la entrega como revisada desde el mismo visor.</p></td>
   </tr>
   <tr><td colspan="2" align="center"><a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="Ajustes de borrado, orden, estado y actualización automática" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
+</table>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>01 → 04 / LA MESA DE REVISIÓN</strong><br><a href="#01--empezar">Empezar</a> · <a href="#02--el-ciclo-de-revisión">Seguir una entrega</a> · <a href="#03--configura-la-bandeja-a-tu-gusto">Ajustar Settings</a> · <a href="#04--comparar-sin-perder-el-contexto">Comparar píxeles</a></td>
+    <td width="50%" valign="top"><strong>05 → 06 / LA GUÍA DE CAMPO</strong><br><a href="#05--conecta-tu-agente">Enseñar al agente</a> · <a href="#06--comandos-requisitos-y-privacidad">Usar el CLI</a> · <a href="docs/commands.md">Ver todos los comandos</a> · <a href="docs/troubleshooting.md">Resolver problemas</a></td>
+  </tr>
 </table>
 
 <a href="docs/images/change-receipt.svg"><img src="docs/images/change-receipt.svg" alt="Recibo visual de una entrega con resumen, enlace de vista previa, pasos de prueba, capturas antes y después, commit y comentarios" width="100%"></a>
@@ -36,6 +54,8 @@
 <blockquote><strong>La unidad útil no es un mensaje de «hecho». Es un cambio que puedes revisar de verdad.</strong><br>AI QA Inbox da a cada entrega un lugar donde llegar, un rastro que seguir y una forma clara de responder.</blockquote>
 
 ## Una forma mejor de decir «hecho»
+
+<p align="center"><strong>Un README para abrir una puerta, no para atravesar un muro de texto.</strong><br>Empieza por la instalación, salta a la parte que necesitas o despliega los detalles cuando toque.</p>
 
 | **01 / ENTREGA** | **02 / ORDENA** | **03 / COMPRUEBA** | **04 / CIERRA EL CICLO** |
 |:---:|:---:|:---:|:---:|
@@ -76,14 +96,7 @@
 
 <table><tr><th colspan="4" align="left">⚡ Cuatro comandos. Tu primer ciclo de revisión.</th></tr><tr><td align="center"><strong>01 · AÑÁDELO</strong><br>Dependencia de desarrollo</td><td align="center"><strong>02 · ENSÉÑALO</strong><br>Instala la skill</td><td align="center"><strong>03 · REVÍSALO</strong><br>Busca problemas de setup</td><td align="center"><strong>04 · ÁBRELO</strong><br>Inicia la bandeja local</td></tr></table>
 
-Necesitas Node.js **22.13 o posterior**. Ejecuta estos comandos desde la carpeta de tu proyecto:
-
-```sh
-npm install --save-dev ai-qa-inbox
-npx ai-qa-inbox init
-npx ai-qa-inbox doctor
-npx ai-qa-inbox serve
-```
+Necesitas Node.js **22.13 o posterior** y ejecutar los comandos desde la carpeta de tu proyecto. El bloque de instalación está al principio para que puedas probarlo antes de leer el recorrido completo.
 
 <blockquote><strong>Ya estás dentro.</strong> Abre la dirección que imprime <code>serve</code> (normalmente <a href="http://127.0.0.1:4317/">127.0.0.1:4317</a>). Deja ese terminal abierto mientras revisas. <code>init</code> instala las instrucciones del agente y añade la cola local a <code>.gitignore</code>. Después de actualizar el paquete, reinicia <code>serve</code>; la versión aparece en la pestaña y en la bandeja.</blockquote>
 
@@ -92,6 +105,10 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 ## 02 / El ciclo de revisión
 
 <p align="center"><strong>Tres pasos. Sin arqueología.</strong><br>Recibe la entrega → recupera las pruebas → toma la decisión.</p>
+
+<a href="docs/images/handoff-map-es.svg"><img src="docs/images/handoff-map-es.svg" alt="Mapa del ciclo: el agente entrega resumen, URL de vista previa y pruebas; AI QA Inbox los reúne con evidencias y comentarios; la persona revisa y devuelve su decisión" width="100%"></a>
+
+<p align="center"><strong>El recorrido entero, de un vistazo.</strong><br>El agente entrega. La bandeja conserva el contexto. Tú decides cuándo revisar y qué debe pasar después.</p>
 
 <p><em>El agente deja el contexto. Tú eliges cuándo retomarlo.</em></p>
 
@@ -143,15 +160,32 @@ El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, 
 
 ## 03 / Configura la bandeja a tu gusto
 
-La página independiente de **Settings** mantiene las preferencias juntas y fuera de la vista principal:
+La página independiente de **Settings** mantiene las preferencias juntas y fuera de la vista principal. Piensa en ella como el panel de mandos: eliges cómo llega el trabajo, cuánto te interrumpe y qué hace cada acción.
 
-| Área | Qué puedes ajustar |
-| --- | --- |
-| **01 / Bandeja** | Estado inicial: todo, pendiente o revisado. Orden: más nuevo o más antiguo primero. |
-| **02 / Ritmo** | Actualización automática apagada o entre 5 segundos y 5 minutos. Los avisos genéricos siguen ese intervalo y se pausan si lo apagas. |
-| **03 / Avisos** | Opcionales; el navegador solo pide permiso al activarlos. El mensaje no incluye resumen ni URL. La pestaña puede mostrar cuántos cambios quedan pendientes. |
-| **04 / Borrado** | Preguntar antes, borrar al instante o eliminar al marcar revisado. Undo recupera la última eliminación individual durante 30 segundos. El borrado en bloque siempre pide confirmación. |
-| **05 / Copia** | Exporta e importa preferencias JSON en otro navegador o dirección local. No incluye permisos, búsqueda, cola ni capturas. Las pestañas del mismo origen local se sincronizan. |
+<details>
+  <summary><strong>01 / La cola</strong> · Estado inicial y orden</summary>
+  <p>Elige si al abrir ves todas las entregas, solo las pendientes o las revisadas. Ordena la cola de más nuevo a más antiguo o al revés.</p>
+</details>
+
+<details>
+  <summary><strong>02 / El ritmo</strong> · Actualización automática</summary>
+  <p>Desactiva la actualización o ajústala entre 5 segundos y 5 minutos. Los avisos genéricos siguen ese intervalo y se pausan cuando lo apagas.</p>
+</details>
+
+<details>
+  <summary><strong>03 / Los avisos</strong> · Sin filtrar detalles del trabajo</summary>
+  <p>Son opcionales; el navegador solo pide permiso cuando los activas. El mensaje no incluye resumen ni URL. La pestaña puede mostrar cuántos cambios quedan pendientes.</p>
+</details>
+
+<details>
+  <summary><strong>04 / El borrado</strong> · Tú decides qué significa el clic</summary>
+  <p>Pregunta antes de borrar, elimina al instante o quita la entrega al marcarla como revisada. <strong>Undo</strong> recupera la última eliminación individual durante 30 segundos. El borrado en bloque siempre pide confirmación.</p>
+</details>
+
+<details>
+  <summary><strong>05 / La copia</strong> · Lleva tus preferencias contigo</summary>
+  <p>Exporta e importa preferencias JSON en otro navegador o dirección local. El archivo no incluye permisos, búsqueda, cola ni capturas. Las pestañas del mismo origen local se sincronizan.</p>
+</details>
 
 <table>
   <tr><th align="left" width="23%">IMPORTA CON CONFIANZA</th><td>Importar valida el archivo completo antes de aplicarlo. La preferencia de avisos se transfiere, pero el permiso del navegador no: tendrás que habilitarla en ese navegador.</td></tr>

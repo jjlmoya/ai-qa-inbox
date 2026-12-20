@@ -20,6 +20,19 @@ For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or 
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 [![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
+</div>
+
+<blockquote><strong>Want to get in right away?</strong> Node.js 22.13 or newer. From your project root, copy this whole first run:</blockquote>
+
+```sh
+npm install --save-dev ai-qa-inbox
+npx ai-qa-inbox init
+npx ai-qa-inbox doctor
+npx ai-qa-inbox serve
+```
+
+<p align="center"><a href="#01--get-started"><strong>What each step does ↓</strong></a>　·　<a href="#02--your-review-loop">See the loop first ↗</a></p>
+
 <table>
   <tr>
     <td width="50%" valign="top">
@@ -39,7 +52,14 @@ For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or 
   </tr>
 </table>
 
-</div>
+<p align="center"><strong>Start with the commands. Jump straight to the part you need.</strong><br>This is a product tour, a working setup guide, and a field manual for the whole review loop.</p>
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>01 → 04 / THE REVIEW DESK</strong><br><a href="#01--get-started">Start here</a> · <a href="#02--your-review-loop">Follow a handoff</a> · <a href="#03--make-the-inbox-yours">Tune Settings</a> · <a href="#04--review-visual-changes-at-a-glance">Compare the pixels</a></td>
+    <td width="50%" valign="top"><strong>05 → 08 / THE FIELD GUIDE</strong><br><a href="#05--connect-your-agent">Teach an agent</a> · <a href="#06--commands">Use the CLI</a> · <a href="#07--requirements-and-privacy">Check privacy</a> · <a href="#08--contributing-and-releases">Contribute</a></td>
+  </tr>
+</table>
 
 <a href="docs/images/change-receipt.svg"><img src="docs/images/change-receipt.svg" alt="A change receipt that keeps the summary, preview link, test steps, before and after evidence, commit, and reviewer feedback together" width="100%"></a>
 
@@ -75,12 +95,6 @@ Large inboxes render 50 changes at a time to keep the page responsive. Search an
 If this makes reviewing agent work easier, [give the project a star](https://github.com/jjlmoya/ai-qa-inbox) or share the README with someone building with coding agents. It helps more developers find the project.
 
 <details>
-  <summary><strong>On this page · pick your next move</strong></summary>
-
-  [Get started](#01--get-started) · [Your review loop](#02--your-review-loop) · [Settings](#03--make-the-inbox-yours) · [Visual QA](#04--review-visual-changes-at-a-glance) · [Connect an agent](#05--connect-your-agent) · [Commands](#06--commands) · [Requirements & privacy](#07--requirements-and-privacy) · [Contributing](#08--contributing-and-releases)
-</details>
-
-<details>
   <summary><strong>What does a reviewable handoff look like?</strong> · Peek at one</summary>
 
   <table>
@@ -101,14 +115,7 @@ If this makes reviewing agent work easier, [give the project a star](https://git
   <tr><td align="center"><strong>01 · ADD IT</strong><br>Project dev dependency</td><td align="center"><strong>02 · TEACH IT</strong><br>Install the agent skill</td><td align="center"><strong>03 · CHECK IT</strong><br>Find setup issues</td><td align="center"><strong>04 · OPEN IT</strong><br>Start the local inbox</td></tr>
 </table>
 
-Requires **Node.js 22.13 or newer**. Run these commands from your project root:
-
-```sh
-npm install --save-dev ai-qa-inbox
-npx ai-qa-inbox init
-npx ai-qa-inbox doctor
-npx ai-qa-inbox serve
-```
+Requires **Node.js 22.13 or newer** and a terminal at your project root. The full install block is near the top so you can try it before reading the tour.
 
 <blockquote><strong>Then you’re in.</strong> Open the address printed by <code>serve</code> (usually <a href="http://127.0.0.1:4317/">127.0.0.1:4317</a>). Leave that terminal running while you review; press <strong>Ctrl+C</strong> there to stop it cleanly. After a package upgrade, restart <code>serve</code>; the version badge and browser tab title show which version it loaded.</blockquote>
 
@@ -144,6 +151,10 @@ The command records a link; it does not start your app's preview server. Keep th
 ## 02 / Your review loop
 
 <p align="center"><strong>Three moves. No archaeology.</strong><br>Catch the handoff → pick up the proof → make the call.</p>
+
+<a href="docs/images/handoff-map.svg"><img src="docs/images/handoff-map.svg" alt="The handoff loop: an agent leaves a summary, preview link, and test steps; the local inbox keeps them with evidence and feedback; the developer reviews and replies" width="100%"></a>
+
+<p align="center"><strong>The whole loop, in one frame.</strong><br>The agent hands off. The inbox keeps the context. You decide when to review and what should happen next.</p>
 
 ### A — The agent leaves a trail
 
@@ -189,10 +200,22 @@ Exported reports redact recognizable tokens and credentials in URL query strings
 
 The standalone **Settings** page keeps your review preferences together. Set it up once, then get back to the queue:
 
-<table>
-  <tr><td><strong>THE QUEUE</strong><br>What you see · how it arrives</td><td><strong>THE LOOP</strong><br>When it checks · how it alerts</td><td><strong>THE CLEANUP</strong><br>What a click does · what can be restored</td></tr>
-  <tr><td>Default status: all changes, only changes to review, or reviewed changes.<br><br>Default order: newest first or oldest first.</td><td>Auto refresh: off or every 5 seconds to 5 minutes.<br><br>New handoff alerts: opt in to a generic desktop notification when a new change arrives while Inbox is in the background. Permission is requested only when you enable alerts. Notification text never includes summaries or preview URLs.</td><td>Single-row behavior: ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.</td></tr>
-</table>
+<p>Think of Settings as the control room: choose how work arrives, how much it interrupts, and what each action does.</p>
+
+<details>
+  <summary><strong>01 / The queue</strong> · Your opening view and order</summary>
+  <p>Choose whether Inbox opens on all changes, only changes awaiting review, or reviewed changes. Sort newest first or oldest first.</p>
+</details>
+
+<details>
+  <summary><strong>02 / The pace</strong> · Auto refresh and alerts</summary>
+  <p>Turn auto refresh off or set it from 5 seconds to 5 minutes. Opt in to a generic desktop notification when a change arrives while Inbox is in the background. Permission is requested only when you enable alerts; notification text never includes summaries or preview URLs.</p>
+</details>
+
+<details>
+  <summary><strong>03 / The cleanup</strong> · Decide what a click does</summary>
+  <p>Ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.</p>
+</details>
 
 <details>
   <summary><strong>Settings, across tabs and browsers</strong> · alert timing, backup, and storage</summary>
