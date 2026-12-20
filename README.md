@@ -50,6 +50,12 @@ npx ai-qa-inbox serve
       <p align="center"><strong>Make the review flow yours</strong><br>Set how rows are handled and choose your default inbox view.</p>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" valign="top">
+      <p align="center"><a href="docs/images/first-run.png"><img src="docs/images/first-run.png" alt="Empty Inbox with the expanded no-agent first-run guide and a copyable command to add a test handoff" width="80%"></a></p>
+      <p align="center"><strong>Try the loop before connecting an agent</strong><br>Run one copyable command against your app's preview, then return to the Inbox and review it.</p>
+    </td>
+  </tr>
 </table>
 
 <p align="center"><strong>Start with the commands. Jump straight to the part you need.</strong><br>This is a product tour, a working setup guide, and a field manual for the whole review loop.</p>
@@ -132,7 +138,7 @@ Then ask your agent to use the skill for this project. For a first run, paste th
 Use the ai-qa-inbox skill in this project. After each finished change, leave a handoff with the exact preview URL and clear steps I can follow to verify it. For visual frontend changes, capture the same area before and after when possible.
 ```
 
-The empty Inbox also has **Copy agent setup prompt** with the install and handoff instructions. If clipboard access is blocked, it selects the prompt for manual copying.
+The empty Inbox also has **Copy agent setup prompt** with the install and handoff instructions. If clipboard access is blocked, it selects the prompt for manual copying. To try the workflow first, expand **Try a handoff without an agent** in the empty state: it gives you a copyable `add` command and tells you to use your running app preview, then return and press **Refresh**.
 
 Prefer to try the review flow without an agent? Start your app's preview server, then add an entry from a second terminal. Replace the example URL with the actual page you want to review:
 

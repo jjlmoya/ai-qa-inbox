@@ -6,6 +6,7 @@ import { chromium } from 'playwright';
 const dashboardPath = fileURLToPath(new URL('../dashboard.html', import.meta.url));
 const entryId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
 const nextEntryId = '381d504b-4d92-4ad7-85d8-25d38104c972';
+let emptyFixture = false;
 const fixture = [{
   id: entryId,
   summary: 'Check profile colors <img src="x" onerror="window.__qaInboxXss = true">',
@@ -88,7 +89,7 @@ try {
         return route.fulfill({ contentType: 'text/html', body: html });
       }
       if (pathname === '/entries') {
-        return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) });
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify(emptyFixture ? [] : fixture) });
       }
       const reviewMatch = /^\/entries\/([a-f0-9-]{36})\/([01])$/.exec(pathname);
       if (request.method() === 'POST' && reviewMatch) {
@@ -156,6 +157,28 @@ try {
     assert.equal(await page.locator('#skip-link').textContent(), 'Skip to inbox');
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'inbox-page', `${viewport.name}: the Inbox skip link must focus its destination`);
+    emptyFixture = true;
+    await page.reload();
+    await page.locator('.empty-command').waitFor();
+    await page.locator('.empty-command > summary').click();
+    assert.match(await page.locator('.empty-command p').textContent(), /press Refresh/);
+    assert.match(await page.locator('.empty-command textarea').inputValue(), /ai-qa-inbox add --summary .*--url http:\/\/localhost:3000\//);
+    await page.locator('.empty-command button').click();
+    assert.equal(await page.locator('.empty-command').evaluate(element => element.open), true, `${viewport.name}: denied clipboard access must reveal the manual copy fallback`);
+    assert.match(await page.locator('#status').textContent(), /Command selected\. Copy it now\./);
+    const emptyLayout = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      details: (() => { const bounds = document.querySelector('.empty-command').getBoundingClientRect(); return { left: bounds.left, right: bounds.right }; })(),
+      copy: (() => { const bounds = document.querySelector('.empty-command button').getBoundingClientRect(); return { left: bounds.left, right: bounds.right, height: bounds.height }; })(),
+    }));
+    assert.ok(emptyLayout.document <= emptyLayout.viewport, `${viewport.name}: the empty Inbox guide overflows horizontally`);
+    assert.ok(emptyLayout.details.left >= 0 && emptyLayout.details.right <= emptyLayout.viewport, `${viewport.name}: the no-agent guide must stay inside the viewport`);
+    assert.ok(emptyLayout.copy.left >= 0 && emptyLayout.copy.right <= emptyLayout.viewport, `${viewport.name}: the copy command button must stay inside the viewport`);
+    if (viewport.isMobile) assert.ok(emptyLayout.copy.height >= 44, `${viewport.name}: the copy command touch target must be at least 44px tall`);
+    emptyFixture = false;
+    await page.reload();
+    await page.locator('.row').first().waitFor();
     assert.ok((await page.locator('.entry-time').first().textContent()).startsWith('Added '), `${viewport.name}: the handoff arrival time must be visible`);
     assert.equal(await page.locator('.entry-time').first().getAttribute('datetime'), '2026-12-18T19:30:00.000Z');
     const projectName = await page.locator('#project-name').textContent();
@@ -497,7 +520,7 @@ try {
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: browser reported page errors`);
 
-    console.log(`Inbox, Settings, and comparison passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
+    console.log(`Inbox, Settings, comparison, and empty-Inbox onboarding passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
     await context.close();
   }
 } finally {

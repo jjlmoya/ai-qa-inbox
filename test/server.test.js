@@ -1452,7 +1452,7 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   assert.equal(filterView.row.children.some(node => node.className === 'empty-actions'), true);
 
   const emptyInbox = createInbox({ search: '', filter: 'all', filtered: false });
-  const setupPrompt = emptyInbox.nodes.find(node => node.tagName === 'textarea').value;
+  const setupPrompt = emptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Agent setup prompt').value;
   assert.match(setupPrompt, /init --agent codex.*Codex/);
   assert.match(setupPrompt, /init --agent gemini.*Gemini CLI/);
   assert.match(setupPrompt, /init --agent opencode.*OpenCode/);
@@ -1465,7 +1465,7 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   assert.match(setupPrompt, /capture the same affected area before and after the edit with the same route, viewport, and UI state/);
   assert.match(setupPrompt, /Inspect the Before image by itself; if there is no reliable baseline, attach only the after screenshot/);
   assert.match(setupPrompt, /continue only with the next task already authorized by the user/);
-  const promptCode = emptyInbox.nodes.find(node => node.tagName === 'textarea');
+  const promptCode = emptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Agent setup prompt');
   const copyButton = emptyInbox.nodes.find(node => node.textContent === 'Copy agent setup prompt');
   await copyButton.listeners.click();
   assert.equal(emptyInbox.nodes.find(node => node.tagName === 'details').open, true);
@@ -1475,6 +1475,18 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   assert.equal(promptCode.selectCount, 1);
   assert.equal(emptyInbox.status.textContent, 'Prompt selected. Copy it now.');
   assert.equal(emptyInbox.statusClasses.has('error'), true);
+
+  const commandDetails = emptyInbox.nodes.find(node => node.className === 'empty-prompt empty-command');
+  const commandCode = emptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Example command to add a handoff');
+  const copyCommand = emptyInbox.nodes.find(node => node.textContent === 'Copy example command');
+  assert.match(commandCode.value, /ai-qa-inbox add --summary .*--url http:\/\/localhost:3000\/ .*--details/);
+  assert.match(emptyInbox.nodes.find(node => node.textContent?.includes('Start your app’s preview server')).textContent, /press Refresh/);
+  await copyCommand.listeners.click();
+  assert.equal(commandDetails.open, true);
+  assert.equal(commandCode.readOnly, true);
+  assert.equal(commandCode.focusCount, 1);
+  assert.equal(commandCode.selectCount, 1);
+  assert.equal(emptyInbox.status.textContent, 'Command selected. Copy it now.');
 });
 
 test('Markdown export matches the filtered order and safely fences test notes', () => {
