@@ -4,6 +4,12 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-20
+
+### Improved
+
+- Add opt-in desktop alerts for new handoffs, including privacy-safe notification text, background polling at the chosen refresh interval, cross-tab settings sync, and migration support for older settings backups.
+
 ## [0.13.0] - 2026-12-19
 
 ### Improved

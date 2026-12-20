@@ -157,9 +157,10 @@ The standalone **Settings** page keeps your review preferences together. Set it 
 - **Default status:** show all changes, only changes to review, or reviewed changes.
 - **Default order:** newest first or oldest first.
 - **Auto refresh:** turn it off or check every 5 seconds to 5 minutes.
+- **New handoff alerts:** opt in to a generic desktop notification when a new change arrives while the Inbox is in the background. Permission is requested only when you enable alerts; notification text never includes summaries or preview URLs. Background checks run at your selected auto-refresh interval; setting refresh to **Off** pauses alerts until refresh is turned back on.
 - **Background tab awareness:** while Inbox is in another browser tab, its title shows the number of pending changes and updates when the queue refreshes; returning to Inbox restores the normal title.
 - **Single-row behavior:** ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.
-- **Back up settings:** export these review preferences as a JSON file and import them in another browser or local Inbox address. Search text, queue entries, and screenshots are never included.
+- **Back up settings:** export these review preferences as a JSON file and import them in another browser or local Inbox address. Browser notification permission is not transferred; the imported alert preference still needs permission in that browser. Search text, queue entries, and screenshots are never included.
 
 > **Your queue and your preferences have different homes.** Preferences stay in this browser and sync across open Inbox tabs for the same local address unless you export them. Importing validates the whole backup before applying it. Review marks and queued changes stay in the project and survive reloads and restarts. The Inbox and Settings report when the browser cannot save search or preferences.
 

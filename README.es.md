@@ -30,7 +30,7 @@ Cada cambio terminado tiene un sitio propio con su vista previa, pasos para prob
 - **Una bandeja para el trabajo terminado:** cada entrega conserva el resumen, el enlace a la vista previa y los pasos para probarla.
 - **Comparativas visuales útiles:** el agente puede adjuntar capturas antes y después de la zona modificada. Revisa cada lado por separado, arrastra el comparador o consulta los píxeles cambiados.
 - **Un ciclo de revisión claro:** marca un cambio como revisado o deja comentarios para que el agente los atienda en la siguiente iteración autorizada.
-- **A tu ritmo:** busca, exporta y ajusta el orden, la actualización automática y el comportamiento al borrar desde Settings.
+- **A tu ritmo:** busca, exporta y ajusta el orden, la actualización automática y el comportamiento al borrar desde Settings. También puedes activar avisos de escritorio para nuevas entregas; no muestran el resumen ni el enlace de vista previa y el navegador solo pedirá permiso si los activas. Los avisos siguen el intervalo de actualización automática y se pausan si se desactiva.
 - **Local y privado:** la cola y las capturas quedan en el proyecto; no hay cuenta, servicio alojado ni sincronización en la nube.
 
 <details>
