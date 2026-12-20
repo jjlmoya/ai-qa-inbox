@@ -323,10 +323,11 @@ npx ai-qa-inbox add --summary "Mejorar el responsive del perfil" --url http://lo
 
 <p align="center"><strong>Una skill pequeña. Un recibo claro cada vez que el agente termina.</strong><br><code>INSTALA</code> → <code>ENTREGA</code> → <code>ACTUALIZA</code></p>
 
-`init` instala la skill integrada en `.agents/skills/ai-qa-inbox/`, compartida por Codex y reconocida por GitHub Copilot, Gemini CLI y Cursor. También puedes usar la carpeta nativa de tu agente:
+`init` instala la skill integrada en `.agents/skills/ai-qa-inbox/`, compartida por Codex y reconocida por GitHub Copilot, Gemini CLI, Cursor y OpenCode. También puedes usar la carpeta nativa de tu agente:
 
 ```sh
 npx ai-qa-inbox init --agent claude  # .claude/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent opencode # .opencode/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent copilot # .github/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent cursor  # .cursor/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent cline   # .cline/skills/ai-qa-inbox/
