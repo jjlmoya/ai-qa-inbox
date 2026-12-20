@@ -2336,6 +2336,49 @@ test('review feedback reopens a change for the agent and survives undo', async (
   assert.equal(saved.created_at, entry.created_at, 'Undo must preserve the original arrival time.');
 });
 
+test('batch preview checks only local handoffs and deduplicate requests', async () => {
+  addEntry('Preview check one', 'test-preview-batch-one');
+  addEntry('Preview check two', 'test-preview-batch-two');
+  addEntry('External preview', 'test-preview-batch-external');
+  const entries = await fetch(`${origin}/entries`).then(response => response.json());
+  const first = entries.find(entry => entry.commit_ref === 'test-preview-batch-one');
+  const second = entries.find(entry => entry.commit_ref === 'test-preview-batch-two');
+  const external = entries.find(entry => entry.commit_ref === 'test-preview-batch-external');
+  let requests = 0;
+  const preview = createServer((request, response) => { requests++; response.writeHead(200).end(); });
+  preview.listen(0, '127.0.0.1');
+  await once(preview, 'listening');
+  const url = `http://127.0.0.1:${preview.address().port}/profile/`;
+  const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run(url, first.id);
+  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run(url, second.id);
+  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run('https://example.test/profile/', external.id);
+  database.close();
+  const headers = { Origin: origin, 'X-QA-Action': 'check-previews', 'Content-Type': 'application/json' };
+  const endpoint = `${origin}/previews/check`;
+  try {
+    assert.equal((await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [first.id] }) })).status, 403);
+    assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ ids: ['invalid'] }) })).status, 400);
+    assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ ids: Array.from({ length: 51 }, () => first.id) }) })).status, 400);
+    const response = await fetch(endpoint, {
+      method: 'POST', headers, body: JSON.stringify({ ids: [first.id, second.id, external.id, '00000000-0000-0000-0000-000000000000'] }),
+    });
+    assert.equal(response.status, 200);
+    const result = await response.json();
+    assert.deepEqual(result.results.sort((a, b) => a.id.localeCompare(b.id)), [
+      { id: external.id, checked: false, code: 'preview.external_skipped' },
+      { id: first.id, checked: true, severity: 'PASS', code: 'preview.reachable' },
+      { id: second.id, checked: true, severity: 'PASS', code: 'preview.reachable' },
+    ].sort((a, b) => a.id.localeCompare(b.id)));
+    assert.equal(result.checked, 2);
+    assert.equal(result.skipped, 1);
+    assert.equal(result.missing, 1);
+    assert.equal(requests, 1, 'Rows with the same local URL must share one preview request.');
+  } finally {
+    await new Promise(resolve => preview.close(resolve));
+  }
+});
+
 test('editing validates fields, protects the route, and preserves review state', async () => {
   const screenshot = join(project, 'screenshot.png');
   const screenshotData = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l2cAAAAASUVORK5CYII=', 'base64');

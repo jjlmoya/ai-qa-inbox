@@ -859,10 +859,23 @@ async function checkLocalPreview(value) {
   }
 }
 
+async function mapConcurrent(items, limit, handler) {
+  const results = new Array(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      results[index] = await handler(items[index], index);
+    }
+  }));
+  return results;
+}
+
 function isLocalPreview(value) {
   try {
     const url = value instanceof URL ? value : new URL(value);
-    return ['127.0.0.1', 'localhost', '[::1]', '0.0.0.0', '[::]'].includes(url.hostname.toLowerCase());
+    return ['http:', 'https:'].includes(url.protocol)
+      && ['127.0.0.1', 'localhost', '[::1]', '0.0.0.0', '[::]'].includes(url.hostname.toLowerCase());
   } catch {
     return false;
   }
@@ -1019,6 +1032,36 @@ function serve(db, port, { fallback = false } = {}) {
           'Content-Length': entry.image_data.length,
           'Content-Disposition': 'inline; filename="screenshot"',
         }).end(entry.image_data);
+      }
+      if (request.method === 'POST' && request.url === '/previews/check') {
+        if (request.headers.origin !== origin || request.headers['x-qa-action'] !== 'check-previews') {
+          return response.writeHead(403).end();
+        }
+        const body = await readJsonBody(request, 4096);
+        if (!body || Array.isArray(body) || typeof body !== 'object' || !Array.isArray(body.ids)
+          || body.ids.length > 50 || body.ids.some(id => typeof id !== 'string' || !/^[a-f0-9-]{36}$/i.test(id))) {
+          return response.writeHead(400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'Preview checks need up to 50 valid entry IDs.' }));
+        }
+        const ids = [...new Set(body.ids)];
+        if (!ids.length) return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ results: [], checked: 0, skipped: 0, missing: 0 }));
+        const placeholders = ids.map(() => '?').join(', ');
+        const entries = db.prepare(`SELECT id, url FROM entries WHERE id IN (${placeholders})`).all(...ids);
+        const localEntries = entries.filter(entry => isLocalPreview(entry.url));
+        const uniqueUrls = [...new Set(localEntries.map(entry => entry.url))];
+        const checks = await mapConcurrent(uniqueUrls, 6, async url => [url, await checkLocalPreview(url)]);
+        const resultByUrl = new Map(checks);
+        const results = entries.map(entry => {
+          const check = resultByUrl.get(entry.url);
+          return check
+            ? { id: entry.id, checked: true, severity: check.severity, code: check.code }
+            : { id: entry.id, checked: false, code: 'preview.external_skipped' };
+        });
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({
+          results,
+          checked: localEntries.length,
+          skipped: entries.length - localEntries.length,
+          missing: ids.length - entries.length,
+        }));
       }
       const previewCheck = /^\/entries\/([a-f0-9-]{36})\/preview-check$/.exec(request.url);
       if (request.method === 'POST' && previewCheck) {

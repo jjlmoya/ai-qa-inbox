@@ -2,16 +2,13 @@
 
 # AI QA INBOX
 
-### Your agents ship. Your inbox remembers what to check.
+### THE MISSING SCREEN BETWEEN “DONE” AND “APPROVED”
 
-```text
-  AGENT SAYS “DONE”  ──────▶  A REVIEWABLE HANDOFF  ──────▶  YOU TAKE A LOOK
-  preview · test steps       screenshots · feedback        approve · iterate
-```
+<p><strong>Your coding agent can finish ten changes while you focus on one.</strong><br>AI QA Inbox catches every handoff, keeps the proof beside it, and lets you review when you’re ready.</p>
 
-**AI QA Inbox catches the moment between “the agent finished” and “I checked it.”**
+<a href="docs/images/handoff-map.svg"><img src="docs/images/handoff-map.svg" alt="A visual map of AI QA Inbox: an agent hands over a change, the local inbox keeps the preview, test steps and screenshots together, and a human reviews then approves or sends feedback" width="100%"></a>
 
-Every finished change gets a home with its preview, test steps, screenshots, and reviewer feedback. Your agent can keep moving; you can review when you have a clear moment. Everything stays in your project and browser. No account. No hosted service.
+<p><strong>One local queue. A clear next move on every change.</strong><br>Preview · test steps · screenshots · feedback · review state</p>
 
 For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or Cline.
 
@@ -44,16 +41,26 @@ For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or 
 
 </div>
 
+<h2 align="center">A better kind of “done”</h2>
+
 <table>
   <tr>
-    <td align="center" width="25%"><strong>01 · CATCH</strong><br>Agent leaves a handoff</td>
-    <td align="center" width="25%"><strong>02 · SEE</strong><br>Preview and screenshots</td>
-    <td align="center" width="25%"><strong>03 · CHECK</strong><br>Follow the test steps</td>
-    <td align="center" width="25%"><strong>04 · LOOP</strong><br>Approve or send feedback</td>
+    <td align="center" width="25%"><strong>01 / HAND OFF</strong><br>Agent leaves the context</td>
+    <td align="center" width="25%"><strong>02 / LINE UP</strong><br>Inbox keeps each change</td>
+    <td align="center" width="25%"><strong>03 / VERIFY</strong><br>You follow real test steps</td>
+    <td align="center" width="25%"><strong>04 / KEEP THE LOOP</strong><br>Approve or send feedback</td>
   </tr>
 </table>
 
-> **The point:** don’t interrupt your flow every time an agent finishes. Collect the handoffs; review them on your time. Each entry stays beside the work in your project, ready for the next iteration.
+<p align="center"><em>Don’t drop what you’re doing every time an agent finishes. Collect the handoffs; review them on your time.</em></p>
+
+<table>
+  <tr>
+    <td width="33%" valign="top"><strong>🧭 Context that travels</strong><br>Every change can carry its exact preview, clear test steps, commit, screenshots, and the note that comes back from review.</td>
+    <td width="33%" valign="top"><strong>🪟 Visual proof, in focus</strong><br>Open Before or After on its own, sweep Reveal, or inspect a pixel diff. Keep desktop and mobile pairs with the same handoff.</td>
+    <td width="33%" valign="top"><strong>🔒 Your project stays yours</strong><br>Local queue, local screenshots, local browser. No account, hosted inbox, runtime dependencies, or cloud sync.</td>
+  </tr>
+</table>
 
 Large inboxes render 50 changes at a time to keep the page responsive. Search and export still cover every matching change; choose **Show more changes** to add the next batch to the list.
 
@@ -65,24 +72,25 @@ If this makes reviewing agent work easier, [give the project a star](https://git
   [Get started](#get-started) · [Your review loop](#your-review-loop) · [Settings](#make-the-inbox-yours) · [Visual QA](#review-visual-changes-at-a-glance) · [Connect an agent](#connect-your-agent) · [Commands](#commands) · [Requirements & privacy](#requirements-and-privacy) · [Contributing](#contributing-and-releases)
 </details>
 
-<table>
-  <tr><th colspan="2" align="left">A good handoff feels like a tiny, useful pull request.</th></tr>
-  <tr><td><strong>What changed</strong></td><td>“Tighten the profile card layout”</td></tr>
-  <tr><td><strong>Where to look</strong></td><td><code>http://localhost:3000/profile/</code></td></tr>
-  <tr><td><strong>How to try it</strong></td><td>“Open the profile and check card spacing at desktop and mobile widths.”</td></tr>
-  <tr><td><strong>What looks different</strong></td><td>Before and after captures of the same changed area</td></tr>
-</table>
+<details>
+  <summary><strong>What does a reviewable handoff look like?</strong> · Peek at one</summary>
 
-<p align="center"><em>Enough context to review. Small enough to keep moving.</em></p>
+  <table>
+    <tr><th align="left">The reviewer needs</th><th align="left">A useful handoff says</th></tr>
+    <tr><td><strong>What changed</strong></td><td>“Tighten the profile card layout”</td></tr>
+    <tr><td><strong>Where to look</strong></td><td><code>http://localhost:3000/profile/</code></td></tr>
+    <tr><td><strong>How to try it</strong></td><td>“Open the profile and check card spacing at desktop and mobile widths.”</td></tr>
+    <tr><td><strong>What looks different</strong></td><td>Before and after captures of the same changed area</td></tr>
+  </table>
+
+  <p align="center"><em>Enough context to review. Small enough to keep moving.</em></p>
+</details>
 
 ## Get started
 
 <table>
-  <tr><th colspan="2" align="left">⚡ From zero to your first review</th></tr>
-  <tr><td><strong>1 · Install</strong></td><td>Run this from your project root.</td></tr>
-  <tr><td><strong>2 · Initialize</strong></td><td>Keep the local queue out of Git and install the agent instructions.</td></tr>
-  <tr><td><strong>3 · Check</strong></td><td>Catch setup issues and find out how to fix them.</td></tr>
-  <tr><td><strong>4 · Open</strong></td><td>Start your local review inbox.</td></tr>
+  <tr><th colspan="4" align="left">⚡ Four commands. Your first review loop.</th></tr>
+  <tr><td align="center"><strong>01 · ADD IT</strong><br>Project dev dependency</td><td align="center"><strong>02 · TEACH IT</strong><br>Install the agent skill</td><td align="center"><strong>03 · CHECK IT</strong><br>Find setup issues</td><td align="center"><strong>04 · OPEN IT</strong><br>Start the local inbox</td></tr>
 </table>
 
 Requires **Node.js 22.13 or newer**. Run these commands from your project root:
@@ -94,11 +102,12 @@ npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
 
-Open the address printed by `serve` (usually <http://127.0.0.1:4317/>). Leave that terminal running while you review; press **Ctrl+C** there to stop it cleanly. After a package upgrade, restart `serve`; the version badge and browser tab title show which version it loaded.
+<blockquote><strong>Then you’re in.</strong> Open the address printed by <code>serve</code> (usually <a href="http://127.0.0.1:4317/">127.0.0.1:4317</a>). Leave that terminal running while you review; press <strong>Ctrl+C</strong> there to stop it cleanly. After a package upgrade, restart <code>serve</code>; the version badge and browser tab title show which version it loaded.</blockquote>
 
 For scripts or agents that need to act on setup problems, run `npx ai-qa-inbox doctor --previews --json`. Each check includes a stable code and optional recovery step so automation can act without interpreting message text; failures still exit with code 1.
 
-### Teach your agent the handoff
+<details>
+<summary><strong>Teach your agent the handoff</strong> · supported folders, kickoff prompt, and a no-agent demo</summary>
 
 `init` keeps the inbox database out of Git and installs the bundled Agent Skill. Choose the folder your agent discovers:
 
@@ -122,6 +131,8 @@ npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhos
 
 The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. Include short, actionable test steps; if they are missing, the CLI warns but still saves the handoff.
 
+</details>
+
 ## Your review loop
 
 ### 01 / The agent leaves a trail
@@ -131,6 +142,8 @@ Each entry includes a short summary, reachable preview URL, and clear test steps
 For local URLs, `add` checks that the preview responds and warns about a stopped server, redirect, or HTTP error without discarding the entry. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side; responsive changes can include labelled desktop and mobile pairs.
 
 **Keep the preview server running while changes wait for review.** AI QA Inbox records the link but does not manage your app server. If it restarts on another port, use **Edit** and **Check preview** to verify a local URL before saving it, or run `ai-qa-inbox update --commit <sha> --url <new-url>`. External preview hosts cannot be checked automatically. If the server cannot stay running, the test notes should include the exact command to start it again.
+
+Before a review session, choose **Check previews** to check the local URLs in the visible queue together. Each result gets a small ready, attention, or manual-check badge. External links are skipped, identical local URLs are checked once, and the check never edits a handoff.
 
 ### 02 / You review on your time
 
@@ -154,21 +167,31 @@ Exported reports redact recognizable tokens and credentials in URL query strings
 
 The standalone **Settings** page keeps your review preferences together. Set it up once, then get back to the queue:
 
-- **Default status:** show all changes, only changes to review, or reviewed changes.
-- **Default order:** newest first or oldest first.
-- **Auto refresh:** turn it off or check every 5 seconds to 5 minutes.
-- **New handoff alerts:** opt in to a generic desktop notification when a new change arrives while the Inbox is in the background. Permission is requested only when you enable alerts; notification text never includes summaries or preview URLs. Background checks run at your selected auto-refresh interval; setting refresh to **Off** pauses alerts until refresh is turned back on.
-- **Background tab awareness:** while Inbox is in another browser tab, its title shows the number of pending changes and updates when the queue refreshes; returning to Inbox restores the normal title.
-- **Single-row behavior:** ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.
-- **Back up settings:** export these review preferences as a JSON file and import them in another browser or local Inbox address. Browser notification permission is not transferred; the imported alert preference still needs permission in that browser. Search text, queue entries, and screenshots are never included.
+<table>
+  <tr><td><strong>THE QUEUE</strong><br>What you see · how it arrives</td><td><strong>THE LOOP</strong><br>When it checks · how it alerts</td><td><strong>THE CLEANUP</strong><br>What a click does · what can be restored</td></tr>
+  <tr><td>Default status: all changes, only changes to review, or reviewed changes.<br><br>Default order: newest first or oldest first.</td><td>Auto refresh: off or every 5 seconds to 5 minutes.<br><br>New handoff alerts: opt in to a generic desktop notification when a new change arrives while Inbox is in the background. Permission is requested only when you enable alerts. Notification text never includes summaries or preview URLs.</td><td>Single-row behavior: ask before deleting, delete immediately, or remove a row when you mark it reviewed. Undo restores the latest single-row removal for 30 seconds, including auto-removed rows.</td></tr>
+</table>
 
-> **Your queue and your preferences have different homes.** Preferences stay in this browser and sync across open Inbox tabs for the same local address unless you export them. Importing validates the whole backup before applying it. Review marks and queued changes stay in the project and survive reloads and restarts. The Inbox and Settings report when the browser cannot save search or preferences.
+<details>
+  <summary><strong>Settings, across tabs and browsers</strong> · alert timing, backup, and storage</summary>
+
+- Background checks for alerts use your selected auto-refresh interval. Setting refresh to **Off** pauses alerts until refresh is turned back on.
+- While Inbox is in another browser tab, its title shows the number of pending changes and updates when the queue refreshes. Returning to Inbox restores the normal title.
+- Export review preferences as a JSON file and import them in another browser or local Inbox address. Browser notification permission is not transferred; the imported alert preference still needs permission in that browser. Search text, queue entries, and screenshots are never included.
+- Preferences stay in this browser and sync across open Inbox tabs for the same local address unless exported. Import validates the whole backup before applying it.
+- Review marks and queued changes stay in the project and survive reloads and restarts. The Inbox and Settings report when the browser cannot save search or preferences.
+
+</details>
 
 **Clear reviewed** is a separate bulk action: it always asks first and permanently removes checked rows. **Reset to defaults** restores the preferences above and clears the saved search.
 
 ## Review visual changes at a glance
 
-For a frontend change, the agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under **Before / after**. Every paired entry gets a **Compare** action, even while its details are collapsed.
+<table>
+  <tr><th colspan="3" align="left">A visual handoff is a tiny, repeatable experiment.</th></tr>
+  <tr><td align="center"><strong>BEFORE</strong><br>The same area before the change</td><td align="center"><strong>CHANGE</strong><br>Agent edits the component</td><td align="center"><strong>AFTER</strong><br>Same route, state, and viewport</td></tr>
+  <tr><td colspan="3">The agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under <strong>Before / after</strong>. Every paired entry gets a <strong>Compare</strong> action, even while its details are collapsed.</td></tr>
+</table>
 
 | Mode | What it’s for |
 | --- | --- |
@@ -177,6 +200,9 @@ For a frontend change, the agent can capture the affected component before editi
 | **Diff** | Highlight changed pixels in magenta. Diff is calculated locally for same-size captures; tiny color changes are ignored, and large screenshots are downscaled to keep the viewer responsive. |
 
 When dimensions differ, Diff explains why it cannot align the pixels and Reveal remains available. Zoom Reveal up to 400% to inspect small details; turn on **Pan image** to drag around the zoomed screenshots, then reset the view in one click. Reveal automatically fits the screenshot's proportions to the viewer and reports when the before and after dimensions differ, since that can make alignment less reliable.
+
+<details>
+<summary><strong>Capture setup and responsive examples</strong> · Playwright, selectors, auth, and viewports</summary>
 
 > **A faithful comparison starts with a faithful baseline.** The `add` command warns about mismatched PNG, JPEG, or WebP sizes before the reviewer opens the entry. Each side shows its saved capture as-is; if a changed element is visible in **Before**, it is already in the baseline image. When sizes differ, empty margins on the before side stay neutral so the after image does not show through.
 >
@@ -217,9 +243,14 @@ For responsive work, a JSON manifest keeps desktop and mobile captures together.
 npx ai-qa-inbox add --summary "Improve profile responsiveness" --url http://localhost:3000/profile/ --details "Check card spacing at desktop and mobile widths." --visuals-file ./qa-captures.json
 ```
 
+</details>
+
 ## Connect your agent
 
 <p><em>One project. One skill. A better “done.”</em></p>
+
+<details>
+<summary><strong>Choose your agent folder and refresh the skill</strong> · all setup commands</summary>
 
 `init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`, shared by Codex and recognized by GitHub Copilot, Gemini CLI, and Cursor. The empty-inbox setup prompt includes the right command for each agent. You can also choose another native project skill folder:
 
@@ -241,9 +272,14 @@ npx ai-qa-inbox init --update-skill
 
 A normal `init` keeps an existing skill unchanged; the explicit flag replaces it with the version shipped in the upgraded package.
 
+</details>
+
 ## Commands
 
 <p>Need the short version? Start here. The full command reference below has every switch and behavior.</p>
+
+<details>
+<summary><strong>Full CLI map</strong> · setup, handoff, capture, and maintenance</summary>
 
 | Command | What it does |
 | --- | --- |
@@ -269,17 +305,22 @@ For quick terminal guidance:
 
 For integrations, `add --json`, `update --json`, and `doctor --json` return stable result fields and warning codes with recovery instructions; failed `add` and `update` commands also return structured error codes.
 
+</details>
+
 ## Requirements and privacy
 
-- Node.js **22.13+**, which provides the built-in `node:sqlite` module.
-- Run commands from the project root so the CLI finds the right inbox.
-- No account or cloud sync. The dashboard binds to `127.0.0.1` and makes requests only to its local server.
-- Queue entries, screenshots, and reviewer feedback stay in `.ai-qa-inbox/queue.sqlite` in the project; review preferences stay in this browser unless you export a settings backup. Backups exclude search text and all queue data.
-- No runtime dependencies.
+<table>
+  <tr><td><strong>NEEDS</strong><br>Node.js <strong>22.13+</strong>, which provides the built-in <code>node:sqlite</code> module.</td><td><strong>RUNS FROM</strong><br>Your project root, so the CLI finds the right inbox.</td><td><strong>STAYS LOCAL</strong><br>No account or cloud sync. Dashboard binds to <code>127.0.0.1</code> and requests only its local server.</td></tr>
+  <tr><td colspan="2"><strong>YOUR QUEUE</strong><br>Entries, screenshots, and reviewer feedback stay in <code>.ai-qa-inbox/queue.sqlite</code> in your project.</td><td><strong>YOUR BROWSER</strong><br>Review preferences stay in this browser unless exported. Backups exclude search text and all queue data.</td></tr>
+  <tr><td colspan="3" align="center"><strong>ZERO runtime dependencies</strong></td></tr>
+</table>
 
 ## Contributing and releases
 
 Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for the development and release workflow.
+
+<details>
+<summary><strong>What the project checks before a release</strong> · CI and publishing</summary>
 
 | Change | What runs |
 | --- | --- |
@@ -287,5 +328,7 @@ Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for th
 | Matching `vX.Y.Z` tag or manual release run on `main` | Publish to npm, verify the registry installation, and create the GitHub release. |
 
 CI checks do not publish the package.
+
+</details>
 
 [npm package](https://www.npmjs.com/package/ai-qa-inbox) · [GitHub repository](https://github.com/jjlmoya/ai-qa-inbox) · [Releases](https://github.com/jjlmoya/ai-qa-inbox/releases)

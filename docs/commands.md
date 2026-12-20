@@ -151,6 +151,8 @@ Serves the dashboard on `127.0.0.1` and stays in the foreground. Leave this term
 
 By default, entries appear newest-first, all review states are shown, and the inbox refreshes every 30 seconds. Long inboxes render 50 changes at a time; **Show more changes** adds the next batch. Search and Markdown export still cover every matching change.
 
+When visible rows include loopback preview URLs, **Check previews** checks those handoffs together. The results are attached as temporary status badges: reachable, needs attention, or should be checked manually. The server checks each unique local URL once, skips external links, and does not change the entry.
+
 Set the default order, status view, auto-refresh interval, and row deletion behavior on the dedicated **Settings** page. Auto-refresh offers intervals from 5 seconds to 5 minutes, or can be turned off. Desktop alerts are opt-in: enable them in Settings to request this browser's notification permission. When enabled, background refresh follows the selected interval and a new handoff produces a generic alert without its summary or preview URL. Turning auto-refresh off pauses background checks and alerts until you turn it back on.
 
 Export settings to carry those preferences to another browser or local Inbox address; import accepts only a validated settings file and does not include search text or queue data. Alert permission is browser-specific and is never transferred in a backup. Preferences sync across open Inbox tabs in the same browser when they use the same local address.

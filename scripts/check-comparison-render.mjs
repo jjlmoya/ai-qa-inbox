@@ -89,6 +89,19 @@ try {
       if (pathname === '/entries') {
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) });
       }
+      if (request.method() === 'POST' && pathname === '/previews/check') {
+        const { ids } = request.postDataJSON();
+        await new Promise(resolve => setTimeout(resolve, 40));
+        return route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({
+            results: ids.map(id => ({ id, checked: true, severity: 'PASS', code: 'preview.reachable' })),
+            checked: ids.length,
+            skipped: 0,
+            missing: 0,
+          }),
+        });
+      }
       const feedbackMatch = /^\/entries\/([a-f0-9-]{36})\/feedback$/.exec(pathname);
       if (request.method() === 'POST' && feedbackMatch) {
         const entry = fixture.find(item => item.id === feedbackMatch[1]);
@@ -146,6 +159,13 @@ try {
     assert.ok((await untrustedRow.textContent()).includes(fixture[0].summary), `${viewport.name}: agent text must render literally`);
     assert.equal(await untrustedRow.locator('img[onerror], svg[onload]').count(), 0, `${viewport.name}: agent text must not create active HTML`);
     assert.equal(await page.evaluate(() => window.__qaInboxXss), undefined, `${viewport.name}: untrusted agent text must not execute`);
+    const checkPreviews = page.locator('#check-previews');
+    assert.equal(await checkPreviews.isVisible(), true, `${viewport.name}: show the batch action when a visible handoff has a local preview`);
+    await checkPreviews.click();
+    assert.equal(await checkPreviews.isDisabled(), true, `${viewport.name}: prevent duplicate preview checks while they are running`);
+    await page.locator('.preview-health[data-state="pass"]').waitFor();
+    assert.equal(await page.locator('.preview-health').textContent(), 'Preview ready');
+    assert.match(await page.locator('#status').textContent(), /1 ready, 0 need attention, 0 need a manual check/);
     let inboxWidth = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
     assert.ok(inboxWidth.document <= inboxWidth.viewport, `${viewport.name}: Inbox overflows horizontally (${inboxWidth.document}px > ${inboxWidth.viewport}px)`);
     await page.locator('.entry-compare').click();
