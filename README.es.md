@@ -6,9 +6,9 @@
 
 <p><strong>Tu agente puede terminar diez cambios mientras tú te concentras en uno.</strong><br>AI QA Inbox guarda cada entrega con sus pruebas y evidencias. Tú revisas cuando te venga bien.</p>
 
-<a href="docs/images/handoff-map.svg"><img src="docs/images/handoff-map.svg" alt="Mapa visual del ciclo de AI QA Inbox: el agente entrega un cambio, la bandeja local conserva vista previa, pasos, capturas antes y después y comentarios, y la persona revisa a su ritmo" width="100%"></a>
+<a href="docs/images/cover-es.svg"><img src="docs/images/cover-es.svg" alt="Terminado no significa revisado: el agente deja un recibo con la vista previa, pruebas y capturas antes y después; la persona decide si aprueba o devuelve comentarios" width="100%"></a>
 
-<p align="center"><strong>Una bandeja local. El siguiente paso claro para cada cambio.</strong><br>Vista previa · pruebas · capturas · comentarios · estado de revisión</p>
+<p align="center"><strong>Una bandeja local. El siguiente paso claro para cada cambio.</strong><br><code>VISTA PREVIA</code> · <code>PRUEBAS</code> · <code>CAPTURAS</code> · <code>COMENTARIOS</code> · <code>ESTADO</code></p>
 
 [⚡ Empezar](#empezar)　·　[↻ Ver el ciclo](#el-ciclo-de-revisión)　·　[◈ Comparar cambios visuales](#comparar-sin-perder-el-contexto)　·　[🤖 Configurar el agente](#conecta-tu-agente)　·　[English](README.md)
 
@@ -87,6 +87,8 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 
 ## El ciclo de revisión
 
+<p align="center"><strong>Tres pasos. Sin arqueología.</strong><br>Recibe la entrega → recupera las pruebas → toma la decisión.</p>
+
 <p><em>El agente deja el contexto. Tú eliges cuándo retomarlo.</em></p>
 
 | Etapa | Qué ocurre |
@@ -96,16 +98,16 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 | **03 · Decides** | Marcas el cambio como revisado o dejas comentarios para la siguiente iteración. |
 
 <table>
-  <tr><th align="left" width="23%">ENCUENTRA EL CAMBIO</th><td>Cada entrega puede incluir capturas y una referencia al commit. La bandeja indica cuándo llegó; busca por resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada término de búsqueda puede coincidir en cualquier parte, sin distinguir acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</td></tr>
+  <tr><th align="left" width="23%">ENCUENTRA EL CAMBIO</th><td>Busca por resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL.<br><br>Cada palabra puede coincidir en cualquier parte y se ignoran los acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.<br><br>La bandeja indica cuándo llegó cada entrega; también puede incluir capturas y una referencia al commit.</td></tr>
 </table>
 
 <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador con modos Before, After, Reveal y Diff" width="100%"></a>
 
 <table>
-  <tr><th align="left" width="23%">MANTÉN EL RITMO</th><td>La bandeja muestra primero 50 cambios para mantener la página ágil. <strong>Show more changes</strong> carga más; búsqueda y exportación siguen incluyendo todos los resultados. Si una búsqueda no encuentra cambios, puedes limpiarla desde el estado vacío. Si el filtro de estado oculta las entregas, cambia el valor en <strong>Settings</strong>.</td></tr>
-  <tr><th align="left">COMPRUEBA LA PREVIEW</th><td>Antes de una sesión, pulsa <strong>Check previews</strong> para comprobar juntas las URLs locales que aparecen en la bandeja. Cada entrega muestra si respondió, necesita atención o conviene comprobarla manualmente, junto con la hora de comprobación. Al minuto cambia a <strong>Recheck</strong> para que un resultado antiguo no parezca vigente.<br><br>Omite enlaces externos, consulta una sola vez las URLs locales repetidas y nunca edita las entregas.</td></tr>
-  <tr><th align="left">COMPARA SIN PERDERTE</th><td>La acción <strong>Compare</strong> abre el visor sin perder tu sitio en la bandeja. Puedes ampliar <strong>Change notes &amp; test steps</strong> dentro del comparador. Si la entrega incluye varios tamaños de pantalla, cambia de par desde el mismo visor.<br><br>En Reveal, arrastra la divisoria con ratón o dedo; las flechas mueven la línea y cambian de imagen. Al pulsar una captura de la lista, el visor se abre en ese lado.</td></tr>
-  <tr><th align="left">CIERRA O DEVUELVE</th><td>Al terminar, marca la entrega como revisada, manda una nota con <strong>Request changes</strong>, exporta la vista actual a un informe Markdown o limpia los cambios revisados. El agente puede leer comentarios pendientes con <code>ai-qa-inbox feedback</code>.<br><br>El informe exportado oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. <strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida la captura y la marca de revisión. <strong>Clear reviewed</strong> es una acción masiva permanente y siempre pide confirmación.</td></tr>
+  <tr><th align="left" width="23%">MANTÉN EL RITMO</th><td>La bandeja muestra primero 50 cambios; <strong>Show more changes</strong> carga más.<br><br>La búsqueda y la exportación siguen incluyendo todos los resultados. Si una búsqueda no encuentra nada, límpiala desde el estado vacío. Si el filtro de estado oculta entregas, cámbialo en <strong>Settings</strong>.</td></tr>
+  <tr><th align="left">COMPRUEBA LA PREVIEW</th><td>Pulsa <strong>Check previews</strong> antes de revisar para comprobar juntas las URLs locales visibles.<br><br>Cada entrega muestra si la vista previa respondió, necesita atención o requiere una comprobación manual, con su hora. Al minuto cambia a <strong>Recheck</strong>, para que un resultado antiguo no parezca vigente.<br><br>Omite enlaces externos, comprueba una sola vez las URLs repetidas y nunca edita las entregas.</td></tr>
+  <tr><th align="left">COMPARA SIN PERDERTE</th><td><strong>Compare</strong> abre el visor sin que pierdas tu sitio en la bandeja. Dentro puedes ampliar <strong>Change notes &amp; test steps</strong> y alternar entre pares de distintos tamaños de pantalla.<br><br>Usa <strong>Previous visual change</strong> y <strong>Next visual change</strong> para revisar la siguiente entrega visual sin volver a la lista; respeta la búsqueda, el estado y el orden actuales.<br><br>En Reveal, arrastra la divisoria con ratón o dedo. Las flechas mueven la línea o cambian de imagen. Pulsa una captura para abrir directamente ese lado.</td></tr>
+  <tr><th align="left">CIERRA O DEVUELVE</th><td>Marca la entrega como revisada, deja una nota con <strong>Request changes</strong>, exporta la vista a un informe Markdown o limpia los cambios revisados. El agente lee comentarios pendientes con <code>ai-qa-inbox feedback</code>.<br><br>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. <strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión.<br><br><strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</td></tr>
 </table>
 
 ## Configura la bandeja a tu gusto
@@ -128,7 +130,7 @@ La página independiente de **Settings** mantiene las preferencias juntas y fuer
 
 ## Comparar sin perder el contexto
 
-Cada pareja de capturas tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo y leer los pasos sin perder la comparación:
+Cada pareja de capturas tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
 
 | Modo | Para qué sirve |
 | --- | --- |

@@ -6,9 +6,9 @@
 
 <p><strong>Your coding agent can finish ten changes while you focus on one.</strong><br>AI QA Inbox catches every handoff, keeps the proof beside it, and lets you review when you’re ready.</p>
 
-<a href="docs/images/handoff-map.svg"><img src="docs/images/handoff-map.svg" alt="A visual map of AI QA Inbox: an agent hands over a change, the local inbox keeps the preview, test steps and screenshots together, and a human reviews then approves or sends feedback" width="100%"></a>
+<a href="docs/images/cover-en.svg"><img src="docs/images/cover-en.svg" alt="Done is not reviewed: a coding agent hands over a change receipt with preview link, test steps and before and after evidence; the human chooses to approve or send notes" width="100%"></a>
 
-<p><strong>One local queue. A clear next move on every change.</strong><br>Preview · test steps · screenshots · feedback · review state</p>
+<p><strong>One local queue. A clear next move on every change.</strong><br><code>PREVIEW</code> · <code>TEST STEPS</code> · <code>SCREENSHOTS</code> · <code>FEEDBACK</code> · <code>REVIEW STATE</code></p>
 
 For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or Cline.
 
@@ -139,23 +139,31 @@ The command records a link; it does not start your app's preview server. Keep th
 
 ## Your review loop
 
+<p align="center"><strong>Three moves. No archaeology.</strong><br>Catch the handoff → pick up the proof → make the call.</p>
+
 ### 01 / The agent leaves a trail
 
-Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. The Inbox shows when each handoff arrived, so newest-first or oldest-first order has a clear time reference.
+Each entry is a small review packet, not a vague “done” message:
 
 <table>
-  <tr><th align="left" width="23%">THE HANDOFF</th><td>For local URLs, <code>add</code> checks that the preview responds and warns about a stopped server, redirect, or HTTP error without discarding the entry. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side; responsive changes can include labelled desktop and mobile pairs.</td></tr>
-  <tr><th align="left">KEEP THE PREVIEW ALIVE</th><td><strong>Keep the preview server running while changes wait for review.</strong> AI QA Inbox records the link but does not manage your app server.<br><br>If it restarts on another port, use <strong>Edit</strong> and <strong>Check preview</strong> to verify a local URL before saving it, or run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>. External preview hosts cannot be checked automatically. If the server cannot stay running, the test notes should include the exact command to start it again.</td></tr>
-  <tr><th align="left">CHECK THE QUEUE</th><td>Before a review session, choose <strong>Check previews</strong> to check the local URLs in the visible queue together. Each result gets a small ready, attention, or manual-check badge with its check time; after one minute it changes to <strong>Recheck</strong> so an old result never looks current.<br><br>External links are skipped, identical local URLs are checked once, and the check never edits a handoff.</td></tr>
+  <tr><td align="center"><strong>THE CHANGE</strong></td><td>Short summary, exact preview URL, clear test steps.</td></tr>
+  <tr><td align="center"><strong>THE PROOF</strong></td><td>Optional screenshots and commit reference; visual work can include matching before/after captures and labelled desktop or mobile pairs.</td></tr>
+  <tr><td align="center"><strong>THE TIMELINE</strong></td><td>Arrival time stays visible. Choose newest-first or oldest-first order in Settings.</td></tr>
+</table>
+
+<table>
+  <tr><th align="left" width="23%">THE HANDOFF</th><td><strong>Local preview check:</strong> <code>add</code> warns about a stopped server, redirect, or HTTP error without discarding the entry.<br><br><strong>Visual proof:</strong> capture the exact area before and after editing; responsive changes can carry labelled desktop and mobile pairs.</td></tr>
+  <tr><th align="left">KEEP THE PREVIEW ALIVE</th><td><strong>Keep the preview server running while changes wait for review.</strong> AI QA Inbox records the link but does not manage your app server.<br><br>If it restarts on another port, use <strong>Edit</strong> and <strong>Check preview</strong> to verify a local URL before saving it, or run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>.<br><br>External preview hosts cannot be checked automatically. If the server cannot stay running, put its exact restart command in the test notes.</td></tr>
+  <tr><th align="left">CHECK THE QUEUE</th><td>Choose <strong>Check previews</strong> before a review session to check local URLs in the visible queue together.<br><br>Each result gets a ready, attention, or manual-check badge with its check time. After one minute it changes to <strong>Recheck</strong>, so an old result never looks current.<br><br>External links are skipped; identical local URLs are checked once; the check never edits a handoff.</td></tr>
 </table>
 
 ### 02 / You review on your time
 
 <table>
-  <tr><th align="left" width="23%">FIND A CHANGE</th><td>Search summaries, test notes, viewport labels such as <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs to find a change. Each search word can match anywhere in the entry, and accents are ignored. Use <code>/</code>, <code>Ctrl+K</code>, or <code>⌘K</code> to jump to search; press <code>Escape</code> to clear it.</td></tr>
-  <tr><th align="left">GET UNSTUCK</th><td>If a search hides every entry, clear it from the empty state; if the status view hides everything, open <strong>Settings</strong> to change it. Open a preview, expand <strong>Details</strong> or <strong>Before / after</strong>, and follow the test notes.</td></tr>
-  <tr><th align="left">OPEN THE COMPARISON</th><td><strong>Go deeper without losing your place:</strong> a visible <strong>Compare</strong> button opens a large viewer with <strong>Before</strong>, <strong>After</strong>, and <strong>Reveal</strong> modes. Expand <strong>Change notes &amp; test steps</strong> inside the viewer to read the handoff without closing the comparison. If the entry includes multiple viewport pairs, switch between them in the same viewer.</td></tr>
-  <tr><th align="left">MOVE THE DIVIDER</th><td>In Reveal, drag the divider with a mouse or finger to sweep across the matching screenshots; arrow keys move the divider or switch images. Click an inline screenshot to open the viewer directly on that side and viewport.</td></tr>
+  <tr><th align="left" width="23%">FIND A CHANGE</th><td>Search summaries, test notes, viewport labels such as <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs.<br><br>Each word can match anywhere in an entry; accents are ignored. Use <code>/</code>, <code>Ctrl+K</code>, or <code>⌘K</code> to jump to search; <code>Escape</code> clears it.</td></tr>
+  <tr><th align="left">GET UNSTUCK</th><td>Search hid everything? Clear it from the empty state.<br><br>Status view hid everything? Open <strong>Settings</strong> to change it.<br><br>Ready to review? Open the preview, expand <strong>Details</strong> or <strong>Before / after</strong>, and follow the test notes.</td></tr>
+  <tr><th align="left">OPEN THE COMPARISON</th><td>The always-visible <strong>Compare</strong> button opens a large viewer with <strong>Before</strong>, <strong>After</strong>, and <strong>Reveal</strong> modes. Expand <strong>Change notes &amp; test steps</strong> inside the viewer to read the handoff without closing the comparison.<br><br>With multiple viewport pairs, switch between them in the same viewer. Use <strong>Previous visual change</strong> and <strong>Next visual change</strong> to review the next paired handoff without returning to the list; navigation follows the current search, status, and order.</td></tr>
+  <tr><th align="left">MOVE THE DIVIDER</th><td>In Reveal, drag with a mouse or finger across matching screenshots. Arrow keys move the divider or switch images.<br><br>Click an inline screenshot to open the viewer directly on that side and viewport.</td></tr>
 </table>
 
 ### 03 / Choose what happens next
@@ -196,7 +204,7 @@ The standalone **Settings** page keeps your review preferences together. Set it 
 <table>
   <tr><th colspan="3" align="left">A visual handoff is a tiny, repeatable experiment.</th></tr>
   <tr><td align="center"><strong>BEFORE</strong><br>The same area before the change</td><td align="center"><strong>CHANGE</strong><br>Agent edits the component</td><td align="center"><strong>AFTER</strong><br>Same route, state, and viewport</td></tr>
-  <tr><td colspan="3">The agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under <strong>Before / after</strong>. Every paired entry gets a <strong>Compare</strong> action, even while its details are collapsed.</td></tr>
+  <tr><td colspan="3">The agent can capture the affected component before editing and the same area after editing. AI QA Inbox stores both screenshots locally and shows them together under <strong>Before / after</strong>. Every paired entry gets a <strong>Compare</strong> action, even while its details are collapsed. Inside the viewer, move to the previous or next visible visual handoff and keep the comparison open while you review.</td></tr>
 </table>
 
 | Mode | What it’s for |

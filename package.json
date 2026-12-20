@@ -44,6 +44,8 @@
     "cli.js",
     "dashboard.html",
     "skills",
+    "docs/images/cover-en.svg",
+    "docs/images/cover-es.svg",
     "docs/images/handoff-map.svg",
     "docs/images/change-receipt.svg",
     "docs/images/dashboard.png",

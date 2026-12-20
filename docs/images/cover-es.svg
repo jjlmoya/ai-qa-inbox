@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="440" viewBox="0 0 1200 440" role="img" aria-labelledby="title desc">
+  <title id="title">Terminado no significa revisado</title>
+  <desc id="desc">Manifiesto visual de AI QA Inbox: un cambio terminado por un agente se convierte en un recibo de revisión y espera la decisión humana.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101b1a"/><stop offset="1" stop-color="#18382d"/></linearGradient>
+    <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="#e6ffe8" stroke-opacity=".055"/></pattern>
+    <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feDropShadow dx="0" dy="18" stdDeviation="15" flood-color="#07100c" flood-opacity=".38"/></filter>
+  </defs>
+  <rect width="1200" height="440" rx="26" fill="url(#bg)"/>
+  <rect width="1200" height="440" rx="26" fill="url(#grid)"/>
+  <circle cx="1104" cy="42" r="200" fill="#d5ff58" opacity=".07"/>
+  <text x="52" y="55" fill="#a8c4b5" font-family="ui-monospace,Consolas,monospace" font-size="13" letter-spacing="3">AI QA INBOX  /  LA CAPA DE REVISIÓN HUMANA</text>
+  <text x="52" y="151" fill="#f4f7ed" font-family="Arial,Helvetica,sans-serif" font-size="65" font-weight="800" letter-spacing="-3">LISTO</text>
+  <path d="M52 133 264 160" stroke="#d5ff58" stroke-width="8" stroke-linecap="round"/>
+  <text x="52" y="203" fill="#d5ff58" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="700">no significa revisado.</text>
+  <text x="54" y="246" fill="#b8c9bd" font-family="Arial,Helvetica,sans-serif" font-size="16">El agente termina. Tú eliges cuándo mirar.</text>
+  <text x="54" y="270" fill="#b8c9bd" font-family="Arial,Helvetica,sans-serif" font-size="16">La evidencia espera junto al cambio.</text>
+  <g filter="url(#shadow)" transform="rotate(-3 655 229)">
+    <rect x="390" y="83" width="368" height="285" rx="18" fill="#fbfcf5"/>
+    <rect x="390" y="83" width="368" height="42" rx="18" fill="#d5ff58"/>
+    <path d="M390 106h368v19H390z" fill="#d5ff58"/>
+    <circle cx="414" cy="104" r="5" fill="#20372a"/><circle cx="432" cy="104" r="5" fill="#20372a" opacity=".6"/><circle cx="450" cy="104" r="5" fill="#20372a" opacity=".35"/>
+    <text x="473" y="109" fill="#21372a" font-family="ui-monospace,Consolas,monospace" font-size="12" font-weight="700">NUEVA ENTREGA / 09:41</text>
+    <text x="420" y="165" fill="#17251d" font-family="Arial,Helvetica,sans-serif" font-size="23" font-weight="700">Ajustar tarjeta de perfil</text>
+    <rect x="420" y="184" width="308" height="39" rx="9" fill="#eef2e9"/>
+    <circle cx="438" cy="203" r="5" fill="#35a877"/><text x="452" y="208" fill="#415449" font-family="Arial,Helvetica,sans-serif" font-size="13">vista previa  ·  pruebas  ·  commit</text>
+    <rect x="420" y="238" width="143" height="82" rx="9" fill="#e5e9e1"/>
+    <rect x="420" y="238" width="143" height="16" rx="8" fill="#d0d8ce"/><rect x="420" y="246" width="143" height="8" fill="#d0d8ce"/>
+    <rect x="432" y="267" width="48" height="42" rx="5" fill="#b7c4b8"/><rect x="489" y="267" width="61" height="42" rx="5" fill="#70b487"/>
+    <text x="420" y="343" fill="#607066" font-family="ui-monospace,Consolas,monospace" font-size="11" letter-spacing="1">ANTES</text>
+    <path d="M484 339h30m-7-6 7 6-7 6" fill="none" stroke="#528269" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="526" y="343" fill="#607066" font-family="ui-monospace,Consolas,monospace" font-size="11" letter-spacing="1">DESPUÉS</text>
+    <path d="M584 145v205" stroke="#d8ddd3" stroke-width="2" stroke-dasharray="3 7"/>
+    <text x="610" y="165" fill="#617268" font-family="ui-monospace,Consolas,monospace" font-size="11" letter-spacing="1">TU SIGUIENTE PASO</text>
+    <rect x="610" y="184" width="118" height="43" rx="10" fill="#173e2e"/>
+    <text x="669" y="211" text-anchor="middle" fill="#f5fff4" font-family="Arial,Helvetica,sans-serif" font-size="13" font-weight="700">APROBAR</text>
+    <rect x="610" y="238" width="118" height="43" rx="10" fill="#e7eee6" stroke="#cfd9cf"/>
+    <text x="669" y="265" text-anchor="middle" fill="#355642" font-family="Arial,Helvetica,sans-serif" font-size="12" font-weight="700">ENVIAR NOTAS</text>
+    <text x="610" y="316" fill="#77867a" font-family="Arial,Helvetica,sans-serif" font-size="11">Tú decides. A tu ritmo.</text>
+  </g>
+  <text x="52" y="405" fill="#9cb8a9" font-family="ui-monospace,Consolas,monospace" font-size="12" letter-spacing="1.7">LOCAL PRIMERO  ·  CONTEXTO A MANO  ·  REVISA A TU RITMO</text>
+  <text x="1148" y="405" text-anchor="end" fill="#d5ff58" font-family="ui-monospace,Consolas,monospace" font-size="12" letter-spacing="1.7">GUARDA EL RECIBO ↗</text>
+</svg>
