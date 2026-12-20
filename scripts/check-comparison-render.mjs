@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 
 const dashboardPath = fileURLToPath(new URL('../dashboard.html', import.meta.url));
 const entryId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
+const nextEntryId = '381d504b-4d92-4ad7-85d8-25d38104c972';
 const fixture = [{
   id: entryId,
   summary: 'Check profile colors <img src="x" onerror="window.__qaInboxXss = true">',
@@ -127,6 +128,12 @@ try {
       if (pathname === `/entries/${entryId}/image`) {
         return route.fulfill({ contentType: 'image/svg+xml', body: image('#00cc00') });
       }
+      if (pathname === `/entries/${nextEntryId}/before-image`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#ff9900') });
+      }
+      if (pathname === `/entries/${nextEntryId}/image`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#0066ff') });
+      }
       if (pathname === `/entries/${entryId}/before-mismatch`) {
         return route.fulfill({ contentType: 'image/svg+xml', body: image('#ff0000', 320, 200) });
       }
@@ -176,6 +183,45 @@ try {
     assert.equal(await page.locator('.preview-health').getAttribute('data-state'), 'stale', `${viewport.name}: old preview checks must not still look current`);
     await checkPreviews.click();
     await page.locator('.preview-health[data-state="pass"]').waitFor();
+    fixture.push({
+      id: nextEntryId,
+      summary: 'Check account menu spacing',
+      url: 'http://localhost:3000/account/',
+      details: 'Inspect the account menu at desktop and mobile widths.',
+      reviewed: 0,
+      created_at: Date.UTC(2026, 11, 18, 19, 29),
+      image_label: 'Before / after',
+      image_url: `/entries/${nextEntryId}/image`,
+      before_image_url: `/entries/${nextEntryId}/before-image`,
+      visuals: [],
+    });
+    await page.reload();
+    await page.locator(`[data-id="${entryId}"] .entry-compare`).waitFor();
+    await page.locator(`[data-id="${entryId}"] .entry-compare`).click();
+    assert.equal(await page.locator('#comparison-position').textContent(), 'Visual 1 of 2', `${viewport.name}: comparison position follows the visible inbox order`);
+    assert.equal(await page.locator('#comparison-previous').isDisabled(), true, `${viewport.name}: disable Previous at the first visual change`);
+    assert.equal(await page.locator('#comparison-next').isDisabled(), false, `${viewport.name}: enable Next when another visual change is available`);
+    await page.locator('#comparison-reveal').click();
+    await waitForImage(page, '#comparison-wipe-before');
+    await page.locator('#comparison-next').click();
+    await page.waitForFunction(() => document.querySelector('#comparison-summary').textContent === 'Check account menu spacing');
+    assert.equal(await page.locator('#comparison-reveal').getAttribute('aria-pressed'), 'true', `${viewport.name}: keep Reveal active while navigating`);
+    assert.equal(await page.locator('#comparison-position').textContent(), 'Visual 2 of 2');
+    assert.equal(await page.locator('#comparison-next').isDisabled(), true, `${viewport.name}: disable Next at the last visual change`);
+    await page.locator('#comparison-previous').click();
+    await page.waitForFunction(() => document.querySelector('#comparison-summary').textContent.includes('Check profile colors'));
+    assert.equal(await page.locator('#comparison-reveal').getAttribute('aria-pressed'), 'true');
+    await page.locator('#comparison-before').click();
+    await waitForImage(page, '#comparison-image');
+    await page.locator('#comparison-close').click();
+    await page.locator('#search').fill('profile');
+    await page.locator(`[data-id="${entryId}"] .entry-compare`).click();
+    assert.equal(await page.locator('#comparison-navigation').isHidden(), true, `${viewport.name}: do not navigate to visual changes hidden by search`);
+    await page.locator('#comparison-close').click();
+    await page.locator('#search').fill('');
+    fixture.pop();
+    await page.reload();
+    await page.locator('.row').first().waitFor();
     let inboxWidth = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
     assert.ok(inboxWidth.document <= inboxWidth.viewport, `${viewport.name}: Inbox overflows horizontally (${inboxWidth.document}px > ${inboxWidth.viewport}px)`);
     await page.locator('.entry-compare').click();

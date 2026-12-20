@@ -102,6 +102,13 @@
     .comparison-dialog { width: min(1120px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px rgb(23 35 30 / .24); }
     .comparison-dialog::backdrop { background: rgb(17 28 22 / .62); backdrop-filter: blur(3px); }
     .comparison-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+    .comparison-header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 8px; }
+    .comparison-navigation { display: flex; align-items: center; gap: 6px; }
+    .comparison-navigation[hidden] { display: none; }
+    .comparison-navigation button { min-height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: .76rem; font-weight: 650; }
+    .comparison-navigation button:hover:not(:disabled) { border-color: #b6c8bc; background: #f9fcfa; }
+    .comparison-navigation button:disabled { color: #94a097; cursor: not-allowed; opacity: .7; }
+    .comparison-position { min-width: 76px; color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; text-align: center; }
     .comparison-title { margin: 0; font-size: 1.06rem; letter-spacing: -.025em; }
     .comparison-summary { margin: 4px 0 0; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
     .comparison-notes { margin-top: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 9px; background: #fafcfb; }
@@ -255,6 +262,10 @@
       .comparison-capture-switch button { min-height: 44px; }
       .comparison-capture-switch button { flex: 1; }
       .comparison-header { gap: 10px; }
+      .comparison-header-actions { gap: 6px; }
+      .comparison-navigation { gap: 4px; }
+      .comparison-navigation button { width: 38px; min-height: 44px; padding: 0; font-size: 1.15rem; }
+      .comparison-position { min-width: 62px; font-size: .68rem; }
       .comparison-close { width: 44px; height: 44px; }
       .entry-compare { min-width: 44px; min-height: 44px; }
       .dialog-actions .button { min-height: 44px; }
@@ -423,7 +434,14 @@
         <h2 class="comparison-title" id="comparison-title">Visual comparison</h2>
         <p class="comparison-summary" id="comparison-summary"></p>
       </div>
-      <button type="button" class="comparison-close" id="comparison-close" aria-label="Close visual comparison">×</button>
+      <div class="comparison-header-actions">
+        <div class="comparison-navigation" id="comparison-navigation" role="group" aria-label="Navigate visual changes" hidden>
+          <button type="button" id="comparison-previous" aria-label="Previous visual change" title="Previous visual change">‹</button>
+          <span class="comparison-position" id="comparison-position" aria-live="polite"></span>
+          <button type="button" id="comparison-next" aria-label="Next visual change" title="Next visual change">›</button>
+        </div>
+        <button type="button" class="comparison-close" id="comparison-close" aria-label="Close visual comparison">×</button>
+      </div>
     </div>
     <details class="comparison-notes" id="comparison-notes" hidden>
       <summary>Change notes &amp; test steps</summary>
@@ -502,6 +520,10 @@
     const comparisonWipeAfter = document.querySelector('#comparison-wipe-after');
     const comparisonWipeRange = document.querySelector('#comparison-wipe-range');
     const comparisonClose = document.querySelector('#comparison-close');
+    const comparisonNavigation = document.querySelector('#comparison-navigation');
+    const comparisonPrevious = document.querySelector('#comparison-previous');
+    const comparisonNext = document.querySelector('#comparison-next');
+    const comparisonPosition = document.querySelector('#comparison-position');
     const comparisonSwitchButtons = [...document.querySelectorAll('.comparison-switch button')];
     const editForm = document.querySelector('#edit-form');
     const editError = document.querySelector('#edit-error');
@@ -1030,6 +1052,7 @@
       currentEntries = entries;
       updateSummary(entries);
       updatePreviewCheckAvailability();
+      updateComparisonNavigation();
     }
 
     function isLocalPreviewUrl(value) {
@@ -1597,9 +1620,38 @@
       comparisonNotesText.textContent = notes;
     }
 
+    function visibleComparisonEntries() {
+      return pageEntries(orderedVisibleEntries(currentEntries), visibleLimit)
+        .filter(entry => comparisonCaptures(entry).length > 0);
+    }
+
+    function updateComparisonNavigation() {
+      const entries = visibleComparisonEntries();
+      const currentIndex = entries.findIndex(entry => entry.id === comparingEntry?.id);
+      comparisonNavigation.hidden = entries.length < 2;
+      comparisonPosition.textContent = currentIndex >= 0 ? `Visual ${currentIndex + 1} of ${entries.length}` : `Visual of ${entries.length}`;
+      comparisonPrevious.disabled = currentIndex <= 0;
+      comparisonNext.disabled = currentIndex < 0 || currentIndex >= entries.length - 1;
+    }
+
+    function navigateComparison(direction) {
+      const entries = visibleComparisonEntries();
+      const currentIndex = entries.findIndex(entry => entry.id === comparingEntry?.id);
+      const nextEntry = entries[currentIndex + direction];
+      if (!nextEntry) return;
+      const wasReveal = comparisonView === 'reveal';
+      const wasDiff = comparisonView === 'diff';
+      const captureId = activeComparisonCapture?.id || 'primary';
+      openComparison(nextEntry, comparisonSide, captureId);
+      if (wasReveal) showComparisonReveal();
+      else if (wasDiff) showComparisonDiff();
+      (direction < 0 ? comparisonPrevious : comparisonNext).focus({ preventScroll: true });
+    }
+
     function openComparison(entry, side = 'before', captureId = 'primary') {
       const captures = comparisonCaptures(entry);
       if (!captures.length) return;
+      const wasClosed = !comparisonDialog.open;
       comparingEntry = entry;
       activeComparisonCapture = captures.find(capture => capture.id === captureId) || captures[0];
       comparisonSummary.textContent = entry.summary;
@@ -1626,8 +1678,11 @@
       comparisonImageInfo.hidden = true;
       updateComparisonWipe();
       showComparisonSide(side);
-      comparisonDialog.showModal();
-      comparisonSwitchButtons.find(button => button.dataset.side === side)?.focus({ preventScroll: true });
+      updateComparisonNavigation();
+      if (wasClosed) {
+        comparisonDialog.showModal();
+        comparisonSwitchButtons.find(button => button.dataset.side === side)?.focus({ preventScroll: true });
+      }
     }
 
     function render(entry) {
@@ -2100,6 +2155,8 @@
     comparisonDialog.addEventListener('click', event => {
       if (event.target === comparisonDialog) comparisonDialog.close();
     });
+    comparisonPrevious.addEventListener('click', () => navigateComparison(-1));
+    comparisonNext.addEventListener('click', () => navigateComparison(1));
     confirmAction.addEventListener('click', async () => {
       if (!pendingConfirmation || updates > 0) return;
       confirmAction.disabled = true;
