@@ -337,17 +337,17 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 <details>
 <summary><strong>Full CLI map</strong> · setup, handoff, capture, and maintenance</summary>
 
-| Command | What it does |
-| --- | --- |
-| `ai-qa-inbox init [--agent agents\|codex\|gemini\|claude\|copilot\|cursor\|cline] [--update-skill]` | Ignore the local database and install the Agent Skill in the selected agent's project skill folder; replace an existing copy only with `--update-skill` |
-| `ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]` | Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links |
-| `ai-qa-inbox feedback [--json]` | Read reviewer notes on pending changes so an agent can address them in the next authorized iteration |
-| `ai-qa-inbox add --summary <text> --url <http(s)://…> [--details <text> or --details-file <path>] [--before-image <path> --image <path> or --visuals-file <path>] [--commit <sha> --commit-url <url>] [--json]` | Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit; `--json` returns the result, entry ID, commit, and structured warnings |
-| `ai-qa-inbox update --commit <sha> [--url <url>] [--details <text> or --details-file <path>] [--json]` | Correct an existing entry's preview URL or test notes without replacing screenshots or review state; `--json` returns changed fields, structured warnings, and error codes |
-| `ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]` | Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG |
-| `ai-qa-inbox serve [--port <port>]` | Open the local dashboard; if the default port is busy, use the next available one |
-| `ai-qa-inbox clear --dry-run` | Count reviewed rows that would be removed |
-| `ai-qa-inbox clear` | Remove reviewed rows; pending rows stay |
+<ol>
+  <li><strong><code>init</code></strong> — Install the Agent Skill in the selected agent's project skill folder. It leaves the local database alone.<br><code>--agent</code> <code>agents</code> / <code>codex</code> / <code>gemini</code> / <code>claude</code> / <code>copilot</code> / <code>cursor</code> / <code>cline</code> · <code>--update-skill</code> replaces an existing copy.</li>
+  <li><strong><code>doctor</code></strong> — Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links.<br><code>--url &lt;local-inbox-url&gt;</code> · <code>--previews</code> · <code>--json</code></li>
+  <li><strong><code>feedback</code></strong> — Read reviewer notes on pending changes so an agent can address them in the next authorized iteration.<br><code>--json</code></li>
+  <li><strong><code>add</code></strong> — Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit. JSON returns the result, entry ID, commit, and structured warnings.<br><code>--summary &lt;text&gt;</code> · <code>--url &lt;http(s)://…&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--before-image &lt;path&gt;</code> + <code>--image &lt;path&gt;</code> or <code>--visuals-file &lt;path&gt;</code> · <code>--commit &lt;sha&gt;</code> + <code>--commit-url &lt;url&gt;</code> · <code>--json</code></li>
+  <li><strong><code>update</code></strong> — Correct an existing entry's preview URL or test notes without replacing screenshots or review state. JSON returns changed fields, structured warnings, and error codes.<br><code>--commit &lt;sha&gt;</code> · <code>--url &lt;url&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--json</code></li>
+  <li><strong><code>capture</code></strong> — Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG.<br><code>--url &lt;http(s)://…&gt;</code> · <code>--output &lt;file.png&gt;</code> · <code>[options]</code></li>
+  <li><strong><code>serve</code></strong> — Open the local dashboard; if the default port is busy, use the next available one.<br><code>--port &lt;port&gt;</code></li>
+  <li><strong><code>clear --dry-run</code></strong> — Count reviewed rows that would be removed.</li>
+  <li><strong><code>clear</code></strong> — Remove reviewed rows; pending rows stay.</li>
+</ol>
 
 See the [command reference](docs/commands.md) for all flags and behavior, or [troubleshooting](docs/troubleshooting.md) for setup help.
 
