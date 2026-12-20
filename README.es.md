@@ -326,7 +326,7 @@ npx ai-qa-inbox add --summary "Mejorar el responsive del perfil" --url http://lo
 
 <p align="center"><strong>Una skill pequeña. Un recibo claro cada vez que el agente termina.</strong><br><code>INSTALA</code> → <code>ENTREGA</code> → <code>ACTUALIZA</code></p>
 
-`init` instala la skill integrada en `.agents/skills/ai-qa-inbox/`, compartida por Codex y reconocida por GitHub Copilot, Gemini CLI, Cursor y OpenCode. Para usar la carpeta nativa de Roo Code, ejecuta `npx ai-qa-inbox init --agent roo`, que instala en `.roo/skills/ai-qa-inbox/`. También puedes elegir estas otras carpetas nativas:
+`init` instala la skill integrada en `.agents/skills/ai-qa-inbox/`, compartida por Codex y reconocida por GitHub Copilot, Gemini CLI, Cursor, OpenCode y Devin Desktop. Para usar la carpeta nativa de Roo Code, ejecuta `npx ai-qa-inbox init --agent roo`, que instala en `.roo/skills/ai-qa-inbox/`. Devin Desktop (antes Windsurf) usa `.devin/skills/ai-qa-inbox/` con `npx ai-qa-inbox init --agent devin`. También puedes elegir estas otras carpetas nativas:
 
 ```sh
 npx ai-qa-inbox init --agent claude  # .claude/skills/ai-qa-inbox/
@@ -335,6 +335,7 @@ npx ai-qa-inbox init --agent copilot # .github/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent cursor  # .cursor/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent cline   # .cline/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent roo     # .roo/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent devin   # .devin/skills/ai-qa-inbox/
 ```
 
 Pídele al agente que use la skill:
