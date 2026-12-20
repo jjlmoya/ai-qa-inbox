@@ -9,6 +9,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Redesign the English and Spanish README covers around the “done is not reviewed” idea, break the review walkthrough into clearer stages, and keep the new illustrations in the npm package.
 - Navigate to the previous or next visible visual handoff from the comparison viewer, keep the selected comparison mode, and respect the current Inbox filters and order.
 - Mark a visual handoff reviewed or reopen it for review from the comparison viewer, and reshape both READMEs into numbered, easier-to-scan chapters without dropping setup or reference details.
+- Refresh the README's Inbox, Settings, and visual comparison screenshots from the current product, including the review action inside the comparison viewer.
 
 ## [0.15.1] - 2026-12-20
 

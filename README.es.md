@@ -22,7 +22,7 @@
 <table>
   <tr>
     <td width="50%"><a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="Bandeja de AI QA Inbox con una entrega pendiente y acciones de revisión" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
-    <td width="50%"><a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador visual Before, After, Reveal y Diff" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Before, After, Reveal arrastrable y píxeles cambiados.</p></td>
+    <td width="50%"><a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador visual Before, After, Reveal y Diff con la acción para marcar la entrega como revisada" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Before, After, Reveal arrastrable y píxeles cambiados; marca la entrega como revisada desde el mismo visor.</p></td>
   </tr>
   <tr><td colspan="2" align="center"><a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="Ajustes de borrado, orden, estado y actualización automática" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
 </table>
@@ -171,7 +171,7 @@ Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. 
 
 | Modo | Para qué sirve |
 | --- | --- |
-| **Before / After** | Ver cada captura por separado. |
+| **Before / After** | Ver cada captura por separado y marcar o reabrir la entrega para revisión desde el mismo visor. |
 | **Reveal** | Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos. |
 | **Diff** | Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor. |
 
