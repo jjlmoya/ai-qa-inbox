@@ -59,6 +59,7 @@
     .preview-health[data-state="pass"] { border-color: #cfe3d5; background: #f3f9f5; color: var(--green); }
     .preview-health[data-state="warn"] { border-color: #ead9aa; background: #fff9e9; color: #795500; }
     .preview-health[data-state="fail"] { border-color: #f0d4d1; background: #fff7f6; color: #a4372e; }
+    .preview-health[data-state="stale"] { border-color: #d7ddd9; background: #f4f6f4; color: #66746b; }
     .settings-page { padding-top: 40px; }
     .settings-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; color: var(--green); font-size: .86rem; font-weight: 680; text-decoration: none; }
     .settings-back:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -532,6 +533,7 @@
     const deleteModeControls = [...document.querySelectorAll('input[name="delete-mode"]')];
     const PAGE_SIZE = 50;
     const INBOX_REQUEST_TIMEOUT_MS = 15_000;
+    const PREVIEW_HEALTH_MAX_AGE_MS = 60_000;
     const defaults = { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm', notifications: 'off' };
     const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], defaults.order);
     const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], defaults.filter);
@@ -560,7 +562,10 @@
     }
     document.addEventListener('visibilitychange', () => {
       updateDocumentTitle();
-      if (!document.hidden) pendingAlertIds.clear();
+      if (!document.hidden) {
+        pendingAlertIds.clear();
+        expirePreviewHealth();
+      }
     });
     window.addEventListener('focus', () => pendingAlertIds.clear());
     renderNotificationSettings();
@@ -595,6 +600,7 @@
     let renderedSignature = null;
     const previewHealth = new Map();
     let checkingPreviews = false;
+    let previewHealthTimer;
     const searchStorageError = 'Search could not be saved; it will reset when you reopen the Inbox.';
 
     function notificationPermission() {
@@ -1042,6 +1048,30 @@
       checkPreviewsButton.hidden = !currentEntries.some(entry => visibleIds.has(entry.id) && isLocalPreviewUrl(entry.url));
     }
 
+    function schedulePreviewHealthExpiry() {
+      window.clearTimeout(previewHealthTimer);
+      const activeChecks = [...previewHealth.values()].filter(check => !check.expired);
+      if (!activeChecks.length) return;
+      const nextExpiry = Math.min(...activeChecks.map(check => check.checkedAt + PREVIEW_HEALTH_MAX_AGE_MS));
+      previewHealthTimer = window.setTimeout(expirePreviewHealth, Math.max(0, nextExpiry - Date.now()));
+    }
+
+    function expirePreviewHealth() {
+      const now = Date.now();
+      let changed = false;
+      for (const [id, check] of previewHealth) {
+        if (!check.expired && now - check.checkedAt >= PREVIEW_HEALTH_MAX_AGE_MS) {
+          previewHealth.set(id, { ...check, expired: true });
+          changed = true;
+        }
+      }
+      if (changed) {
+        renderedSignature = null;
+        renderEntries(currentEntries);
+      }
+      schedulePreviewHealthExpiry();
+    }
+
     checkPreviewsButton.addEventListener('click', async () => {
       if (checkingPreviews) return;
       const visibleIds = new Set([...list.querySelectorAll('.row')].map(row => row.dataset.id));
@@ -1064,16 +1094,18 @@
         });
         if (!response.ok) throw new Error('Preview checks could not be completed.');
         const result = await response.json();
+        const checkedAt = Date.now();
         const entriesById = new Map(currentEntries.map(entry => [entry.id, entry]));
         for (const item of result.results || []) {
           const entry = entriesById.get(item.id);
           if (entry && item.checked && ['PASS', 'WARN', 'FAIL'].includes(item.severity)) {
-            previewHealth.set(item.id, { url: entry.url, severity: item.severity });
+            previewHealth.set(item.id, { url: entry.url, severity: item.severity, checkedAt, expired: false });
           }
         }
         for (const [id, check] of previewHealth) {
           if (!entriesById.has(id) || entriesById.get(id).url !== check.url) previewHealth.delete(id);
         }
+        schedulePreviewHealthExpiry();
         renderedSignature = null;
         renderEntries(currentEntries);
         const results = (result.results || []).filter(item => item.checked);
@@ -1620,14 +1652,19 @@
       meta.append(link);
       const preview = previewHealth.get(entry.id);
       if (preview?.url === entry.url) {
+        const checkedTime = new Date(preview.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const isExpired = preview.expired || Date.now() - preview.checkedAt >= PREVIEW_HEALTH_MAX_AGE_MS;
+        const previewLabel = isExpired ? `Recheck · ${checkedTime}`
+          : preview.severity === 'PASS' ? `Preview ready · ${checkedTime}`
+            : preview.severity === 'WARN' ? `Manual check · ${checkedTime}` : `Needs attention · ${checkedTime}`;
         const previewBadge = document.createElement('span');
         previewBadge.className = 'preview-health';
-        previewBadge.dataset.state = preview.severity.toLowerCase();
-        previewBadge.textContent = preview.severity === 'PASS' ? 'Preview ready'
-          : preview.severity === 'WARN' ? 'Check preview manually' : 'Preview needs attention';
-        previewBadge.title = preview.severity === 'PASS' ? 'Local preview responded successfully.'
-          : preview.severity === 'WARN' ? 'Local preview responded, but a person should confirm it opens as expected.'
-            : 'Local preview returned an error or could not be reached.';
+        previewBadge.dataset.state = isExpired ? 'stale' : preview.severity.toLowerCase();
+        previewBadge.textContent = previewLabel;
+        previewBadge.title = isExpired ? `This result is older than one minute. Last checked at ${checkedTime}; check the local preview again.`
+          : preview.severity === 'PASS' ? `Local preview responded successfully at ${checkedTime}.`
+            : preview.severity === 'WARN' ? `Local preview responded at ${checkedTime}, but a person should confirm it opens as expected.`
+              : `Local preview returned an error or could not be reached at ${checkedTime}.`;
         previewBadge.setAttribute('aria-label', previewBadge.title);
         meta.append(previewBadge);
       }

@@ -41,6 +41,10 @@ For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or 
 
 </div>
 
+<a href="docs/images/change-receipt.svg"><img src="docs/images/change-receipt.svg" alt="A change receipt that keeps the summary, preview link, test steps, before and after evidence, commit, and reviewer feedback together" width="100%"></a>
+
+<p align="center"><strong>One review receipt for every finished change.</strong><br>Pick up the work where the agent left it, with enough context to make a real decision.</p>
+
 <h2 align="center">A better kind of “done”</h2>
 
 <table>
@@ -139,29 +143,28 @@ The command records a link; it does not start your app's preview server. Keep th
 
 Each entry includes a short summary, reachable preview URL, and clear test steps; screenshots and commit references are optional. The Inbox shows when each handoff arrived, so newest-first or oldest-first order has a clear time reference.
 
-For local URLs, `add` checks that the preview responds and warns about a stopped server, redirect, or HTTP error without discarding the entry. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side; responsive changes can include labelled desktop and mobile pairs.
-
-**Keep the preview server running while changes wait for review.** AI QA Inbox records the link but does not manage your app server. If it restarts on another port, use **Edit** and **Check preview** to verify a local URL before saving it, or run `ai-qa-inbox update --commit <sha> --url <new-url>`. External preview hosts cannot be checked automatically. If the server cannot stay running, the test notes should include the exact command to start it again.
-
-Before a review session, choose **Check previews** to check the local URLs in the visible queue together. Each result gets a small ready, attention, or manual-check badge. External links are skipped, identical local URLs are checked once, and the check never edits a handoff.
+<table>
+  <tr><th align="left" width="23%">THE HANDOFF</th><td>For local URLs, <code>add</code> checks that the preview responds and warns about a stopped server, redirect, or HTTP error without discarding the entry. For a visual frontend change, it can capture the exact area before and after editing so the inbox shows the difference side by side; responsive changes can include labelled desktop and mobile pairs.</td></tr>
+  <tr><th align="left">KEEP THE PREVIEW ALIVE</th><td><strong>Keep the preview server running while changes wait for review.</strong> AI QA Inbox records the link but does not manage your app server.<br><br>If it restarts on another port, use <strong>Edit</strong> and <strong>Check preview</strong> to verify a local URL before saving it, or run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>. External preview hosts cannot be checked automatically. If the server cannot stay running, the test notes should include the exact command to start it again.</td></tr>
+  <tr><th align="left">CHECK THE QUEUE</th><td>Before a review session, choose <strong>Check previews</strong> to check the local URLs in the visible queue together. Each result gets a small ready, attention, or manual-check badge with its check time; after one minute it changes to <strong>Recheck</strong> so an old result never looks current.<br><br>External links are skipped, identical local URLs are checked once, and the check never edits a handoff.</td></tr>
+</table>
 
 ### 02 / You review on your time
 
-Search summaries, test notes, viewport labels such as **Desktop** or **Mobile**, commits, and preview URLs to find a change. Each search word can match anywhere in the entry, and accents are ignored. Use `/`, `Ctrl+K`, or `⌘K` to jump to search; press `Escape` to clear it.
-
-If a search hides every entry, clear it from the empty state; if the status view hides everything, open **Settings** to change it. Open a preview, expand **Details** or **Before / after**, and follow the test notes.
-
-**Go deeper without losing your place:** a visible **Compare** button opens a large viewer with **Before**, **After**, and **Reveal** modes. Expand **Change notes & test steps** inside the viewer to read the handoff without closing the comparison. If the entry includes multiple viewport pairs, switch between them in the same viewer.
-
-In Reveal, drag the divider with a mouse or finger to sweep across the matching screenshots; arrow keys move the divider or switch images. Click an inline screenshot to open the viewer directly on that side and viewport.
+<table>
+  <tr><th align="left" width="23%">FIND A CHANGE</th><td>Search summaries, test notes, viewport labels such as <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs to find a change. Each search word can match anywhere in the entry, and accents are ignored. Use <code>/</code>, <code>Ctrl+K</code>, or <code>⌘K</code> to jump to search; press <code>Escape</code> to clear it.</td></tr>
+  <tr><th align="left">GET UNSTUCK</th><td>If a search hides every entry, clear it from the empty state; if the status view hides everything, open <strong>Settings</strong> to change it. Open a preview, expand <strong>Details</strong> or <strong>Before / after</strong>, and follow the test notes.</td></tr>
+  <tr><th align="left">OPEN THE COMPARISON</th><td><strong>Go deeper without losing your place:</strong> a visible <strong>Compare</strong> button opens a large viewer with <strong>Before</strong>, <strong>After</strong>, and <strong>Reveal</strong> modes. Expand <strong>Change notes &amp; test steps</strong> inside the viewer to read the handoff without closing the comparison. If the entry includes multiple viewport pairs, switch between them in the same viewer.</td></tr>
+  <tr><th align="left">MOVE THE DIVIDER</th><td>In Reveal, drag the divider with a mouse or finger to sweep across the matching screenshots; arrow keys move the divider or switch images. Click an inline screenshot to open the viewer directly on that side and viewport.</td></tr>
+</table>
 
 ### 03 / Choose what happens next
 
-Mark a row reviewed, send a note back to the coding agent with **Request changes**, export the current view as a Markdown QA report, or clear reviewed rows. Pending feedback stays with its change, and the agent can read it with `ai-qa-inbox feedback`.
-
-Exported reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. **Undo delete** restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed.
-
-> **Bulk delete is deliberate:** **Clear reviewed** is a separate, permanent action and always asks for confirmation.
+<table>
+  <tr><th align="left" width="23%">APPROVE OR REPLY</th><td>Mark a row reviewed, send a note back to the coding agent with <strong>Request changes</strong>, export the current view as a Markdown QA report, or clear reviewed rows. Pending feedback stays with its change, and the agent can read it with <code>ai-qa-inbox feedback</code>.</td></tr>
+  <tr><th align="left">UNDO IS THERE</th><td>Exported reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. <strong>Undo delete</strong> restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed.</td></tr>
+  <tr><th align="left">CLEAR WITH INTENT</th><td><strong>Bulk delete is deliberate:</strong> <strong>Clear reviewed</strong> is a separate, permanent action and always asks for confirmation.</td></tr>
+</table>
 
 ## Make the inbox yours
 
@@ -183,7 +186,10 @@ The standalone **Settings** page keeps your review preferences together. Set it 
 
 </details>
 
-**Clear reviewed** is a separate bulk action: it always asks first and permanently removes checked rows. **Reset to defaults** restores the preferences above and clears the saved search.
+<table>
+  <tr><th align="left" width="23%">BULK CLEANUP</th><td><strong>Clear reviewed</strong> is a separate bulk action: it always asks first and permanently removes checked rows.</td></tr>
+  <tr><th align="left">START FRESH</th><td><strong>Reset to defaults</strong> restores the preferences above and clears the saved search.</td></tr>
+</table>
 
 ## Review visual changes at a glance
 
@@ -199,7 +205,11 @@ The standalone **Settings** page keeps your review preferences together. Set it 
 | **Reveal** | Sweep the divider across the images with a mouse or finger, or use the arrow keys for precise movement. |
 | **Diff** | Highlight changed pixels in magenta. Diff is calculated locally for same-size captures; tiny color changes are ignored, and large screenshots are downscaled to keep the viewer responsive. |
 
-When dimensions differ, Diff explains why it cannot align the pixels and Reveal remains available. Zoom Reveal up to 400% to inspect small details; turn on **Pan image** to drag around the zoomed screenshots, then reset the view in one click. Reveal automatically fits the screenshot's proportions to the viewer and reports when the before and after dimensions differ, since that can make alignment less reliable.
+<table>
+  <tr><th align="left" width="23%">WHEN SIZES DIFFER</th><td>Diff explains why it cannot align the pixels and Reveal remains available.</td></tr>
+  <tr><th align="left">ZOOM IN</th><td>Zoom Reveal up to 400% to inspect small details; turn on <strong>Pan image</strong> to drag around the zoomed screenshots, then reset the view in one click.</td></tr>
+  <tr><th align="left">KEEP ALIGNMENT IN VIEW</th><td>Reveal automatically fits the screenshot's proportions to the viewer and reports when the before and after dimensions differ, since that can make alignment less reliable.</td></tr>
+</table>
 
 <details>
 <summary><strong>Capture setup and responsive examples</strong> · Playwright, selectors, auth, and viewports</summary>

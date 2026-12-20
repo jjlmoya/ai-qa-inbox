@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="438" viewBox="0 0 1200 438" role="img" aria-labelledby="title desc">
+  <title id="title">The change receipt</title>
+  <desc id="desc">A bright, oversized review receipt showing the information that travels with one agent handoff: a summary, preview link, test steps, before and after proof, commit, and reviewer feedback.</desc>
+  <defs>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffdf5"/><stop offset="1" stop-color="#f3f1e7"/></linearGradient>
+    <pattern id="dots" width="18" height="18" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#17231f" opacity=".1"/></pattern>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="16" stdDeviation="13" flood-color="#071014" flood-opacity=".26"/></filter>
+  </defs>
+  <rect width="1200" height="438" rx="26" fill="#10201e"/>
+  <rect width="1200" height="438" rx="26" fill="url(#dots)"/>
+  <circle cx="1040" cy="52" r="190" fill="#d5ff58" opacity=".08"/>
+  <text x="52" y="57" fill="#b2c7ba" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" letter-spacing="3">FIELD NOTE 01 / EVERY CHANGE GETS A RECEIPT</text>
+  <text x="52" y="111" fill="#f5f6ed" font-family="Arial, Helvetica, sans-serif" font-size="35" font-weight="700">A handoff you can actually pick up.</text>
+  <text x="54" y="143" fill="#aebfb4" font-family="Arial, Helvetica, sans-serif" font-size="17">No archaeology. The useful bits travel with the change.</text>
+  <g transform="rotate(-2 600 295)" filter="url(#shadow)">
+    <path d="M77 179h1038v229l-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13-10-13 10-13 10V179Z" fill="url(#paper)"/>
+    <rect x="77" y="179" width="1038" height="229" fill="url(#dots)" opacity=".24"/>
+    <rect x="77" y="179" width="1038" height="12" rx="6" fill="#d5ff58"/>
+    <text x="108" y="225" fill="#59645d" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="2">AI QA INBOX / CHANGE #014</text>
+    <text x="108" y="265" fill="#17231f" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700">Tighten the profile card layout</text>
+    <text x="108" y="299" fill="#506059" font-family="Arial, Helvetica, sans-serif" font-size="15">PREVIEW</text>
+    <text x="200" y="299" fill="#1f5946" font-family="ui-monospace, Consolas, monospace" font-size="15">localhost:3000/profile/</text>
+    <text x="108" y="329" fill="#506059" font-family="Arial, Helvetica, sans-serif" font-size="15">TRY IT</text>
+    <text x="200" y="329" fill="#17231f" font-family="Arial, Helvetica, sans-serif" font-size="15">Check spacing at desktop and mobile widths.</text>
+    <rect x="200" y="351" width="114" height="30" rx="8" fill="#d5ff58"/>
+    <text x="216" y="371" fill="#17231f" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">BEFORE</text>
+    <path d="M325 366h33m-8-7 8 7-8 7" fill="none" stroke="#557064" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="370" y="351" width="94" height="30" rx="8" fill="#17231f"/>
+    <text x="386" y="371" fill="#f5f6ed" font-family="ui-monospace, Consolas, monospace" font-size="12" font-weight="700">AFTER</text>
+    <path d="M739 198v190" stroke="#d5d9ce" stroke-width="2" stroke-dasharray="3 7"/>
+    <text x="778" y="225" fill="#59645d" font-family="ui-monospace, Consolas, monospace" font-size="12" letter-spacing="2">THE REVIEWER'S SIDE</text>
+    <rect x="778" y="246" width="291" height="65" rx="12" fill="#17231f"/>
+    <circle cx="805" cy="278" r="11" fill="#d5ff58"/>
+    <path d="m800 278 4 4 7-9" fill="none" stroke="#17231f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="829" y="274" fill="#f5f6ed" font-family="Arial, Helvetica, sans-serif" font-size="15" font-weight="700">Approved · or send it back</text>
+    <text x="829" y="295" fill="#aebfb4" font-family="Arial, Helvetica, sans-serif" font-size="12">Feedback stays attached to this change.</text>
+    <text x="778" y="341" fill="#506059" font-family="ui-monospace, Consolas, monospace" font-size="12">COMMIT  8c0ffee</text>
+    <text x="778" y="371" fill="#506059" font-family="ui-monospace, Consolas, monospace" font-size="12">LOCAL  /  PRIVATE  /  READY WHEN YOU ARE</text>
+  </g>
+</svg>

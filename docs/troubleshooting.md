@@ -45,9 +45,14 @@ Run `npx ai-qa-inbox add` from the same project root used by `serve`. Check that
 
 ## A preview link does not open
 
-The preview server may have stopped after the agent finished. Run `npx ai-qa-inbox doctor --previews` to check every pending loopback preview link, then expand **Details** and run the provided start command if available. Ask the agent to keep its preview server running for QA or add the exact command and URL to the entry. When `add` receives a local URL, it warns if the server is unreachable or the route returns an HTTP error; this warning does not discard the entry. If the app is already running on a different port, use the exact URL it prints and run `npx ai-qa-inbox update --commit <sha> --url <new-url>` to repair the existing entry. This preserves its screenshots and review state. If there is no commit reference, choose **Edit** on the Inbox row instead. Repeating `add` with the same commit will not replace that entry. Refresh the Inbox after correcting the link.
+The preview server may have stopped after the agent finished. Recover the link without losing the handoff:
 
-For a quick check before reviewing, choose **Check previews** in the Inbox. It checks the visible local links together and adds a ready, attention, or manual-check badge to each handoff. External hosts are skipped; open them yourself to confirm access and authentication.
+1. Run `npx ai-qa-inbox doctor --previews` to check every pending loopback preview link. Expand **Details** and run the provided start command if available.
+2. Before reviewing, choose **Check previews** in the Inbox. It checks visible local links together and adds a ready, attention, or manual-check badge with its check time. After one minute the result becomes **Recheck**, so check again before relying on an old result. External hosts are skipped; open them yourself to confirm access and authentication.
+3. If the preview server moved to another port, use its exact printed URL and run `npx ai-qa-inbox update --commit <sha> --url <new-url>`. This repairs the existing entry and preserves its screenshots and review state. If there is no commit reference, choose **Edit** on the Inbox row instead.
+4. If you use `add` to create the handoff, it warns when a local URL is unreachable or returns an HTTP error but keeps the entry. Repeating `add` with the same commit will not replace it; refresh the Inbox after correcting the link.
+
+Ask the agent to keep its preview server running while changes wait for QA, or to add the exact command and URL to the test notes.
 
 ## A review mark disappeared
 
