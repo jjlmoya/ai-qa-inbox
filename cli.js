@@ -5,12 +5,13 @@ import { basename, dirname, extname, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
+import { spawnSync } from 'node:child_process';
 
 const help = `AI QA Inbox
-  ai-qa-inbox init [--agent agents|codex|gemini|antigravity|roo|devin|opencode|claude|copilot|cursor|cline] [--update-skill]
+  ai-qa-inbox init [--agent agents|codex|gemini|antigravity|roo|devin|opencode|claude|copilot|cursor|cline] [--update-skill | --update-all-skills]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]
-  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file checks.md] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--json]
-  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--details <text> | --details-file <path>] [--json]
+  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file steps.md] [--checks-status passed|mixed|failed|not-run --checks "Command and result"] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--git-context] [--json]
+  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--details <text> | --details-file <path>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
   ai-qa-inbox feedback [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
@@ -35,11 +36,12 @@ class CliError extends Error {
 }
 
 const commandHelp = {
-  init: `Usage: ai-qa-inbox init [--agent agents|codex|gemini|antigravity|roo|devin|opencode|claude|copilot|cursor|cline] [--update-skill]
+  init: `Usage: ai-qa-inbox init [--agent agents|codex|gemini|antigravity|roo|devin|opencode|claude|copilot|cursor|cline] [--update-skill | --update-all-skills]
 
 Ignore the local queue and install the bundled Agent Skill.
 --agent <name>  Install to the selected project's skill folder (agents, codex, gemini, antigravity, roo, devin, opencode, claude, copilot, cursor, or cline; default: agents).
---update-skill  Replace an existing project copy of the skill.`,
+--update-skill  Replace an existing copy in the selected folder.
+--update-all-skills  Replace every recognized installed copy in this project; if none exist, install the default skill.`,
   doctor: `Usage: ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]
 
 Check the Node.js runtime and AI QA Inbox setup in this project.
@@ -60,11 +62,15 @@ Required:
 Options:
 --details <text>       Test notes (up to 1,000 characters)
 --details-file <path>  Read test notes from a file instead
+--checks-status <state> Outcome of automated checks: passed, mixed, failed, or not-run
+--checks <text>         Exact commands run and their outcomes (up to 1,000 characters)
+--checks-file <path>    Read automated check results from a file instead
 --image <path>         Final PNG, JPEG, or WebP screenshot (up to 3 MB)
 --before-image <path>  Baseline of the same changed area (pair with --image; up to 3 MB)
 --visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit
+--git-context          Snapshot branch, base commit, changed paths, and line counts (never source code)
 --json                 Print the result and structured warnings with recovery steps
 
 Local preview URLs get a brief reachability check; warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
@@ -78,6 +84,9 @@ Options:
 --url <url>            Replace its HTTP or HTTPS preview URL
 --details <text>       Replace its test notes (an empty string clears them)
 --details-file <path>  Read replacement test notes from a file instead
+--checks-status <state> Outcome of automated checks: passed, mixed, failed, or not-run
+--checks <text>         Exact commands run and their outcomes (up to 1,000 characters)
+--checks-file <path>    Read automated check results from a file instead
 --json                 Print the update result and structured warnings for agents
 
 Provide at least one of --url or --details. Local preview URLs get a brief reachability check;
@@ -146,10 +155,10 @@ async function main() {
   if (!command || command === '--help') return console.log(help);
 
   const commands = {
-    init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' } },
+    init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' }, 'update-all-skills': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' }, json: { type: 'boolean' } },
-    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, json: { type: 'boolean' } },
-    update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, json: { type: 'boolean' } },
+    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
+    update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
     feedback: { json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
@@ -173,7 +182,7 @@ async function main() {
     screenshotOptions = command === 'capture' ? parseCapture(values) : null;
     doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
   } catch (error) { throw new CliError(error.message, 'input.invalid'); }
-  if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], agent: values.agent });
+  if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], updateAllSkills: values['update-all-skills'], agent: values.agent });
   if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews, values.json);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
   if (command === 'feedback') return printReviewerFeedback(values.json);
@@ -191,7 +200,8 @@ async function main() {
       commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
       details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB,
       before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
-      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL DEFAULT 0
+      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL DEFAULT 0,
+      git_context TEXT NOT NULL DEFAULT '', checks_status TEXT NOT NULL DEFAULT '', checks TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS undo_entry (
       slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
@@ -199,7 +209,7 @@ async function main() {
       commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
       image_mime TEXT NOT NULL, image_data BLOB,
       before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB, created_at INTEGER NOT NULL DEFAULT 0,
-      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT ''
+      image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT '', git_context TEXT NOT NULL DEFAULT '', checks_status TEXT NOT NULL DEFAULT '', checks TEXT NOT NULL DEFAULT ''
     );
     CREATE TABLE IF NOT EXISTS entry_visuals (
       entry_id TEXT NOT NULL, visual_id TEXT NOT NULL, label TEXT NOT NULL, position INTEGER NOT NULL,
@@ -226,16 +236,22 @@ async function main() {
   if (!columns.includes('image_label')) db.exec("ALTER TABLE entries ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
   if (!columns.includes('review_feedback')) db.exec("ALTER TABLE entries ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('created_at')) db.exec('ALTER TABLE entries ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
+  if (!columns.includes('git_context')) db.exec("ALTER TABLE entries ADD COLUMN git_context TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('checks_status')) db.exec("ALTER TABLE entries ADD COLUMN checks_status TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('checks')) db.exec("ALTER TABLE entries ADD COLUMN checks TEXT NOT NULL DEFAULT ''");
   columns = db.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
   if (!columns.includes('before_image_mime')) db.exec("ALTER TABLE undo_entry ADD COLUMN before_image_mime TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('before_image_data')) db.exec('ALTER TABLE undo_entry ADD COLUMN before_image_data BLOB');
   if (!columns.includes('image_label')) db.exec("ALTER TABLE undo_entry ADD COLUMN image_label TEXT NOT NULL DEFAULT 'Before / after'");
   if (!columns.includes('review_feedback')) db.exec("ALTER TABLE undo_entry ADD COLUMN review_feedback TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('created_at')) db.exec('ALTER TABLE undo_entry ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0');
+  if (!columns.includes('git_context')) db.exec("ALTER TABLE undo_entry ADD COLUMN git_context TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('checks_status')) db.exec("ALTER TABLE undo_entry ADD COLUMN checks_status TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('checks')) db.exec("ALTER TABLE undo_entry ADD COLUMN checks TEXT NOT NULL DEFAULT ''");
 
   if (command === 'update') {
     try {
-      const entry = db.prepare('SELECT id, url, details FROM entries WHERE commit_ref = ?').get(update.commit);
+      const entry = db.prepare('SELECT id, url, details, checks_status, checks FROM entries WHERE commit_ref = ?').get(update.commit);
       if (!entry) throw new CliError(
         'No inbox entry matches that commit reference.',
         'entry.not_found',
@@ -254,6 +270,8 @@ async function main() {
         params.push(update.details);
         updatedFields.push('details');
       }
+      if (update.checksStatus !== undefined) { fields.push('checks_status = ?'); params.push(update.checksStatus); updatedFields.push('checks_status'); }
+      if (update.checks !== undefined) { fields.push('checks = ?'); params.push(update.checks); updatedFields.push('checks'); }
       params.push(update.commit);
       db.prepare(`UPDATE entries SET ${fields.join(', ')} WHERE commit_ref = ?`).run(...params);
       const warnings = [];
@@ -263,6 +281,7 @@ async function main() {
         message: 'No test steps are saved on this handoff. Add --details or --details-file so the reviewer knows what to check.',
         remediation: 'Run ai-qa-inbox update --commit <sha> --details "Steps the reviewer can follow".',
       });
+      if (update.checksStatus !== undefined && update.checksStatus === 'not-run') warnings.push({ code: 'checks_not_run', severity: 'INFO', message: 'Automated checks were marked as not run.' });
       if (update.url !== undefined) {
         const previewWarning = await checkLocalPreview(update.url);
         if (previewWarning.severity !== 'PASS') warnings.push({
@@ -276,7 +295,7 @@ async function main() {
         console.log(JSON.stringify({ result: 'updated', id: entry.id, commit: update.commit, updated: updatedFields, warnings }, null, 2));
       } else {
         console.log('Updated the existing QA inbox entry.');
-        warnings.forEach(warning => console.log(`WARN ${warning.message}`));
+        warnings.forEach(warning => console.log(`${warning.severity === 'INFO' ? 'INFO' : 'WARN'} ${warning.message}`));
       }
     } finally {
       db.close();
@@ -285,11 +304,15 @@ async function main() {
   }
 
   if (command === 'add') {
+    if (values['git-context']) {
+      entry.gitContext = collectGitContext();
+      if (!entry.gitContext) entry.gitContextWarning = 'Git context was requested, but this folder is not a readable Git worktree.';
+    }
     const result = transaction(db, () => {
       const inserted = db.prepare(`
-        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data, image_label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data, image_label, created_at, git_context, checks_status, checks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(commit_ref) DO NOTHING
-      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel, Date.now());
+      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel, Date.now(), entry.gitContext ? JSON.stringify(entry.gitContext) : '', entry.checksStatus, entry.checks);
       if (!inserted.changes) return inserted;
       const addVisual = db.prepare(`INSERT INTO entry_visuals
         (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
@@ -301,7 +324,9 @@ async function main() {
     });
     const warnings = [];
     if (result.changes) {
+      if (entry.gitContextWarning) warnings.push({ code: 'git_context_unavailable', message: entry.gitContextWarning });
       if (!entry.details) warnings.push({ code: 'missing_test_steps', message: 'No test steps were provided. Add --details or --details-file so the reviewer knows what to check.' });
+      if (entry.checksStatus === 'not-run') warnings.push({ code: 'checks_not_run', severity: 'INFO', message: 'Automated checks were marked as not run.' });
       entry.visualWarnings.forEach(warning => warnings.push({ code: 'visual_dimensions_differ', message: `Screenshot dimensions differ: ${terminalText(warning)}` }));
       const previewWarning = await checkLocalPreview(entry.url);
       if (previewWarning.severity !== 'PASS') warnings.push({
@@ -322,8 +347,8 @@ async function main() {
     } else {
       console.log(result.changes
         ? 'Added to the QA inbox.'
-        : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL or test notes.');
-      warnings.forEach(warning => console.log(`WARN ${warning.message}`));
+        : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL, test notes, or check result.');
+      warnings.forEach(warning => console.log(`${warning.severity === 'INFO' ? 'INFO' : 'WARN'} ${warning.message}`));
     }
   }
 
@@ -351,16 +376,29 @@ function parseUpdate(values) {
   const commit = values.commit?.trim();
   if (!commit) throw new Error('Provide the existing commit reference with --commit.');
   if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
-  if (values.url === undefined && values.details === undefined && values['details-file'] === undefined) {
-    throw new Error('Provide --url or --details to update.');
-  }
+  const checkResult = parseCheckResult(values);
+  if (values.url === undefined && values.details === undefined && values['details-file'] === undefined && checkResult.status === undefined) throw new Error('Provide --url, --details, or --checks-status to update.');
   const url = values.url === undefined ? undefined : parseHttpUrl(values.url.trim(), 'Preview URL');
   const details = values['details-file'] !== undefined
     ? readFileSync(values['details-file'], 'utf8').trim()
     : values.details?.trim();
   if (values['details-file'] !== undefined && !details) throw new Error('The details file is empty.');
   if (details !== undefined && details.length > 1000) throw new Error('Keep details under 1,000 characters.');
-  return { commit, url, details };
+  return { commit, url, details, checksStatus: checkResult.status, checks: checkResult.status === undefined ? undefined : checkResult.checks };
+}
+
+function parseCheckResult(values) {
+  if (values.checks !== undefined && values['checks-file'] !== undefined) throw new Error('Use either --checks or --checks-file, not both.');
+  const checks = values['checks-file'] !== undefined ? readFileSync(values['checks-file'], 'utf8').trim() : values.checks?.trim() || '';
+  if (values['checks-file'] !== undefined && !checks) throw new Error('The checks file is empty.');
+  if (checks.length > 1000) throw new Error('Keep automated check results under 1,000 characters.');
+  const status = values['checks-status']?.trim().toLowerCase();
+  if (status !== undefined && !['passed', 'mixed', 'failed', 'not-run'].includes(status)) throw new Error('Choose --checks-status passed, mixed, failed, or not-run.');
+  const checksProvided = values.checks !== undefined || values['checks-file'] !== undefined;
+  if (checksProvided && status === undefined) throw new Error('Provide --checks-status when recording automated check results.');
+  if (status && status !== 'not-run' && !checks) throw new Error('Provide --checks or --checks-file with this automated check status.');
+  if (status === 'not-run' && checksProvided) throw new Error('Use --checks-status not-run without --checks.');
+  return { status, checks };
 }
 
 function parseCapture(values) {
@@ -459,6 +497,7 @@ async function captureScreenshot(options) {
 }
 
 function parseAdd(values) {
+  const checkResult = parseCheckResult(values);
   const summary = values.summary?.trim();
   if (!summary) throw new Error('Provide a summary with --summary.');
   if (summary.length > 500) throw new Error('Keep the summary under 500 characters.');
@@ -509,7 +548,7 @@ function parseAdd(values) {
       id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '',
       imageLabel: visuals[0].label, imageMime: visuals[0].imageMime, imageData: visuals[0].imageData,
       beforeImageMime: visuals[0].beforeImageMime, beforeImageData: visuals[0].beforeImageData,
-      additionalVisuals: visuals.slice(1), visualWarnings,
+      additionalVisuals: visuals.slice(1), visualWarnings, gitContext: null, checksStatus: checkResult.status || '', checks: checkResult.checks,
     };
   }
   if (values['before-image'] && !values.image) throw new Error('Provide --image with --before-image to complete the visual comparison.');
@@ -519,8 +558,45 @@ function parseAdd(values) {
   return {
     id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageLabel: 'Before / after',
     imageMime: image.mime, imageData: image.data, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data,
-    additionalVisuals: [], visualWarnings: dimensionWarning ? [dimensionWarning] : [],
+    additionalVisuals: [], visualWarnings: dimensionWarning ? [dimensionWarning] : [], gitContext: null, checksStatus: checkResult.status || '', checks: checkResult.checks,
   };
+}
+
+function collectGitContext() {
+  const run = (args, cwd = process.cwd()) => {
+    const result = spawnSync('git', args, { cwd, encoding: 'utf8', windowsHide: true, timeout: 3000, maxBuffer: 1024 * 1024 });
+    return result.error || result.status !== 0 ? null : result.stdout.replace(/[\r\n]+$/, '');
+  };
+  const root = run(['rev-parse', '--show-toplevel']);
+  const head = root ? run(['rev-parse', '--short=12', 'HEAD'], root) : null;
+  if (!root || !head) return null;
+  const branch = run(['branch', '--show-current'], root)?.trim() || '(detached HEAD)';
+  const rawStatus = run(['status', '--porcelain=v1', '--untracked-files=all'], root) || '';
+  const rawStats = run(['diff', '--numstat', 'HEAD', '--'], root) || '';
+  const statusByPath = new Map();
+  for (const line of rawStatus.split('\n').map(value => value.trimEnd()).filter(Boolean)) {
+    const code = line.slice(0, 2).trim() || '??';
+    let path = line.slice(3);
+    if (path.includes(' -> ')) path = path.slice(path.lastIndexOf(' -> ') + 4);
+    statusByPath.set(path, code);
+  }
+  let additions = 0;
+  let deletions = 0;
+  for (const line of rawStats.split('\n').map(value => value.trimEnd()).filter(Boolean)) {
+    const [added, removed] = line.split('\t');
+    if (/^\d+$/.test(added)) additions += Number(added);
+    if (/^\d+$/.test(removed)) deletions += Number(removed);
+  }
+  const files = [...statusByPath].slice(0, 50).map(([path, status]) => ({ path: path.slice(0, 240), status }));
+  return { branch: branch.slice(0, 240), head, files, additions, deletions, truncated: statusByPath.size > files.length };
+}
+
+function parseGitContext(value) {
+  if (!value) return null;
+  try {
+    const context = JSON.parse(value);
+    return context && typeof context === 'object' && Array.isArray(context.files) ? context : null;
+  } catch { return null; }
 }
 
 function readImage(path) {
@@ -616,7 +692,7 @@ const installedSkillDirectories = [
   ['Cline skill', '.cline/skills', 'cline'],
 ];
 
-function initializeProject({ updateSkill = false, agent = 'agents' } = {}) {
+function initializeProject({ updateSkill = false, updateAllSkills = false, agent = 'agents' } = {}) {
   const skillDirectory = skillAgentDirectories[agent];
   if (!skillDirectory) throw new Error(`Unknown skill target “${agent}”. Choose agents, codex, gemini, antigravity, roo, devin, opencode, claude, copilot, cursor, or cline.`);
   const ignorePath = '.gitignore';
@@ -635,17 +711,27 @@ function initializeProject({ updateSkill = false, agent = 'agents' } = {}) {
     writeFileSync(ignorePath, `${ignoreContent}${separator}.ai-qa-inbox/${newline}`);
   }
 
-  const skillPath = `${skillDirectory}/ai-qa-inbox/SKILL.md`;
-  const skillAlreadyPresent = existsSync(skillPath);
-  if (!skillAlreadyPresent || updateSkill) {
-    mkdirSync(dirname(skillPath), { recursive: true });
-    copyFileSync(new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url), skillPath);
+  const allSkillPaths = updateAllSkills
+    ? [...new Set(installedSkillDirectories.map(([, directory]) => `${directory}/ai-qa-inbox/SKILL.md`).filter(path => existsSync(path)))]
+    : [];
+  const skillPaths = updateAllSkills
+    ? allSkillPaths.length ? allSkillPaths : [`${skillAgentDirectories.agents}/ai-qa-inbox/SKILL.md`]
+    : [`${skillDirectory}/ai-qa-inbox/SKILL.md`];
+  const bundledSkillPath = new URL('./skills/ai-qa-inbox/SKILL.md', import.meta.url);
+  for (const skillPath of skillPaths) {
+    const skillAlreadyPresent = existsSync(skillPath);
+    if (!skillAlreadyPresent || updateSkill || updateAllSkills) {
+      mkdirSync(dirname(skillPath), { recursive: true });
+      copyFileSync(bundledSkillPath, skillPath);
+    }
+    const agentLabel = { codex: 'Codex', gemini: 'Gemini CLI', antigravity: 'Google Antigravity', roo: 'Roo Code', devin: 'Devin Desktop', opencode: 'OpenCode', claude: 'Claude Code', copilot: 'GitHub Copilot', cursor: 'Cursor', cline: 'Cline' }[agent];
+    const action = skillAlreadyPresent ? updateSkill || updateAllSkills ? 'Updated' : 'Kept existing' : 'Installed';
+    console.log(`- ${action} agent skill${updateAllSkills ? '' : agentLabel ? ` for ${agentLabel}` : ''} at ${skillPath}.`);
   }
 
   console.log('Initialized AI QA Inbox.');
   console.log(`- ${alreadyIgnored ? 'Already ignored' : 'Added'} .ai-qa-inbox/ in .gitignore.`);
-  const agentLabel = { codex: 'Codex', gemini: 'Gemini CLI', antigravity: 'Google Antigravity', roo: 'Roo Code', devin: 'Devin Desktop', opencode: 'OpenCode', claude: 'Claude Code', copilot: 'GitHub Copilot', cursor: 'Cursor', cline: 'Cline' }[agent];
-  console.log(`- ${skillAlreadyPresent ? updateSkill ? 'Updated' : 'Kept existing' : 'Installed'} agent skill${agentLabel ? ` for ${agentLabel}` : ''} at ${skillPath}.`);
+  if (updateAllSkills) console.log(`- Refreshed ${skillPaths.length} recognized skill ${skillPaths.length === 1 ? 'copy' : 'copies'}; local customizations in these files were replaced.`);
   console.log('- Queue database: .ai-qa-inbox/queue.sqlite');
 }
 
@@ -699,7 +785,7 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false, asJson =
       try {
         const installedSkill = readFileSync(skillPath, 'utf8');
         if (installedSkill === bundledSkill) report('PASS', `The installed ${agentName} matches this package (${skillPath}).`, 'agent.skill_current');
-        else report('WARN', `The installed ${agentName} differs (${skillPath}); review it or update with npx ai-qa-inbox init --agent ${agent} --update-skill.`, 'agent.skill_outdated', `Run npx ai-qa-inbox init --agent ${agent} --update-skill after reviewing local skill changes.`);
+        else report('WARN', `The installed ${agentName} differs (${skillPath}); review it, update this copy, or refresh every recognized copy with npx ai-qa-inbox init --update-all-skills.`, 'agent.skill_outdated', `Review local customizations first, then run npx ai-qa-inbox init --update-all-skills to refresh all recognized copies, or npx ai-qa-inbox init --agent ${agent} --update-skill for this copy.`);
       } catch (error) {
         report('FAIL', `Could not read the ${agentName} skill at ${skillPath}: ${error.message}`, 'agent.skill_unreadable', `Check that ${skillPath} can be read from the project root.`);
       }
@@ -814,7 +900,7 @@ function displayPreviewAddress(value) {
 
 async function diagnoseLocalServer(url, report) {
   try {
-    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(3_000) });
+    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(8_000) });
     const runningVersion = response.headers.get('x-ai-qa-inbox-version');
     const isDashboard = response.headers.get('content-type')?.includes('text/html');
     await response.body?.cancel();
@@ -1007,12 +1093,13 @@ function serve(db, port, { fallback = false } = {}) {
           visualsByEntry.get(entry_id).push(capture);
         }
         const entries = db.prepare(`
-          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label, review_feedback, created_at,
+          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label, review_feedback, created_at, git_context, checks_status, checks,
             CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url,
             CASE WHEN length(before_image_data) > 0 THEN '/entries/' || id || '/before-image' ELSE NULL END AS before_image_url
           FROM entries ORDER BY rowid DESC
         `).all().map(entry => ({
           ...entry,
+          git_context: parseGitContext(entry.git_context),
           visuals: visualsByEntry.get(entry.id) || [],
         }));
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(entries));
@@ -1153,9 +1240,9 @@ function serve(db, port, { fallback = false } = {}) {
           db.prepare('DELETE FROM undo_visuals').run();
           db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
           db.prepare(`INSERT INTO undo_entry
-            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at)
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at);
+            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at, git_context, checks_status, checks)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at, entry.git_context || '', entry.checks_status || '', entry.checks || '');
           db.prepare(`INSERT INTO undo_visuals
             (slot, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT 1, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
@@ -1189,9 +1276,9 @@ function serve(db, port, { fallback = false } = {}) {
         }
         transaction(db, () => {
           db.prepare(`INSERT INTO entries
-            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at);
+            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at, git_context, checks_status, checks)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at, entry.git_context || '', entry.checks_status || '', entry.checks || '');
           db.prepare(`INSERT INTO entry_visuals
             (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT ?, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data

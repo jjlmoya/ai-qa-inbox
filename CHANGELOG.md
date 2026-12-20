@@ -2,7 +2,15 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
-## [Unreleased]
+## [0.19.0] - 2026-12-20
+
+### Added
+
+- Optional `add --git-context` handoffs show the worktree branch, base commit, changed paths, and tracked line counts without storing source code or diff contents. The same context appears in the collapsed entry details and Markdown exports.
+- Recheck a local preview directly from its status badge after a queue-wide check; dead links now have a shorter recovery path without opening Edit.
+- Refresh every recognized installed Agent Skill in a project with one `init --update-all-skills` command, avoiding version drift across agent folders.
+- The Agent Skill and quick-start examples now ask agents to report the exact automated checks they ran and their outcome separately from manual review steps.
+- Add explicit automated check status and command fields to `add` and `update`, with visible Inbox badges and Markdown report output.
 
 ## [0.18.1] - 2026-12-20
 

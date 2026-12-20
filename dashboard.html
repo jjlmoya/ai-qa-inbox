@@ -56,10 +56,17 @@
     .search:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-color: var(--green); }
     .actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 9px; margin-left: auto; }
     .preview-health { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .69rem; font-weight: 680; white-space: nowrap; }
+    button.preview-health { font: inherit; cursor: pointer; }
+    button.preview-health:hover { border-color: #9db8a6; box-shadow: 0 1px 3px rgb(23 35 30 / .09); }
+    button.preview-health:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .preview-health[data-state="pass"] { border-color: #cfe3d5; background: #f3f9f5; color: var(--green); }
     .preview-health[data-state="warn"] { border-color: #ead9aa; background: #fff9e9; color: #795500; }
     .preview-health[data-state="fail"] { border-color: #f0d4d1; background: #fff7f6; color: #a4372e; }
     .preview-health[data-state="stale"] { border-color: #d7ddd9; background: #f4f6f4; color: #66746b; }
+    .checks-badge { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; background: #f4f6f4; color: #66746b; font-size: .69rem; font-weight: 720; white-space: nowrap; }
+    .checks-badge[data-state="passed"] { border-color: #cfe3d5; background: #f3f9f5; color: var(--green); }
+    .checks-badge[data-state="mixed"] { border-color: #ead9aa; background: #fff9e9; color: #795500; }
+    .checks-badge[data-state="failed"] { border-color: #f0d4d1; background: #fff7f6; color: #a4372e; }
     .settings-page { padding-top: 40px; }
     .settings-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; color: var(--green); font-size: .86rem; font-weight: 680; text-decoration: none; }
     .settings-back:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -206,6 +213,11 @@
     .details summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
     .details[open] summary { margin-bottom: 7px; }
     .details p { max-width: 62ch; margin: 0; color: #53665b; font-size: .86rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .git-context-heading { margin-top: 12px !important; font-weight: 700; }
+    .git-context-paths { display: grid; gap: 5px; max-height: 180px; overflow: auto; margin: 8px 0; padding: 0; list-style: none; }
+    .git-context-paths li { display: flex; gap: 9px; align-items: baseline; font-size: .78rem; }
+    .git-context-paths code { overflow-wrap: anywhere; }
+    .git-context-paths code:first-child { flex: 0 0 2.2em; color: var(--muted); }
     .details-image-link { display: block; width: fit-content; max-width: 100%; margin-top: 11px; }
     .visual-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 14px; margin-top: 13px; }
     .visual-set { min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: #fafcfb; }
@@ -633,6 +645,20 @@
       'Choose comparison view': 'Elegir vista de comparación', 'Before': 'Antes', 'After': 'Después', 'Reveal': 'Deslizar',
       'BEFORE': 'ANTES', 'AFTER': 'DESPUÉS',
       'Show pixel differences': 'Mostrar diferencias de píxeles', 'Diff': 'Diferencias', 'Mark reviewed': 'Marcar como revisado',
+      'Details & code changes': 'Detalles y cambios de código', 'Code changes': 'Cambios de código',
+      'Checks & details': 'Pruebas y detalles', 'Automated checks': 'Pruebas automatizadas',
+      'Checks & visual comparison': 'Pruebas y comparativa visual', 'Checks & screenshot': 'Pruebas y captura',
+      'Checks & code changes': 'Pruebas y cambios de código',
+      'Checks passed': 'Pruebas correctas', 'Some checks failed': 'Algunas pruebas fallaron',
+      'Checks failed': 'Pruebas fallidas', 'Checks not run': 'Pruebas no ejecutadas',
+      'Checks not reported': 'Resultado de pruebas sin indicar',
+      'Agent reported: Checks passed': 'El agente informa: pruebas correctas',
+      'Agent reported: Some checks failed': 'El agente informa: algunas pruebas fallaron',
+      'Agent reported: Checks failed': 'El agente informa: pruebas fallidas',
+      'Agent reported: Checks not run': 'El agente informa: pruebas no ejecutadas',
+      'Reported by the agent; the Inbox does not run automated checks.': 'Lo informa el agente; la bandeja no ejecuta las pruebas automáticamente.',
+      'Only Git metadata and file names are stored; source code and diff contents are not.': 'Solo se guardan metadatos de Git y nombres de archivo; no se guarda código fuente ni el diff.',
+      'Showing the first 50 changed paths.': 'Se muestran las primeras 50 rutas modificadas.',
       'Drag the handle or use ← / → to move the divider.': 'Arrastra el control o usa ← / → para mover el divisor.',
       'Reveal zoom and pan': 'Zoom y desplazamiento', 'Zoom out': 'Alejar', 'Zoom in': 'Acercar', 'Pan image': 'Desplazar imagen', 'Reset view': 'Restablecer vista',
       'Reveal the before screenshot': 'Mostrar la captura anterior', 'Copy agent setup prompt': 'Copiar instrucciones para el agente',
@@ -747,8 +773,16 @@
       if (remaining) return `Mostrar ${remaining[1]} cambios más (quedan ${remaining[2]})`;
       const previewCheck = value.match(/^Checking (\d+) local previews?…$/);
       if (previewCheck) return `Comprobando ${previewCheck[1]} ${Number(previewCheck[1]) === 1 ? 'vista previa local' : 'vistas previas locales'}…`;
+      const previewState = value.match(/^(Recheck|Preview ready|Manual check|Needs attention) · (.+)$/);
+      if (previewState) return `${{ Recheck: 'Volver a comprobar', 'Preview ready': 'Vista previa lista', 'Manual check': 'Comprobación manual', 'Needs attention': 'Requiere atención' }[previewState[1]]} · ${previewState[2]}`;
+      const recheckLabel = value.match(/^Recheck local preview for “(.+)”$/);
+      if (recheckLabel) return `Volver a comprobar la vista previa local de «${recheckLabel[1]}»`;
       const previewSummary = value.match(/^Checked (\d+) local previews?: (\d+) ready, (\d+) need attention, (\d+) need a manual check(.*)\.$/);
       if (previewSummary) return `Comprobadas ${previewSummary[1]} ${Number(previewSummary[1]) === 1 ? 'vista previa local' : 'vistas previas locales'}: ${previewSummary[2]} listas, ${previewSummary[3]} requieren atención y ${previewSummary[4]} una comprobación manual${previewSummary[5].replace(/^ · (\d+) external links? skipped$/, (_, skipped) => ` · ${skipped} ${Number(skipped) === 1 ? 'enlace externo omitido' : 'enlaces externos omitidos'}`)}.`;
+      const individualCheck = value.match(/^Preview checked again: (ready|needs attention|manual check)\.$/);
+      if (individualCheck) return `Vista previa comprobada de nuevo: ${{ ready: 'lista', 'needs attention': 'requiere atención', 'manual check': 'requiere una comprobación manual' }[individualCheck[1]]}.`;
+      if (value === 'Could not recheck this preview. Try again.') return 'No se pudo volver a comprobar esta vista previa. Inténtalo otra vez.';
+      if (value === 'Checking…') return 'Comprobando…';
       const exportCount = value.match(/^Downloaded a report with (\d+) changes?$/);
       if (exportCount) return `Informe descargado con ${exportCount[1]} ${Number(exportCount[1]) === 1 ? 'cambio' : 'cambios'}`;
       const removed = value.match(/^Removed (\d+) reviewed changes?$/);
@@ -1195,11 +1229,15 @@
           entry.summary,
           entry.details,
           entry.review_feedback,
+          entry.checks,
           entry.image_label,
           ...(entry.visuals || []).map(capture => capture.label),
           entry.commit_ref,
           entry.url,
           entry.commit_url,
+          entry.git_context?.branch,
+          entry.git_context?.head,
+          ...(entry.git_context?.files || []).map(file => file.path),
         ].filter(Boolean).join('\n'));
         return matchesStatus && terms.every(term => searchable.includes(term));
       });
@@ -1272,6 +1310,15 @@
         if (entry.commit_ref) {
           const commitRef = entry.commit_ref.replace(/[\u0000-\u001f\u007f]/g, ' ').replaceAll('`', '\\`');
           lines.push(`- Commit: ${entry.commit_url ? `[${markdownText(entry.commit_ref)}](<${safeReportUrl(entry.commit_url)}>)` : `\`${commitRef}\``}`);
+        }
+        if (entry.git_context) {
+          const git = entry.git_context;
+          lines.push(`- Worktree: \`${markdownText(git.branch)}\` at \`${markdownText(git.head)}\` (${git.files.length}${git.truncated ? '+' : ''} changed paths; +${git.additions}/−${git.deletions} tracked lines)`);
+          for (const file of git.files) lines.push(`  - \`${markdownText(file.status)}\` \`${markdownText(file.path)}\``);
+        }
+        if (entry.checks_status) {
+          lines.push(`- Automated checks: ${({ passed: 'passed', mixed: 'mixed results', failed: 'failed', 'not-run': 'not run' })[entry.checks_status] || 'not reported'}`);
+          if (entry.checks) lines.push(`- Check commands: ${markdownText(entry.checks)}`);
         }
         const captures = comparisonCaptures(entry);
         const evidence = evidenceByEntry?.get(entry.id);
@@ -1524,6 +1571,41 @@
         renderEntries(currentEntries);
       }
       schedulePreviewHealthExpiry();
+    }
+
+    const checkingPreviewIds = new Set();
+    async function recheckLocalPreview(entryId, button) {
+      const entry = currentEntries.find(item => item.id === entryId);
+      if (!entry || !isLocalPreviewUrl(entry.url) || checkingPreviewIds.has(entryId)) return;
+      const checkedUrl = entry.url;
+      checkingPreviewIds.add(entryId);
+      button.disabled = true;
+      button.textContent = 'Checking…';
+      try {
+        const response = await fetch(`/entries/${entryId}/preview-check`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'check-preview' },
+          body: JSON.stringify({ url: checkedUrl }),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.checked || !['PASS', 'WARN', 'FAIL'].includes(result.severity)) throw new Error('Preview check failed');
+        const latest = currentEntries.find(item => item.id === entryId);
+        if (!latest || latest.url !== checkedUrl) return;
+        previewHealth.set(entryId, { url: checkedUrl, severity: result.severity, checkedAt: Date.now(), expired: false });
+        schedulePreviewHealthExpiry();
+        renderedSignature = null;
+        renderEntries(currentEntries);
+        const label = result.severity === 'PASS' ? 'ready' : result.severity === 'WARN' ? 'manual check' : 'needs attention';
+        status.classList.remove('error');
+        status.textContent = `Preview checked again: ${label}.`;
+      } catch {
+        button.disabled = false;
+        button.textContent = 'Recheck';
+        status.classList.add('error');
+        status.textContent = 'Could not recheck this preview. Try again.';
+      } finally {
+        checkingPreviewIds.delete(entryId);
+      }
     }
 
     checkPreviewsButton.addEventListener('click', async () => {
@@ -2171,7 +2253,7 @@
         const previewLabel = isExpired ? `Recheck · ${checkedTime}`
           : preview.severity === 'PASS' ? `Preview ready · ${checkedTime}`
             : preview.severity === 'WARN' ? `Manual check · ${checkedTime}` : `Needs attention · ${checkedTime}`;
-        const previewBadge = document.createElement('span');
+        const previewBadge = document.createElement('button'); previewBadge.type = 'button';
         previewBadge.className = 'preview-health';
         previewBadge.dataset.state = isExpired ? 'stale' : preview.severity.toLowerCase();
         previewBadge.textContent = previewLabel;
@@ -2179,8 +2261,15 @@
           : preview.severity === 'PASS' ? `Local preview responded successfully at ${checkedTime}.`
             : preview.severity === 'WARN' ? `Local preview responded at ${checkedTime}, but a person should confirm it opens as expected.`
               : `Local preview returned an error or could not be reached at ${checkedTime}.`;
-        previewBadge.setAttribute('aria-label', previewBadge.title);
+        previewBadge.setAttribute('aria-label', `Recheck local preview for “${entry.summary}”`);
         meta.append(previewBadge);
+      }
+      if (entry.checks_status) {
+        const checks = document.createElement('span'); checks.className = 'checks-badge'; checks.dataset.state = entry.checks_status;
+        checks.textContent = ({ passed: 'Checks passed', mixed: 'Some checks failed', failed: 'Checks failed', 'not-run': 'Checks not run' })[entry.checks_status] || 'Checks not reported';
+        checks.setAttribute('aria-label', `Agent reported: ${checks.textContent}`);
+        checks.title = 'Reported by the agent; the Inbox does not run automated checks.';
+        meta.append(checks);
       }
       if (entry.commit_ref) {
         const commit = document.createElement('code'); commit.dataset.userContent = ''; commit.textContent = entry.commit_ref; commit.setAttribute('aria-label', `Commit ${entry.commit_ref}`);
@@ -2214,14 +2303,41 @@
         note.append(heading, text); content.append(note);
       }
       const hasImage = Boolean(entry.image_url || entry.before_image_url || entry.visuals?.length);
-      if (entry.details?.trim() || hasImage) {
+      const hasGitContext = Boolean(entry.git_context);
+      const hasChecks = Boolean(entry.checks_status);
+      if (entry.details?.trim() || entry.checks?.trim() || hasImage || hasGitContext || hasChecks) {
         const details = document.createElement('details'); details.className = 'details';
         const hasComparison = captures.length > 0;
-        const toggle = document.createElement('summary'); toggle.textContent = entry.details?.trim() ? hasComparison ? 'Details & visual comparison' : hasImage ? 'Details & screenshot' : 'Details' : hasComparison ? captures.length > 1 ? `${captures.length} visual comparisons` : 'Before / after' : 'Screenshot';
+        const toggle = document.createElement('summary'); toggle.textContent = hasChecks
+          ? hasComparison ? 'Checks & visual comparison' : hasImage ? 'Checks & screenshot' : hasGitContext ? 'Checks & code changes' : 'Checks & details'
+          : entry.details?.trim() ? hasComparison ? 'Details & visual comparison' : hasImage ? 'Details & screenshot' : hasGitContext ? 'Details & code changes' : 'Details'
+            : hasComparison ? captures.length > 1 ? `${captures.length} visual comparisons` : 'Before / after' : hasImage ? 'Screenshot' : hasGitContext ? 'Code changes' : 'Details';
         details.append(toggle);
+        if (hasChecks) {
+          const heading = document.createElement('p'); heading.className = 'git-context-heading'; heading.textContent = 'Automated checks';
+          const state = document.createElement('p'); state.textContent = ({ passed: 'Checks passed', mixed: 'Some checks failed', failed: 'Checks failed', 'not-run': 'Checks not run' })[entry.checks_status] || 'Checks not reported';
+          details.append(heading, state);
+          if (entry.checks?.trim()) { const commands = document.createElement('p'); commands.dataset.userContent = ''; commands.textContent = entry.checks; details.append(commands); }
+        }
         if (entry.details?.trim()) {
           const description = document.createElement('p'); description.dataset.userContent = ''; description.textContent = entry.details;
           details.append(description);
+        }
+        if (hasGitContext) {
+          const git = entry.git_context;
+          const heading = document.createElement('p'); heading.className = 'git-context-heading';
+          heading.textContent = `Code changes · ${git.branch} · ${git.head} · +${git.additions}/−${git.deletions}`;
+          details.append(heading);
+          const paths = document.createElement('ul'); paths.className = 'git-context-paths';
+          for (const file of git.files) {
+            const item = document.createElement('li');
+            const status = document.createElement('code'); status.textContent = file.status;
+            const path = document.createElement('code'); path.dataset.userContent = ''; path.textContent = file.path;
+            item.append(status, path); paths.append(item);
+          }
+          details.append(paths);
+          if (git.truncated) { const note = document.createElement('p'); note.textContent = 'Showing the first 50 changed paths.'; details.append(note); }
+          const privacy = document.createElement('p'); privacy.textContent = 'Only Git metadata and file names are stored; source code and diff contents are not.'; details.append(privacy);
         }
         if (hasComparison) {
           const comparison = document.createElement('div'); comparison.className = 'visual-comparison'; comparison.setAttribute('role', 'group'); comparison.setAttribute('aria-label', `Visual comparison for ${entry.summary}`);
@@ -2305,6 +2421,12 @@
     });
 
     list.addEventListener('click', event => {
+      const previewButton = event.target.closest('.preview-health');
+      if (previewButton instanceof HTMLButtonElement) {
+        const entryId = previewButton.closest('.row')?.dataset.id;
+        if (entryId) void recheckLocalPreview(entryId, previewButton);
+        return;
+      }
       const compareButton = event.target.closest('.entry-compare, .comparison-preview');
       if (compareButton instanceof HTMLButtonElement) {
         const entry = currentEntries.find(item => item.id === compareButton.closest('.row')?.dataset.id);

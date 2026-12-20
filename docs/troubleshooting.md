@@ -33,6 +33,8 @@ npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --agent claude --update-skill
 ```
 
+If the project contains skills for several agents, run `npx ai-qa-inbox init --update-all-skills` to refresh every recognized copy in one pass. The command replaces local edits inside those skill files, so review them first.
+
 If the agent still does not use repository skills, ask it to follow the `add` example in the [command reference](commands.md); an entry needs a summary, a reachable preview URL, and short test notes.
 
 ## My coding agent cannot find reviewer feedback
@@ -48,7 +50,7 @@ Run `npx ai-qa-inbox add` from the same project root used by `serve`. Check that
 The preview server may have stopped after the agent finished. Recover the link without losing the handoff:
 
 1. Run `npx ai-qa-inbox doctor --previews` to check every pending loopback preview link. Expand **Details** and run the provided start command if available.
-2. Before reviewing, choose **Check previews** in the Inbox. It checks visible local links together and adds a ready, attention, or manual-check badge with its check time. After one minute the result becomes **Recheck**, so check again before relying on an old result. External hosts are skipped; open them yourself to confirm access and authentication.
+2. Before reviewing, choose **Check previews** in the Inbox. It checks visible local links together and adds a ready, attention, or manual-check badge with its check time. Select a badge to recheck just that handoff. After one minute the result becomes **Recheck**, so check again before relying on an old result. External hosts are skipped; open them yourself to confirm access and authentication.
 3. If the preview server moved to another port, use its exact printed URL and run `npx ai-qa-inbox update --commit <sha> --url <new-url>`. This repairs the existing entry and preserves its screenshots and review state. If there is no commit reference, choose **Edit** on the Inbox row instead.
 4. If you use `add` to create the handoff, it warns when a local URL is unreachable or returns an HTTP error but keeps the entry. Repeating `add` with the same commit will not replace it; refresh the Inbox after correcting the link.
 
