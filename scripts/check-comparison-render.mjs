@@ -448,8 +448,8 @@ try {
 
     const backup = {
       format: 'ai-qa-inbox-settings',
-      version: 2,
-      preferences: { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate', notifications: 'on' },
+      version: 3,
+      preferences: { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate', notifications: 'on', language: 'en' },
     };
     await page.evaluate(() => {
       const originalSetItem = Storage.prototype.setItem;
@@ -517,6 +517,30 @@ try {
     assert.deepEqual(exported.preferences, backup.preferences);
     assert.equal('search' in exported.preferences, false, 'Export must exclude the saved search.');
     await page.evaluate(() => window.restoreStorageRead());
+
+    await page.evaluate(() => localStorage.setItem('ai-qa-inbox.language', 'es'));
+    await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
+    assert.equal(await page.locator('#settings-page h1').textContent(), 'Ajustes', `${viewport.name}: Spanish Settings heading`);
+    assert.equal(await page.locator('#settings-language').inputValue(), 'es');
+    assert.equal(await page.locator('#settings-order option[value="oldest"]').textContent(), 'Más antiguos primero');
+    assert.match(await page.locator('#notifications-status').textContent(), /^Los avisos están (desactivados|bloqueados)/);
+    assert.equal(await page.locator('html').getAttribute('lang'), 'es');
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.evaluate(() => {
+      localStorage.removeItem('ai-qa-inbox.search');
+      localStorage.removeItem('ai-qa-inbox.filter');
+    });
+    await page.reload();
+    try { await page.locator('.row').first().waitFor({ timeout: 5000 }); }
+    catch (error) { console.error('Spanish Inbox diagnostics:', { pageErrors, status: await page.locator('#status').textContent(), search: await page.locator('#search').inputValue(), storedSearch: await page.evaluate(() => localStorage.getItem('ai-qa-inbox.search')) }); throw error; }
+    assert.equal(await page.locator('#inbox-page h1').textContent(), 'Bandeja', `${viewport.name}: Spanish Inbox heading`);
+    assert.equal(await page.locator('.row').first().locator('.summary').textContent(), fixture[0].summary, `${viewport.name}: keep agent-authored summaries unchanged`);
+    assert.equal(await page.locator('.entry-compare').first().textContent(), 'Comparar');
+    await page.locator('.entry-compare').first().click();
+    assert.equal(await page.locator('#comparison-before').textContent(), 'Antes');
+    assert.equal(await page.locator('#comparison-after').textContent(), 'Después');
+    assert.equal(await page.locator('.comparison-wipe-label.before').textContent(), 'ANTES');
+    assert.equal(await page.locator('.comparison-wipe-label.after').textContent(), 'DESPUÉS');
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: browser reported page errors`);
 

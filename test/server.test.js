@@ -651,17 +651,17 @@ test('Settings backups preserve alert preferences and still import legacy backup
   const end = dashboard.indexOf('\n    function persistPreference(', start);
   assert.ok(start >= 0 && end > start);
   const helpers = dashboard.slice(start, end);
-  const preferences = { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate', notifications: 'on' };
+  const preferences = { order: 'oldest', filter: 'reviewed', autoRefresh: '120', deleteMode: 'immediate', notifications: 'on', language: 'es' };
   const valid = runInNewContext(`${helpers}; parsePreferencesBackup(JSON.stringify(createPreferencesBackup(preferences)))`, { preferences });
   assert.deepEqual({ ...valid }, preferences);
 
   const legacyPreferences = { order: 'newest', filter: 'all', autoRefresh: '30', deleteMode: 'confirm' };
   const legacy = runInNewContext(`${helpers}; parsePreferencesBackup(JSON.stringify({ format: 'ai-qa-inbox-settings', version: 1, preferences: legacyPreferences }))`, { legacyPreferences });
-  assert.deepEqual({ ...legacy }, { ...legacyPreferences, notifications: 'off' });
+  assert.deepEqual({ ...legacy }, { ...legacyPreferences, notifications: 'off', language: 'auto' });
 
   for (const backup of [
     { format: 'other', version: 1, preferences },
-    { format: 'ai-qa-inbox-settings', version: 3, preferences },
+    { format: 'ai-qa-inbox-settings', version: 3, preferences: { ...preferences, language: 'fr' } },
     { format: 'ai-qa-inbox-settings', version: 2, preferences: { ...preferences, search: 'private query' } },
     { format: 'ai-qa-inbox-settings', version: 2, preferences: { ...preferences, notifications: 'ask' } },
     { format: 'ai-qa-inbox-settings', version: 1, preferences: { ...legacyPreferences, order: 'random' } },
@@ -669,6 +669,24 @@ test('Settings backups preserve alert preferences and still import legacy backup
     assert.throws(() => runInNewContext(`${helpers}; parsePreferencesBackup(serialized)`, { serialized: JSON.stringify(backup) }));
   }
   assert.throws(() => runInNewContext(`${helpers}; parsePreferencesBackup(serialized)`, { serialized: '{' }));
+});
+
+test('Settings offer English, Spanish, or browser language and localize interface labels safely', () => {
+  const dashboard = readDashboard();
+  assert.match(dashboard, /<select id="settings-language"[^>]*><option value="auto">Auto \(browser\)<\/option><option value="en">English<\/option><option value="es">Español<\/option><\/select>/);
+  assert.match(dashboard, /readSetting\('ai-qa-inbox\.language', \['auto', 'en', 'es'\], 'auto'\)/);
+  assert.match(dashboard, /node\.parentElement\?\.closest\('\[data-user-content\]'\)/);
+  assert.match(dashboard, /if \(translated !== value\) element\.setAttribute\(attribute, translated\)/);
+  const start = dashboard.indexOf('const spanishText = new Map(');
+  const end = dashboard.indexOf('    function translateTree(', start);
+  assert.ok(start >= 0 && end > start);
+  const localization = dashboard.slice(start, end);
+  const result = runInNewContext(`${localization}; ({ settings: translateLabel('Settings'), review: translateLabel('12 to review'), english: translateLabel('Settings') })`, { locale: 'es' });
+  assert.equal(result.settings, 'Ajustes');
+  assert.equal(result.review, '12 por revisar');
+  assert.equal(result.english, 'Ajustes');
+  const english = runInNewContext(`${localization}; translateLabel('Settings')`, { locale: 'en' });
+  assert.equal(english, 'Settings');
 });
 
 test('background handoff alerts notify only once for entries added after the initial load', async () => {
@@ -691,6 +709,7 @@ test('background handoff alerts notify only once for entries added after the ini
     window: { setTimeout: () => 1, clearTimeout() {} },
     fetch: async () => responses.shift(),
     lastUpdated: { textContent: '', title: '' },
+    dateLocale: 'en-US',
     knownEntryIds: new Set(),
     newlyAddedEntries(entries, ids) {
       const added = entries.filter(entry => !ids.has(entry.id));
@@ -852,6 +871,7 @@ test('open Inbox tabs sync Settings changes and reset their visible page', () =>
     searchControl: { value: '' },
     deleteModeControls: [{ value: 'confirm', checked: true }, { value: 'immediate', checked: false }],
     notificationsEnabled: false,
+    savedLanguage: 'auto',
     renderNotificationSettings() {},
     visibleLimit: 150,
     renderedSignature: 'old-view',
@@ -1133,6 +1153,7 @@ test('failed inbox refresh preserves loaded entries and points to Refresh', asyn
     window: { setTimeout: () => 1, clearTimeout() {} },
     fetch: async () => responses.shift(),
     lastUpdated: { textContent: '', title: '' },
+    dateLocale: 'en-US',
     knownEntryIds: new Set(),
     newlyAddedEntries(entries, ids) {
       const added = entries.filter(entry => !ids.has(entry.id));
@@ -1198,6 +1219,7 @@ test('a timed-out Inbox request reports the timeout and releases Refresh', async
       throw Object.assign(new Error('aborted'), { name: 'AbortError' });
     },
     lastUpdated: { textContent: '', title: '' },
+    dateLocale: 'en-US',
     renderEntries() { throw new Error('A timed-out refresh must preserve the rendered list.'); },
     list: { replaceChildren() { throw new Error('A timed-out refresh must preserve the rendered list.'); } },
     currentEntries: [{ id: 'existing-change' }],
@@ -1391,6 +1413,7 @@ test('Inbox tab title shows pending count only while the Inbox is in the backgro
     isSettingsPage: false,
     pendingCount: 3,
     inboxTitle: 'QA Inbox · demo · AI QA Inbox v0.11.9',
+    locale: 'en',
     document: { hidden: true, title: '' },
   };
   runInNewContext(`${source}; updateDocumentTitle()`, context);
@@ -1746,7 +1769,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   const settingsHtml = await settingsPage.text();
   const appVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
   assert.ok(html.includes(`<span class="app-version" id="app-version" title="AI QA Inbox v${appVersion}">v${appVersion}</span>`));
-  assert.ok(settingsHtml.includes(`document.title = \`Settings · \${document.querySelector('#project-name').textContent} · AI QA Inbox v${appVersion}\`;`));
+  assert.ok(settingsHtml.includes(`document.title = \`\${locale === 'es' ? 'Ajustes' : 'Settings'} · \${projectName} · AI QA Inbox v${appVersion}\`;`));
   assert.match(html, /id="comparison-capture-switch" role="group" aria-label="Choose viewport"/);
   assert.match(html, /id="comparison-before"/);
   assert.match(html, /id="comparison-after"/);

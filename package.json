@@ -1,6 +1,6 @@
 {
   "name": "ai-qa-inbox",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "description": "Review AI coding agent changes on your time. A local QA inbox for previews, test steps, before/after screenshots, and feedback.",
   "type": "module",
   "bin": {
@@ -56,6 +56,10 @@
     "docs/images/change-receipt-es.svg",
     "docs/images/dashboard.png",
     "docs/images/comparison.png",
+    "docs/images/dashboard-es.png",
+    "docs/images/comparison-es.png",
+    "docs/images/settings-es.png",
+    "docs/images/first-run-es.png",
     "docs/images/settings.png",
     "docs/images/first-run.png",
     "docs/commands.md",
