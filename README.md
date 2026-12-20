@@ -10,7 +10,7 @@
 
 <p><strong>One local queue. A clear next move on every change.</strong><br><code>PREVIEW</code> · <code>TEST STEPS</code> · <code>SCREENSHOTS</code> · <code>FEEDBACK</code> · <code>REVIEW STATE</code></p>
 
-For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, Cline, OpenCode, Roo Code, or Devin Desktop.
+For developers using Codex, Claude Code, Cursor, Gemini CLI, Google Antigravity, GitHub Copilot, Cline, OpenCode, Roo Code, or Devin Desktop.
 
 [⚡ Get started](#01--get-started)　·　[↻ Follow a handoff](#02--your-review-loop)　·　[◈ Compare visual changes](#04--review-visual-changes-at-a-glance)　·　[🤖 Connect an agent](#05--connect-your-agent)　·　[Leer en español](README.es.md)
 
@@ -127,7 +127,8 @@ For scripts or agents that need to act on setup problems, run `npx ai-qa-inbox d
 
 `init` keeps the inbox database out of Git and installs the bundled Agent Skill. Choose the folder your agent discovers:
 
-- **Codex, Gemini CLI, GitHub Copilot, Cursor, OpenCode, or Devin Desktop:** the default `.agents/skills/` folder is shared by these agents; run `npx ai-qa-inbox init`.
+- **Codex, Gemini CLI, Google Antigravity, GitHub Copilot, Cursor, OpenCode, or Devin Desktop:** the default `.agents/skills/` folder is shared by these agents; run `npx ai-qa-inbox init`.
+- **Google Antigravity by name:** use `npx ai-qa-inbox init --agent antigravity` to make the shared target explicit.
 - **Roo Code:** install into its native `.roo/skills/` folder with `npx ai-qa-inbox init --agent roo`.
 - **Devin Desktop (formerly Windsurf):** install into its native `.devin/skills/` folder with `npx ai-qa-inbox init --agent devin`.
 - **OpenCode native folder:** use `npx ai-qa-inbox init --agent opencode` to install into `.opencode/skills/`.
@@ -349,6 +350,7 @@ npx ai-qa-inbox init --agent cursor  # .cursor/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent cline   # .cline/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent roo     # .roo/skills/ai-qa-inbox/
 npx ai-qa-inbox init --agent devin   # .devin/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent antigravity # .agents/skills/ai-qa-inbox/
 ```
 
 <table>
@@ -376,7 +378,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 <summary><strong>Full CLI map</strong> · setup, handoff, capture, and maintenance</summary>
 
 <ol>
-  <li><strong><code>init</code></strong> — Install the Agent Skill in the selected agent's project skill folder. It leaves the local database alone.<br><code>--agent</code> <code>agents</code> / <code>codex</code> / <code>gemini</code> / <code>roo</code> / <code>devin</code> / <code>opencode</code> / <code>claude</code> / <code>copilot</code> / <code>cursor</code> / <code>cline</code> · <code>--update-skill</code> replaces an existing copy.</li>
+  <li><strong><code>init</code></strong> — Install the Agent Skill in the selected agent's project skill folder. It leaves the local database alone.<br><code>--agent</code> <code>agents</code> / <code>codex</code> / <code>gemini</code> / <code>antigravity</code> / <code>roo</code> / <code>devin</code> / <code>opencode</code> / <code>claude</code> / <code>copilot</code> / <code>cursor</code> / <code>cline</code> · <code>--update-skill</code> replaces an existing copy.</li>
   <li><strong><code>doctor</code></strong> — Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links.<br><code>--url &lt;local-inbox-url&gt;</code> · <code>--previews</code> · <code>--json</code></li>
   <li><strong><code>feedback</code></strong> — Read reviewer notes on pending changes so an agent can address them in the next authorized iteration.<br><code>--json</code></li>
   <li><strong><code>add</code></strong> — Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit. JSON returns the result, entry ID, commit, and structured warnings.<br><code>--summary &lt;text&gt;</code> · <code>--url &lt;http(s)://…&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--before-image &lt;path&gt;</code> + <code>--image &lt;path&gt;</code> or <code>--visuals-file &lt;path&gt;</code> · <code>--commit &lt;sha&gt;</code> + <code>--commit-url &lt;url&gt;</code> · <code>--json</code></li>

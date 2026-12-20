@@ -199,6 +199,7 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
   assert.match(runInit('--agent', 'codex'), /Kept existing agent skill for Codex/);
   assert.match(runInit('--agent', 'gemini'), /Kept existing agent skill for Gemini CLI/);
+  assert.match(runInit('--agent', 'antigravity'), /Kept existing agent skill for Google Antigravity/);
 
   const rooSkillPath = join(initProject, '.roo', 'skills', 'ai-qa-inbox', 'SKILL.md');
   assert.match(runInit('--agent', 'roo'), /Installed agent skill for Roo Code/);
@@ -246,7 +247,7 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
 
 test('CLI subcommand help shows relevant options without parsing them as arguments', () => {
   assert.match(execFileSync(process.execPath, [cli, '--help'], { cwd: project, encoding: 'utf8' }), /ai-qa-inbox doctor/);
-  assert.match(execFileSync(process.execPath, [cli, 'init', '--help'], { cwd: project, encoding: 'utf8' }), /agents\|codex\|gemini\|roo\|devin\|opencode\|claude/);
+  assert.match(execFileSync(process.execPath, [cli, 'init', '--help'], { cwd: project, encoding: 'utf8' }), /agents\|codex\|gemini\|antigravity\|roo\|devin\|opencode\|claude/);
   const output = execFileSync(process.execPath, [cli, 'add', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(output, /Usage: ai-qa-inbox add/);
   assert.match(output, /--details-file <path>/);
@@ -1475,6 +1476,7 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   const setupPrompt = emptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Agent setup prompt').value;
   assert.match(setupPrompt, /init --agent codex.*Codex/);
   assert.match(setupPrompt, /init --agent gemini.*Gemini CLI/);
+  assert.match(setupPrompt, /init --agent antigravity.*Google Antigravity/);
   assert.match(setupPrompt, /init --agent roo.*Roo Code/);
   assert.match(setupPrompt, /init --agent devin.*Devin Desktop.*formerly Windsurf/);
   assert.match(setupPrompt, /init --agent opencode.*OpenCode/);
