@@ -73,10 +73,12 @@ npx ai-qa-inbox serve
 
 <table>
   <tr>
-    <td align="center" width="25%"><strong>01 / HAND OFF</strong><br>Agent leaves the context</td>
-    <td align="center" width="25%"><strong>02 / LINE UP</strong><br>Inbox keeps each change</td>
-    <td align="center" width="25%"><strong>03 / VERIFY</strong><br>You follow real test steps</td>
-    <td align="center" width="25%"><strong>04 / KEEP THE LOOP</strong><br>Approve or send feedback</td>
+    <td width="50%"><strong>01 / HAND OFF</strong><br>Agent leaves the context</td>
+    <td width="50%"><strong>02 / LINE UP</strong><br>Inbox keeps each change</td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>03 / VERIFY</strong><br>You follow real test steps</td>
+    <td width="50%"><strong>04 / KEEP THE LOOP</strong><br>Approve or send feedback</td>
   </tr>
 </table>
 
@@ -84,9 +86,11 @@ npx ai-qa-inbox serve
 
 <table>
   <tr>
-    <td width="33%" valign="top"><strong>🧭 Context that travels</strong><br>Every change can carry its exact preview, clear test steps, commit, screenshots, and the note that comes back from review.</td>
-    <td width="33%" valign="top"><strong>🪟 Visual proof, in focus</strong><br>Open Before or After on its own, sweep Reveal, or inspect a pixel diff. Keep desktop and mobile pairs with the same handoff.</td>
-    <td width="33%" valign="top"><strong>🔒 Your project stays yours</strong><br>Local queue, local screenshots, local browser. No account, hosted inbox, runtime dependencies, or cloud sync.</td>
+    <td width="50%" valign="top"><strong>🧭 Context that travels</strong><br>Every change can carry its exact preview, clear test steps, commit, screenshots, and the note that comes back from review.</td>
+    <td width="50%" valign="top"><strong>🪟 Visual proof, in focus</strong><br>Open Before or After on its own, sweep Reveal, or inspect a pixel diff. Keep desktop and mobile pairs with the same handoff.</td>
+  </tr>
+  <tr>
+    <td colspan="2" valign="top"><strong>🔒 Your project stays yours</strong><br>Local queue, local screenshots, local browser. No account, hosted inbox, runtime dependencies, or cloud sync.</td>
   </tr>
 </table>
 
@@ -111,8 +115,9 @@ If this makes reviewing agent work easier, [give the project a star](https://git
 ## 01 / Get started
 
 <table>
-  <tr><th colspan="4" align="left">⚡ Four commands. Your first review loop.</th></tr>
-  <tr><td align="center"><strong>01 · ADD IT</strong><br>Project dev dependency</td><td align="center"><strong>02 · TEACH IT</strong><br>Install the agent skill</td><td align="center"><strong>03 · CHECK IT</strong><br>Find setup issues</td><td align="center"><strong>04 · OPEN IT</strong><br>Start the local inbox</td></tr>
+  <tr><th colspan="2" align="left">⚡ Four commands. Your first review loop.</th></tr>
+  <tr><td width="50%"><strong>01 · ADD IT</strong><br>Project dev dependency</td><td width="50%"><strong>02 · TEACH IT</strong><br>Install the agent skill</td></tr>
+  <tr><td width="50%"><strong>03 · CHECK IT</strong><br>Find setup issues</td><td width="50%"><strong>04 · OPEN IT</strong><br>Start the local inbox</td></tr>
 </table>
 
 Requires **Node.js 22.13 or newer** and a terminal at your project root. The full install block is near the top so you can try it before reading the tour.
@@ -237,9 +242,11 @@ The standalone **Settings** page keeps your review preferences together. Set it 
 
 <blockquote><strong>A visual handoff is a tiny, repeatable experiment.</strong><br>Same area. Same route. Same viewport. One intentional change in between.</blockquote>
 
-<table>
-  <tr><td align="center" width="33%"><strong>01 · BEFORE</strong><br>Capture the area before editing.</td><td align="center" width="33%"><strong>02 · CHANGE</strong><br>The agent edits the component.</td><td align="center" width="33%"><strong>03 · AFTER</strong><br>Capture that area again.</td></tr>
-</table>
+<ol>
+  <li><strong>01 · BEFORE</strong> — Capture the area before editing.</li>
+  <li><strong>02 · CHANGE</strong> — The agent edits the component.</li>
+  <li><strong>03 · AFTER</strong> — Capture that area again.</li>
+</ol>
 
 AI QA Inbox stores both screenshots locally and places them under **Before / after**. Every paired entry gets a **Compare** action, even while its details are collapsed. Move to the previous or next visible visual handoff, mark it reviewed, or reopen it for review inside the viewer.
 

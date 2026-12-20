@@ -57,14 +57,25 @@ npx ai-qa-inbox serve
 
 <p align="center"><strong>Un README para abrir una puerta, no para atravesar un muro de texto.</strong><br>Empieza por la instalación, salta a la parte que necesitas o despliega los detalles cuando toque.</p>
 
-| **01 / ENTREGA** | **02 / ORDENA** | **03 / COMPRUEBA** | **04 / CIERRA EL CICLO** |
-|:---:|:---:|:---:|:---:|
-| El agente deja contexto | La bandeja guarda el cambio | Sigues pasos reales | Apruebas o pides ajustes |
+<table>
+  <tr>
+    <td width="50%"><strong>01 / ENTREGA</strong><br>El agente deja contexto</td>
+    <td width="50%"><strong>02 / ORDENA</strong><br>La bandeja guarda el cambio</td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>03 / COMPRUEBA</strong><br>Sigues pasos reales</td>
+    <td width="50%"><strong>04 / CIERRA EL CICLO</strong><br>Apruebas o pides ajustes</td>
+  </tr>
+</table>
 
 <p align="center"><em>No dejes lo que estás haciendo cada vez que termina un agente. Acumula las entregas y revísalas a tu ritmo.</em></p>
 
 <table>
-  <tr><td><strong>🧭 Contexto que acompaña al cambio</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td><td><strong>🪟 Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td><td><strong>🔒 Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
+  <tr>
+    <td width="50%" valign="top"><strong>🧭 Contexto que acompaña al cambio</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td>
+    <td width="50%" valign="top"><strong>🪟 Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td>
+  </tr>
+  <tr><td colspan="2"><strong>🔒 Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
 </table>
 
 <details>
@@ -94,7 +105,11 @@ npx ai-qa-inbox serve
 
 ## 01 / Empezar
 
-<table><tr><th colspan="4" align="left">⚡ Cuatro comandos. Tu primer ciclo de revisión.</th></tr><tr><td align="center"><strong>01 · AÑÁDELO</strong><br>Dependencia de desarrollo</td><td align="center"><strong>02 · ENSÉÑALO</strong><br>Instala la skill</td><td align="center"><strong>03 · REVÍSALO</strong><br>Busca problemas de setup</td><td align="center"><strong>04 · ÁBRELO</strong><br>Inicia la bandeja local</td></tr></table>
+<table>
+  <tr><th colspan="2" align="left">⚡ Cuatro comandos. Tu primer ciclo de revisión.</th></tr>
+  <tr><td width="50%"><strong>01 · AÑÁDELO</strong><br>Dependencia de desarrollo</td><td width="50%"><strong>02 · ENSÉÑALO</strong><br>Instala la skill</td></tr>
+  <tr><td width="50%"><strong>03 · REVÍSALO</strong><br>Busca problemas de setup</td><td width="50%"><strong>04 · ÁBRELO</strong><br>Inicia la bandeja local</td></tr>
+</table>
 
 Necesitas Node.js **22.13 o posterior** y ejecutar los comandos desde la carpeta de tu proyecto. El bloque de instalación está al principio para que puedas probarlo antes de leer el recorrido completo.
 
@@ -123,7 +138,9 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 Cada entrega reúne tres piezas. El agente puede incluir capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.
 
 <table>
-  <tr><td align="center" width="33%"><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</td><td align="center" width="33%"><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</td><td align="center" width="33%"><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</td></tr>
+  <tr><td><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</td></tr>
+  <tr><td><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</td></tr>
+  <tr><td><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</td></tr>
 </table>
 
 ### B — Tú revisas a tu ritmo
@@ -197,9 +214,11 @@ La página independiente de **Settings** mantiene las preferencias juntas y fuer
 
 <blockquote><strong>Una comparación visual es un experimento pequeño y repetible.</strong><br>Misma zona, misma ruta, mismo tamaño de pantalla. Un cambio intencional entre ambas capturas.</blockquote>
 
-<table>
-  <tr><td align="center" width="33%"><strong>01 · ANTES</strong><br>Captura la zona antes de editar.</td><td align="center" width="33%"><strong>02 · CAMBIO</strong><br>El agente modifica el componente.</td><td align="center" width="33%"><strong>03 · DESPUÉS</strong><br>Captura de nuevo esa misma zona.</td></tr>
-</table>
+<ol>
+  <li><strong>01 · ANTES</strong> — Captura la zona antes de editar.</li>
+  <li><strong>02 · CAMBIO</strong> — El agente modifica el componente.</li>
+  <li><strong>03 · DESPUÉS</strong> — Captura de nuevo esa misma zona.</li>
+</ol>
 
 Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos, marcar o reabrir la entrega como pendiente de revisión y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
 
