@@ -90,6 +90,13 @@ try {
       if (pathname === '/entries') {
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify(fixture) });
       }
+      const reviewMatch = /^\/entries\/([a-f0-9-]{36})\/([01])$/.exec(pathname);
+      if (request.method() === 'POST' && reviewMatch) {
+        const entry = fixture.find(item => item.id === reviewMatch[1]);
+        if (!entry) return route.fulfill({ status: 404 });
+        entry.reviewed = Number(reviewMatch[2]);
+        return route.fulfill({ status: 204 });
+      }
       if (request.method() === 'POST' && pathname === '/previews/check') {
         const { ids } = request.postDataJSON();
         await new Promise(resolve => setTimeout(resolve, 40));
@@ -213,7 +220,16 @@ try {
     assert.equal(await page.locator('#comparison-reveal').getAttribute('aria-pressed'), 'true');
     await page.locator('#comparison-before').click();
     await waitForImage(page, '#comparison-image');
-    await page.locator('#comparison-close').click();
+    assert.equal(await page.locator('#comparison-review').textContent(), 'Mark reviewed', `${viewport.name}: pending handoffs can be marked reviewed in the comparison viewer`);
+    await page.locator('#comparison-review').click();
+    await page.locator('#comparison-dialog').waitFor({ state: 'hidden' });
+    await page.locator(`[data-id="${entryId}"] .check`).waitFor();
+    assert.equal(await page.locator(`[data-id="${entryId}"] .check`).isChecked(), true, `${viewport.name}: mark reviewed from comparison updates the row`);
+    await page.locator(`[data-id="${entryId}"] .entry-compare`).click();
+    assert.equal(await page.locator('#comparison-review').textContent(), 'Reopen for review', `${viewport.name}: reviewed handoffs can be reopened in the comparison viewer`);
+    await page.locator('#comparison-review').click();
+    await page.locator('#comparison-dialog').waitFor({ state: 'hidden' });
+    assert.equal(await page.locator(`[data-id="${entryId}"] .check`).isChecked(), false, `${viewport.name}: reopen for review clears the row review mark`);
     await page.locator('#search').fill('profile');
     await page.locator(`[data-id="${entryId}"] .entry-compare`).click();
     assert.equal(await page.locator('#comparison-navigation').isHidden(), true, `${viewport.name}: do not navigate to visual changes hidden by search`);

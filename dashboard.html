@@ -118,8 +118,12 @@
     .comparison-close { width: 40px; height: 40px; flex: 0 0 auto; border: 1px solid var(--line); border-radius: 9px; background: #fff; color: var(--muted); font-size: 1.35rem; line-height: 1; }
     .comparison-close:hover { background: #f5f8f5; color: var(--ink); }
     .comparison-switch { display: inline-flex; gap: 4px; margin-top: 16px; padding: 4px; border: 1px solid var(--line); border-radius: 10px; background: #f6f8f6; }
+    .comparison-actions-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+    .comparison-actions-row .comparison-switch { margin-top: 0; }
     .comparison-switch button { min-width: 90px; min-height: 38px; padding: 0 13px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: .8rem; font-weight: 680; }
     .comparison-switch button[aria-pressed="true"] { border-color: #d7e8dc; background: #fff; color: var(--green); box-shadow: 0 1px 3px rgb(23 35 30 / .08); }
+    .comparison-review-actions { display: flex; align-items: center; }
+    .comparison-review-actions .button { min-height: 38px; }
     .comparison-capture-switch { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; }
     .comparison-capture-switch[hidden] { display: none; }
     .comparison-capture-switch button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--muted); font-size: .77rem; font-weight: 650; }
@@ -256,8 +260,10 @@
       .comparison-full-image { max-height: calc(100dvh - 225px); }
       .comparison-wipe { width: min(100%, 1000px); height: auto; max-height: min(62dvh, 600px); }
       .comparison-stage { min-height: 120px; padding: 7px; }
+      .comparison-actions-row { align-items: stretch; flex-direction: column; gap: 8px; margin-top: 12px; }
       .comparison-switch { width: 100%; }
       .comparison-switch button { min-width: 0; min-height: 44px; flex: 1; padding-inline: 5px; }
+      .comparison-review-actions .button { width: 100%; min-height: 44px; }
       .comparison-tools button { min-height: 44px; }
       .comparison-capture-switch button { min-height: 44px; }
       .comparison-capture-switch button { flex: 1; }
@@ -448,11 +454,16 @@
       <p id="comparison-notes-text"></p>
     </details>
     <div class="comparison-capture-switch" id="comparison-capture-switch" role="group" aria-label="Choose viewport" hidden></div>
-    <div class="comparison-switch" role="group" aria-label="Choose comparison view">
-      <button type="button" id="comparison-before" data-side="before" aria-pressed="true">Before</button>
-      <button type="button" id="comparison-after" data-side="after" aria-pressed="false">After</button>
-      <button type="button" id="comparison-reveal" aria-pressed="false">Reveal</button>
-      <button type="button" id="comparison-diff" aria-pressed="false" aria-label="Show pixel differences">Diff</button>
+    <div class="comparison-actions-row">
+      <div class="comparison-switch" role="group" aria-label="Choose comparison view">
+        <button type="button" id="comparison-before" data-side="before" aria-pressed="true">Before</button>
+        <button type="button" id="comparison-after" data-side="after" aria-pressed="false">After</button>
+        <button type="button" id="comparison-reveal" aria-pressed="false">Reveal</button>
+        <button type="button" id="comparison-diff" aria-pressed="false" aria-label="Show pixel differences">Diff</button>
+      </div>
+      <div class="comparison-review-actions">
+        <button type="button" class="button primary" id="comparison-review">Mark reviewed</button>
+      </div>
     </div>
     <p class="comparison-hint" id="comparison-hint" hidden>Drag the handle or use ← / → to move the divider.</p>
     <div class="comparison-tools" id="comparison-tools" role="group" aria-label="Reveal zoom and pan" hidden>
@@ -524,6 +535,7 @@
     const comparisonPrevious = document.querySelector('#comparison-previous');
     const comparisonNext = document.querySelector('#comparison-next');
     const comparisonPosition = document.querySelector('#comparison-position');
+    const comparisonReviewButton = document.querySelector('#comparison-review');
     const comparisonSwitchButtons = [...document.querySelectorAll('.comparison-switch button')];
     const editForm = document.querySelector('#edit-form');
     const editError = document.querySelector('#edit-error');
@@ -1655,6 +1667,8 @@
       comparingEntry = entry;
       activeComparisonCapture = captures.find(capture => capture.id === captureId) || captures[0];
       comparisonSummary.textContent = entry.summary;
+      comparisonReviewButton.textContent = entry.reviewed ? 'Reopen for review' : 'Mark reviewed';
+      comparisonReviewButton.classList.toggle('primary', !entry.reviewed);
       renderComparisonNotes(entry.details);
       comparisonCaptureSwitch.replaceChildren();
       comparisonCaptureSwitch.hidden = captures.length < 2;
@@ -2157,6 +2171,19 @@
     });
     comparisonPrevious.addEventListener('click', () => navigateComparison(-1));
     comparisonNext.addEventListener('click', () => navigateComparison(1));
+    comparisonReviewButton.addEventListener('click', () => {
+      if (!comparingEntry || updates > 0) return;
+      const row = [...list.querySelectorAll('.row')].find(item => item.dataset.id === comparingEntry.id);
+      const checkbox = row?.querySelector('.check');
+      if (!(checkbox instanceof HTMLInputElement) || checkbox.disabled) return;
+      focusAfterClose = checkbox;
+      comparisonDialog.close();
+      checkbox.click();
+    });
+    comparisonDialog.addEventListener('close', () => {
+      if (focusAfterClose?.isConnected) focusAfterClose.focus({ preventScroll: true });
+      focusAfterClose = null;
+    });
     confirmAction.addEventListener('click', async () => {
       if (!pendingConfirmation || updates > 0) return;
       confirmAction.disabled = true;
