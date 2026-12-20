@@ -19,6 +19,17 @@
 
 </div>
 
+<blockquote><strong>¿Quieres entrar ya?</strong> Node.js 22.13 o posterior. Desde la carpeta de tu proyecto, copia este recorrido completo:</blockquote>
+
+```sh
+npm install --save-dev ai-qa-inbox
+npx ai-qa-inbox init
+npx ai-qa-inbox doctor
+npx ai-qa-inbox serve
+```
+
+<p align="center"><a href="#01--empezar"><strong>Qué hace cada paso ↓</strong></a>　·　<a href="#02--el-ciclo-de-revisión">Ver primero cómo funciona ↗</a></p>
+
 <table>
   <tr>
     <td width="50%"><a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="Bandeja de AI QA Inbox con una entrega pendiente y acciones de revisión" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
@@ -27,7 +38,14 @@
   <tr><td colspan="2" align="center"><a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="Ajustes de borrado, orden, estado y actualización automática" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
 </table>
 
-<a href="docs/images/change-receipt.svg"><img src="docs/images/change-receipt.svg" alt="Recibo visual de una entrega con resumen, enlace de vista previa, pasos de prueba, capturas antes y después, commit y comentarios" width="100%"></a>
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>01 → 04 / LA MESA DE REVISIÓN</strong><br><a href="#01--empezar">Empezar</a> · <a href="#02--el-ciclo-de-revisión">Seguir una entrega</a> · <a href="#03--configura-la-bandeja-a-tu-gusto">Ajustar Settings</a> · <a href="#04--comparar-sin-perder-el-contexto">Comparar píxeles</a></td>
+    <td width="50%" valign="top"><strong>05 → 06 / LA GUÍA DE CAMPO</strong><br><a href="#05--conecta-tu-agente">Enseñar al agente</a> · <a href="#06--comandos-requisitos-y-privacidad">Usar el CLI</a> · <a href="docs/commands.md">Ver todos los comandos</a> · <a href="docs/troubleshooting.md">Resolver problemas</a></td>
+  </tr>
+</table>
+
+<a href="docs/images/change-receipt-es.svg"><img src="docs/images/change-receipt-es.svg" alt="Recibo visual de una entrega con resumen, enlace de vista previa, pasos de prueba, capturas antes y después, commit y comentarios" width="100%"></a>
 
 <p align="center"><strong>Cada cambio terminado deja su recibo de revisión.</strong><br>Retoma el trabajo donde lo dejó el agente, con el contexto necesario para decidir.</p>
 
@@ -37,25 +55,35 @@
 
 ## Una forma mejor de decir «hecho»
 
-| **01 / ENTREGA** | **02 / ORDENA** | **03 / COMPRUEBA** | **04 / CIERRA EL CICLO** |
-|:---:|:---:|:---:|:---:|
-| El agente deja contexto | La bandeja guarda el cambio | Sigues pasos reales | Apruebas o pides ajustes |
+<p align="center"><strong>Un README para abrir una puerta, no para atravesar un muro de texto.</strong><br>Empieza por la instalación, salta a la parte que necesitas o despliega los detalles cuando toque.</p>
+
+<table>
+  <tr>
+    <td width="50%"><strong>01 / ENTREGA</strong><br>El agente deja contexto</td>
+    <td width="50%"><strong>02 / ORDENA</strong><br>La bandeja guarda el cambio</td>
+  </tr>
+  <tr>
+    <td width="50%"><strong>03 / COMPRUEBA</strong><br>Sigues pasos reales</td>
+    <td width="50%"><strong>04 / CIERRA EL CICLO</strong><br>Apruebas o pides ajustes</td>
+  </tr>
+</table>
 
 <p align="center"><em>No dejes lo que estás haciendo cada vez que termina un agente. Acumula las entregas y revísalas a tu ritmo.</em></p>
 
 <table>
-  <tr><td><strong>🧭 Contexto que acompaña al cambio</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td><td><strong>🪟 Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td><td><strong>🔒 Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
+  <tr><td><strong>01 / Contexto que acompaña al cambio</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td></tr>
+  <tr><td><strong>02 / Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td></tr>
+  <tr><td><strong>03 / Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
 </table>
 
 <details>
   <summary><strong>¿Qué incluye una entrega que sí se puede revisar?</strong> · Un ejemplo</summary>
 
   <table>
-    <tr><th align="left">Lo que necesitas</th><th align="left">Una entrega útil dice</th></tr>
-    <tr><td><strong>Qué cambió</strong></td><td>«Ajustar el diseño de la tarjeta de perfil»</td></tr>
-    <tr><td><strong>Dónde verlo</strong></td><td><code>http://localhost:3000/profile/</code></td></tr>
-    <tr><td><strong>Cómo probarlo</strong></td><td>«Abre el perfil y revisa el espacio entre tarjetas en escritorio y móvil»</td></tr>
-    <tr><td><strong>Qué cambió visualmente</strong></td><td>Capturas antes y después de la misma zona</td></tr>
+    <tr><td><strong>Qué cambió</strong><br>«Ajustar el diseño de la tarjeta de perfil»</td></tr>
+    <tr><td><strong>Dónde verlo</strong><br><code>http://localhost:3000/profile/</code></td></tr>
+    <tr><td><strong>Cómo probarlo</strong><br>«Abre el perfil y revisa el espacio entre tarjetas en escritorio y móvil»</td></tr>
+    <tr><td><strong>Qué cambió visualmente</strong><br>Capturas antes y después de la misma zona</td></tr>
   </table>
   <p align="center"><em>Contexto suficiente para revisar. Lo justo para seguir avanzando.</em></p>
 </details>
@@ -74,16 +102,13 @@
 
 ## 01 / Empezar
 
-<table><tr><th colspan="4" align="left">⚡ Cuatro comandos. Tu primer ciclo de revisión.</th></tr><tr><td align="center"><strong>01 · AÑÁDELO</strong><br>Dependencia de desarrollo</td><td align="center"><strong>02 · ENSÉÑALO</strong><br>Instala la skill</td><td align="center"><strong>03 · REVÍSALO</strong><br>Busca problemas de setup</td><td align="center"><strong>04 · ÁBRELO</strong><br>Inicia la bandeja local</td></tr></table>
+<table>
+  <tr><th colspan="2" align="left">⚡ Cuatro comandos. Tu primer ciclo de revisión.</th></tr>
+  <tr><td width="50%"><strong>01 · AÑÁDELO</strong><br>Dependencia de desarrollo</td><td width="50%"><strong>02 · ENSÉÑALO</strong><br>Instala la skill</td></tr>
+  <tr><td width="50%"><strong>03 · REVÍSALO</strong><br>Busca problemas de setup</td><td width="50%"><strong>04 · ÁBRELO</strong><br>Inicia la bandeja local</td></tr>
+</table>
 
-Necesitas Node.js **22.13 o posterior**. Ejecuta estos comandos desde la carpeta de tu proyecto:
-
-```sh
-npm install --save-dev ai-qa-inbox
-npx ai-qa-inbox init
-npx ai-qa-inbox doctor
-npx ai-qa-inbox serve
-```
+Necesitas Node.js **22.13 o posterior** y ejecutar los comandos desde la carpeta de tu proyecto. El bloque de instalación está al principio para que puedas probarlo antes de leer el recorrido completo.
 
 <blockquote><strong>Ya estás dentro.</strong> Abre la dirección que imprime <code>serve</code> (normalmente <a href="http://127.0.0.1:4317/">127.0.0.1:4317</a>). Deja ese terminal abierto mientras revisas. <code>init</code> instala las instrucciones del agente y añade la cola local a <code>.gitignore</code>. Después de actualizar el paquete, reinicia <code>serve</code>; la versión aparece en la pestaña y en la bandeja.</blockquote>
 
@@ -92,6 +117,10 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 ## 02 / El ciclo de revisión
 
 <p align="center"><strong>Tres pasos. Sin arqueología.</strong><br>Recibe la entrega → recupera las pruebas → toma la decisión.</p>
+
+<a href="docs/images/handoff-map-es.svg"><img src="docs/images/handoff-map-es.svg" alt="Mapa del ciclo: el agente entrega resumen, URL de vista previa y pruebas; AI QA Inbox los reúne con evidencias y comentarios; la persona revisa y devuelve su decisión" width="100%"></a>
+
+<p align="center"><strong>El recorrido entero, de un vistazo.</strong><br>El agente entrega. La bandeja conserva el contexto. Tú decides cuándo revisar y qué debe pasar después.</p>
 
 <p><em>El agente deja el contexto. Tú eliges cuándo retomarlo.</em></p>
 
@@ -106,7 +135,9 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 Cada entrega reúne tres piezas. El agente puede incluir capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.
 
 <table>
-  <tr><td align="center" width="33%"><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</td><td align="center" width="33%"><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</td><td align="center" width="33%"><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</td></tr>
+  <tr><td><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</td></tr>
+  <tr><td><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</td></tr>
+  <tr><td><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</td></tr>
 </table>
 
 ### B — Tú revisas a tu ritmo
@@ -143,15 +174,32 @@ El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, 
 
 ## 03 / Configura la bandeja a tu gusto
 
-La página independiente de **Settings** mantiene las preferencias juntas y fuera de la vista principal:
+La página independiente de **Settings** mantiene las preferencias juntas y fuera de la vista principal. Piensa en ella como el panel de mandos: eliges cómo llega el trabajo, cuánto te interrumpe y qué hace cada acción.
 
-| Área | Qué puedes ajustar |
-| --- | --- |
-| **01 / Bandeja** | Estado inicial: todo, pendiente o revisado. Orden: más nuevo o más antiguo primero. |
-| **02 / Ritmo** | Actualización automática apagada o entre 5 segundos y 5 minutos. Los avisos genéricos siguen ese intervalo y se pausan si lo apagas. |
-| **03 / Avisos** | Opcionales; el navegador solo pide permiso al activarlos. El mensaje no incluye resumen ni URL. La pestaña puede mostrar cuántos cambios quedan pendientes. |
-| **04 / Borrado** | Preguntar antes, borrar al instante o eliminar al marcar revisado. Undo recupera la última eliminación individual durante 30 segundos. El borrado en bloque siempre pide confirmación. |
-| **05 / Copia** | Exporta e importa preferencias JSON en otro navegador o dirección local. No incluye permisos, búsqueda, cola ni capturas. Las pestañas del mismo origen local se sincronizan. |
+<details>
+  <summary><strong>01 / La cola</strong> · Estado inicial y orden</summary>
+  <p>Elige si al abrir ves todas las entregas, solo las pendientes o las revisadas. Ordena la cola de más nuevo a más antiguo o al revés.</p>
+</details>
+
+<details>
+  <summary><strong>02 / El ritmo</strong> · Actualización automática</summary>
+  <p>Desactiva la actualización o ajústala entre 5 segundos y 5 minutos. Los avisos genéricos siguen ese intervalo y se pausan cuando lo apagas.</p>
+</details>
+
+<details>
+  <summary><strong>03 / Los avisos</strong> · Sin filtrar detalles del trabajo</summary>
+  <p>Son opcionales; el navegador solo pide permiso cuando los activas. El mensaje no incluye resumen ni URL. La pestaña puede mostrar cuántos cambios quedan pendientes.</p>
+</details>
+
+<details>
+  <summary><strong>04 / El borrado</strong> · Tú decides qué significa el clic</summary>
+  <p>Pregunta antes de borrar, elimina al instante o quita la entrega al marcarla como revisada. <strong>Undo</strong> recupera la última eliminación individual durante 30 segundos. El borrado en bloque siempre pide confirmación.</p>
+</details>
+
+<details>
+  <summary><strong>05 / La copia</strong> · Lleva tus preferencias contigo</summary>
+  <p>Exporta e importa preferencias JSON en otro navegador o dirección local. El archivo no incluye permisos, búsqueda, cola ni capturas. Las pestañas del mismo origen local se sincronizan.</p>
+</details>
 
 <table>
   <tr><th align="left" width="23%">IMPORTA CON CONFIANZA</th><td>Importar valida el archivo completo antes de aplicarlo. La preferencia de avisos se transfiere, pero el permiso del navegador no: tendrás que habilitarla en ese navegador.</td></tr>
@@ -163,17 +211,19 @@ La página independiente de **Settings** mantiene las preferencias juntas y fuer
 
 <blockquote><strong>Una comparación visual es un experimento pequeño y repetible.</strong><br>Misma zona, misma ruta, mismo tamaño de pantalla. Un cambio intencional entre ambas capturas.</blockquote>
 
-<table>
-  <tr><td align="center" width="33%"><strong>01 · ANTES</strong><br>Captura la zona antes de editar.</td><td align="center" width="33%"><strong>02 · CAMBIO</strong><br>El agente modifica el componente.</td><td align="center" width="33%"><strong>03 · DESPUÉS</strong><br>Captura de nuevo esa misma zona.</td></tr>
-</table>
+<ol>
+  <li><strong>01 · ANTES</strong> — Captura la zona antes de editar.</li>
+  <li><strong>02 · CAMBIO</strong> — El agente modifica el componente.</li>
+  <li><strong>03 · DESPUÉS</strong> — Captura de nuevo esa misma zona.</li>
+</ol>
 
 Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos, marcar o reabrir la entrega como pendiente de revisión y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
 
-| Modo | Para qué sirve |
-| --- | --- |
-| **Before / After** | Ver cada captura por separado y marcar o reabrir la entrega para revisión desde el mismo visor. |
-| **Reveal** | Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos. |
-| **Diff** | Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor. |
+<table>
+  <tr><td><strong>BEFORE / AFTER</strong><br>Ver cada captura por separado y marcar o reabrir la entrega para revisión desde el mismo visor.</td></tr>
+  <tr><td><strong>REVEAL</strong><br>Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos.</td></tr>
+  <tr><td><strong>DIFF</strong><br>Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor.</td></tr>
+</table>
 
 <table>
   <tr><th align="left" width="23%">SI CAMBIAN LAS MEDIDAS</th><td>Diff explica por qué no puede alinear píxeles y Reveal sigue disponible.</td></tr>
@@ -260,10 +310,14 @@ La [referencia de comandos](docs/commands.md) documenta cada opción. El CLI inc
 `doctor --previews --json` comprueba enlaces locales pendientes sin mostrar sus parámetros de consulta. `add --json`, `update --json` y `doctor --json` devuelven campos y códigos de aviso estables con pasos de recuperación; `add` y `update` también devuelven códigos estructurados si fallan. `clear --dry-run` cuenta las filas revisadas que se borrarían; `clear` las elimina y mantiene las pendientes.
 
 <table>
-  <tr><td><strong>REQUISITOS</strong><br>Node.js <strong>22.13+</strong>, que incluye el módulo <code>node:sqlite</code>.</td><td><strong>DÓNDE EJECUTAR</strong><br>Desde la carpeta del proyecto para encontrar la bandeja correcta.</td><td><strong>RED LOCAL</strong><br>El servidor escucha en <code>127.0.0.1</code> y solo consulta ese servidor.</td></tr>
-  <tr><td colspan="2"><strong>DATOS DEL PROYECTO</strong><br>Entregas, capturas y comentarios quedan en <code>.ai-qa-inbox/queue.sqlite</code>.</td><td><strong>DATOS DEL NAVEGADOR</strong><br>Preferencias locales; la copia JSON no contiene búsqueda ni datos de la cola.</td></tr>
-  <tr><td colspan="3" align="center"><strong>Sin cuenta · sin nube · sin dependencias de ejecución</strong></td></tr>
+  <tr><td><strong>REQUISITOS</strong><br>Node.js <strong>22.13+</strong>, que incluye el módulo <code>node:sqlite</code>.</td></tr>
+  <tr><td><strong>DÓNDE EJECUTAR</strong><br>Desde la carpeta del proyecto para encontrar la bandeja correcta.</td></tr>
+  <tr><td><strong>RED LOCAL</strong><br>El servidor escucha en <code>127.0.0.1</code> y solo consulta ese servidor.</td></tr>
+  <tr><td><strong>DATOS DEL PROYECTO</strong><br>Entregas, capturas y comentarios quedan en <code>.ai-qa-inbox/queue.sqlite</code>.</td></tr>
+  <tr><td><strong>DATOS DEL NAVEGADOR</strong><br>Preferencias locales; la copia JSON no contiene búsqueda ni datos de la cola.</td></tr>
 </table>
+
+<p align="center"><strong>Sin cuenta · sin nube · sin dependencias de ejecución</strong></p>
 
 Consulta la [guía de comandos](docs/commands.md) y la [solución de problemas](docs/troubleshooting.md). Las incidencias y pull requests son bienvenidas; el flujo de desarrollo y publicación está en [Contributing](CONTRIBUTING.md). CI ejecuta pruebas en Linux, Windows y macOS con Node.js 22.13 y 24, comprobaciones visuales y una prueba del paquete instalado. CI no publica npm; la publicación se verifica al crear una release.
 

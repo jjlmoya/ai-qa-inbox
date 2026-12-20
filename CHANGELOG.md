@@ -4,6 +4,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## [Unreleased]
 
+### Improved
+
+- Put the four-command quick start above the README tour, localize the handoff illustrations, and open the Settings guide as separate, skimmable control panels.
+
 ## [0.16.0] - 2026-12-20
 
 ### Improved
