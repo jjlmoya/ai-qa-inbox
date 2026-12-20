@@ -535,6 +535,7 @@ try {
     catch (error) { console.error('Spanish Inbox diagnostics:', { pageErrors, status: await page.locator('#status').textContent(), search: await page.locator('#search').inputValue(), storedSearch: await page.evaluate(() => localStorage.getItem('ai-qa-inbox.search')) }); throw error; }
     assert.equal(await page.locator('#inbox-page h1').textContent(), 'Bandeja', `${viewport.name}: Spanish Inbox heading`);
     assert.equal(await page.locator('.row').first().locator('.summary').textContent(), fixture[0].summary, `${viewport.name}: keep agent-authored summaries unchanged`);
+    assert.equal(await page.locator('#status').textContent(), '1 pendiente · 1 cambio', `${viewport.name}: localize the dynamic Inbox summary`);
     assert.equal(await page.locator('.entry-compare').first().textContent(), 'Comparar');
     await page.locator('.entry-compare').first().click();
     assert.equal(await page.locator('#comparison-before').textContent(), 'Antes');
