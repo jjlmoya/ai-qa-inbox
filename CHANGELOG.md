@@ -4,6 +4,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-20
+
 ### Improved
 
 - Redesign the English and Spanish README covers around the “done is not reviewed” idea, break the review walkthrough into clearer stages, and keep the new illustrations in the npm package.
