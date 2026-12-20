@@ -12,7 +12,7 @@
 
 For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or Cline.
 
-[⚡ Get started](#get-started)　·　[↻ Follow a handoff](#your-review-loop)　·　[◈ Compare visual changes](#review-visual-changes-at-a-glance)　·　[🤖 Connect an agent](#connect-your-agent)　·　[Leer en español](README.es.md)
+[⚡ Get started](#01--get-started)　·　[↻ Follow a handoff](#02--your-review-loop)　·　[◈ Compare visual changes](#04--review-visual-changes-at-a-glance)　·　[🤖 Connect an agent](#05--connect-your-agent)　·　[Leer en español](README.es.md)
 
 [![npm version](https://img.shields.io/npm/v/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
 [![npm downloads](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
@@ -77,7 +77,7 @@ If this makes reviewing agent work easier, [give the project a star](https://git
 <details>
   <summary><strong>On this page · pick your next move</strong></summary>
 
-  [Get started](#get-started) · [Your review loop](#your-review-loop) · [Settings](#make-the-inbox-yours) · [Visual QA](#review-visual-changes-at-a-glance) · [Connect an agent](#connect-your-agent) · [Commands](#commands) · [Requirements & privacy](#requirements-and-privacy) · [Contributing](#contributing-and-releases)
+  [Get started](#01--get-started) · [Your review loop](#02--your-review-loop) · [Settings](#03--make-the-inbox-yours) · [Visual QA](#04--review-visual-changes-at-a-glance) · [Connect an agent](#05--connect-your-agent) · [Commands](#06--commands) · [Requirements & privacy](#07--requirements-and-privacy) · [Contributing](#08--contributing-and-releases)
 </details>
 
 <details>
@@ -94,7 +94,7 @@ If this makes reviewing agent work easier, [give the project a star](https://git
   <p align="center"><em>Enough context to review. Small enough to keep moving.</em></p>
 </details>
 
-## <a id="get-started"></a>01 / Get started
+## 01 / Get started
 
 <table>
   <tr><th colspan="4" align="left">⚡ Four commands. Your first review loop.</th></tr>
@@ -141,7 +141,7 @@ The command records a link; it does not start your app's preview server. Keep th
 
 </details>
 
-## <a id="your-review-loop"></a>02 / Your review loop
+## 02 / Your review loop
 
 <p align="center"><strong>Three moves. No archaeology.</strong><br>Catch the handoff → pick up the proof → make the call.</p>
 
@@ -177,7 +177,7 @@ With multiple viewport pairs, switch between them in the same viewer. **Previous
 
 ### C — Choose what happens next
 
-#### Choose what happens next
+#### Send the decision back
 
 Mark a row reviewed, send a note back to the coding agent with **Request changes**, export the current view as a Markdown QA report, or clear reviewed rows. Pending feedback stays with its change; the agent can read it with `ai-qa-inbox feedback`.
 
@@ -185,7 +185,7 @@ Exported reports redact recognizable tokens and credentials in URL query strings
 
 **Clear reviewed** is a separate, permanent bulk action and always asks for confirmation.
 
-## <a id="make-the-inbox-yours"></a>03 / Make the inbox yours
+## 03 / Make the inbox yours
 
 The standalone **Settings** page keeps your review preferences together. Set it up once, then get back to the queue:
 
@@ -210,7 +210,7 @@ The standalone **Settings** page keeps your review preferences together. Set it 
   <tr><th align="left">START FRESH</th><td><strong>Reset to defaults</strong> restores the preferences above and clears the saved search.</td></tr>
 </table>
 
-## <a id="review-visual-changes-at-a-glance"></a>04 / Review visual changes at a glance
+## 04 / Review visual changes at a glance
 
 <blockquote><strong>A visual handoff is a tiny, repeatable experiment.</strong><br>Same area. Same route. Same viewport. One intentional change in between.</blockquote>
 
@@ -276,7 +276,7 @@ npx ai-qa-inbox add --summary "Improve profile responsiveness" --url http://loca
 
 </details>
 
-## <a id="connect-your-agent"></a>05 / Connect your agent
+## 05 / Connect your agent
 
 <p><em>One project. One skill. A better “done.”</em></p>
 
@@ -305,7 +305,7 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 
 </details>
 
-## <a id="commands"></a>06 / Commands
+## 06 / Commands
 
 <p>Need the short version? Start here. The full command reference below has every switch and behavior.</p>
 
@@ -338,7 +338,7 @@ For integrations, `add --json`, `update --json`, and `doctor --json` return stab
 
 </details>
 
-## <a id="requirements-and-privacy"></a>07 / Requirements and privacy
+## 07 / Requirements and privacy
 
 <table>
   <tr><td><strong>NEEDS</strong><br>Node.js <strong>22.13+</strong>, which provides the built-in <code>node:sqlite</code> module.</td><td><strong>RUNS FROM</strong><br>Your project root, so the CLI finds the right inbox.</td><td><strong>STAYS LOCAL</strong><br>No account or cloud sync. Dashboard binds to <code>127.0.0.1</code> and requests only its local server.</td></tr>
@@ -346,7 +346,7 @@ For integrations, `add --json`, `update --json`, and `doctor --json` return stab
   <tr><td colspan="3" align="center"><strong>ZERO runtime dependencies</strong></td></tr>
 </table>
 
-## <a id="contributing-and-releases"></a>08 / Contributing and releases
+## 08 / Contributing and releases
 
 Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for the development and release workflow.
 

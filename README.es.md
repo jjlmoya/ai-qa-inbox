@@ -10,7 +10,7 @@
 
 <p align="center"><strong>Una bandeja local. El siguiente paso claro para cada cambio.</strong><br><code>VISTA PREVIA</code> · <code>PRUEBAS</code> · <code>CAPTURAS</code> · <code>COMENTARIOS</code> · <code>ESTADO</code></p>
 
-[⚡ Empezar](#empezar)　·　[↻ Ver el ciclo](#el-ciclo-de-revisión)　·　[◈ Comparar cambios visuales](#comparar-sin-perder-el-contexto)　·　[🤖 Configurar el agente](#conecta-tu-agente)　·　[English](README.md)
+[⚡ Empezar](#01--empezar)　·　[↻ Ver el ciclo](#02--el-ciclo-de-revisión)　·　[◈ Comparar cambios visuales](#04--comparar-sin-perder-el-contexto)　·　[🤖 Configurar el agente](#05--conecta-tu-agente)　·　[English](README.md)
 
 [![versión npm](https://img.shields.io/npm/v/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
 [![descargas npm](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
@@ -72,7 +72,7 @@
   </table>
 </details>
 
-## <a id="empezar"></a>01 / Empezar
+## 01 / Empezar
 
 <table><tr><th colspan="4" align="left">⚡ Cuatro comandos. Tu primer ciclo de revisión.</th></tr><tr><td align="center"><strong>01 · AÑÁDELO</strong><br>Dependencia de desarrollo</td><td align="center"><strong>02 · ENSÉÑALO</strong><br>Instala la skill</td><td align="center"><strong>03 · REVÍSALO</strong><br>Busca problemas de setup</td><td align="center"><strong>04 · ÁBRELO</strong><br>Inicia la bandeja local</td></tr></table>
 
@@ -89,7 +89,7 @@ npx ai-qa-inbox serve
 
 Para scripts o agentes que necesiten actuar sobre problemas de configuración, usa `npx ai-qa-inbox doctor --previews --json`. Cada comprobación devuelve un código estable y un paso de recuperación opcional; si hay fallos, el comando termina con código 1.
 
-## <a id="el-ciclo-de-revisión"></a>02 / El ciclo de revisión
+## 02 / El ciclo de revisión
 
 <p align="center"><strong>Tres pasos. Sin arqueología.</strong><br>Recibe la entrega → recupera las pruebas → toma la decisión.</p>
 
@@ -141,7 +141,7 @@ Marca la entrega como revisada, deja una nota con **Request changes**, exporta l
 
 El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. **Undo delete** recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. **Clear reviewed** elimina en bloque de forma permanente y siempre pide confirmación.
 
-## <a id="configura-la-bandeja-a-tu-gusto"></a>03 / Configura la bandeja a tu gusto
+## 03 / Configura la bandeja a tu gusto
 
 La página independiente de **Settings** mantiene las preferencias juntas y fuera de la vista principal:
 
@@ -159,7 +159,7 @@ La página independiente de **Settings** mantiene las preferencias juntas y fuer
   <tr><th align="left">VUELVE AL INICIO</th><td><strong>Reset to defaults</strong> restaura valores iniciales y limpia la búsqueda guardada.</td></tr>
 </table>
 
-## <a id="comparar-sin-perder-el-contexto"></a>04 / Comparar sin perder el contexto
+## 04 / Comparar sin perder el contexto
 
 <blockquote><strong>Una comparación visual es un experimento pequeño y repetible.</strong><br>Misma zona, misma ruta, mismo tamaño de pantalla. Un cambio intencional entre ambas capturas.</blockquote>
 
@@ -225,7 +225,7 @@ npx ai-qa-inbox add --summary "Mejorar el responsive del perfil" --url http://lo
 
 </details>
 
-## <a id="conecta-tu-agente"></a>05 / Conecta tu agente
+## 05 / Conecta tu agente
 
 `init` instala la skill integrada en `.agents/skills/ai-qa-inbox/`, compartida por Codex y reconocida por GitHub Copilot, Gemini CLI y Cursor. También puedes usar la carpeta nativa de tu agente:
 
@@ -253,7 +253,7 @@ npx ai-qa-inbox init --update-skill
 
 El prompt **Copy agent setup prompt** de la bandeja vacía también copia las instrucciones completas; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente.
 
-## <a id="comandos-requisitos-y-privacidad"></a>06 / Comandos, requisitos y privacidad
+## 06 / Comandos, requisitos y privacidad
 
 La [referencia de comandos](docs/commands.md) documenta cada opción. El CLI incluye `init`, `doctor`, `feedback`, `add`, `update`, `capture`, `serve` y `clear`. Para ayuda rápida: `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox feedback`, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, `npx ai-qa-inbox capture --help` y `npx ai-qa-inbox --version`.
 
