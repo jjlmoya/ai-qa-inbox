@@ -36,6 +36,7 @@ npx ai-qa-inbox serve
     <td width="50%"><a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador visual Before, After, Reveal y Diff con la acción para marcar la entrega como revisada" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Before, After, Reveal arrastrable y píxeles cambiados; marca la entrega como revisada desde el mismo visor.</p></td>
   </tr>
   <tr><td colspan="2" align="center"><a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="Ajustes de borrado, orden, estado y actualización automática" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
+  <tr><td colspan="2" align="center"><a href="docs/images/first-run.png"><img src="docs/images/first-run.png" alt="Bandeja vacía con la guía desplegada para crear una entrega de prueba sin conectar un agente" width="80%"></a><br><strong>Prueba el ciclo antes de conectar un agente</strong> · Copia un comando para tu vista previa y vuelve a la bandeja para revisar el cambio.</td></tr>
 </table>
 
 <table>
@@ -117,6 +118,8 @@ npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localh
 ```
 
 `add` guarda el enlace y los pasos; no inicia el servidor de vista previa. Déjalo funcionando mientras revisas la entrega. Cambia la URL del ejemplo por la dirección real de tu app.
+
+La bandeja vacía también incluye **Try a handoff without an agent**: abre el bloque, copia el comando de ejemplo, cambia la URL y los pasos por los de tu app y pulsa **Refresh** al volver. Así puedes probar la revisión desde la propia interfaz sin instalar ni configurar un agente.
 
 </details>
 

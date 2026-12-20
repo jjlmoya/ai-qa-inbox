@@ -224,7 +224,7 @@
     .last-updated { margin: 0; color: var(--muted); font-size: .75rem; }
     .load-more-wrap { display: flex; justify-content: center; padding: 16px; border-top: 1px solid var(--line); }
     .load-more-wrap[hidden] { display: none; }
-    .empty { padding: 48px 24px; text-align: center; }
+    .empty { padding: 16px 24px; text-align: center; }
     .empty-icon { width: 52px; height: 52px; display: grid; place-items: center; margin: 0 auto 17px; border-radius: 16px; background: var(--mint); color: var(--green); }
     .empty-icon svg { width: 25px; height: 25px; }
     .empty h2 { margin: 0; font-size: 1.1rem; letter-spacing: -.02em; }
@@ -233,6 +233,8 @@
     .empty-prompt { width: min(520px, 100%); margin: 0 auto; text-align: left; }
     .empty-prompt summary { color: var(--green); font-size: .8rem; font-weight: 680; text-align: center; cursor: pointer; }
     .empty-prompt textarea { display: block; width: 100%; min-height: 180px; resize: vertical; overflow: auto; margin-top: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #f7faf8; color: #43564a; font: .78rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; }
+    .empty-command textarea { min-height: 78px; }
+    .empty-command p { max-width: 470px; margin: 10px auto; font-size: .82rem; }
     .empty code { font-size: .78rem; }
     .skeleton { height: 86px; border-bottom: 1px solid var(--line); background: linear-gradient(90deg, #fff 20%, #f5f8f5 45%, #fff 70%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
     @keyframes shimmer { to { background-position: -200% 0; } }
@@ -1485,7 +1487,27 @@
         const promptSummary = document.createElement('summary'); promptSummary.textContent = 'Preview prompt';
         const promptCode = document.createElement('textarea'); promptCode.readOnly = true; promptCode.setAttribute('aria-label', 'Agent setup prompt'); promptCode.value = prompt;
         promptDetails.append(promptSummary, promptCode);
-        actions.append(copy, promptDetails);
+        const command = 'npx ai-qa-inbox add --summary "Review a page" --url http://localhost:3000/ --details "Open the page and check the change."';
+        const commandDetails = document.createElement('details'); commandDetails.className = 'empty-prompt empty-command';
+        const commandSummary = document.createElement('summary'); commandSummary.textContent = 'Try a handoff without an agent';
+        const commandHint = document.createElement('p'); commandHint.textContent = 'Start your app’s preview server, then run this from your project root in another terminal. Change the URL and test steps to match your app, then return here and press Refresh.';
+        const commandCode = document.createElement('textarea'); commandCode.readOnly = true; commandCode.setAttribute('aria-label', 'Example command to add a handoff'); commandCode.value = command;
+        const copyCommand = document.createElement('button'); copyCommand.type = 'button'; copyCommand.className = 'button'; copyCommand.textContent = 'Copy example command';
+        copyCommand.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(command);
+            status.classList.remove('error'); status.textContent = 'Example command copied';
+            copyCommand.textContent = 'Copied';
+            window.setTimeout(() => { if (copyCommand.isConnected) copyCommand.textContent = 'Copy example command'; }, 1800);
+          } catch {
+            commandDetails.open = true;
+            commandCode.focus();
+            commandCode.select();
+            status.classList.add('error'); status.textContent = 'Command selected. Copy it now.';
+          }
+        });
+        commandDetails.append(commandSummary, commandHint, commandCode, copyCommand);
+        actions.append(copy, promptDetails, commandDetails);
         row.append(actions);
       }
       return row;

@@ -7,6 +7,7 @@ const dashboardPath = fileURLToPath(new URL('../dashboard.html', import.meta.url
 const packagePath = fileURLToPath(new URL('../package.json', import.meta.url));
 const screenshotDirectory = fileURLToPath(new URL('../docs/images/', import.meta.url));
 const beforeId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
+let showEmptyInbox = false;
 const entries = [
   {
     id: beforeId,
@@ -93,7 +94,7 @@ try {
       return route.fulfill({ contentType: 'text/html', body: html });
     }
     if (pathname === '/entries') {
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(entries) });
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(showEmptyInbox ? [] : entries) });
     }
     if (pathname === '/undo-delete') return route.fulfill({ status: 404 });
     if (pathname === `/entries/${beforeId}/before-image`) {
@@ -127,9 +128,15 @@ try {
   await page.locator('#settings-page:not([hidden])').waitFor();
   await page.screenshot({ path: `${screenshotDirectory}settings.png`, fullPage: true, animations: 'disabled' });
 
+  showEmptyInbox = true;
+  await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.locator('.empty-command').waitFor();
+  await page.locator('.empty-command > summary').click();
+  await page.screenshot({ path: `${screenshotDirectory}first-run.png`, fullPage: true, animations: 'disabled' });
+
   assert.deepEqual(pageErrors, [], 'README screenshot pages should render without browser errors');
   await context.close();
-  console.log('Updated docs/images/dashboard.png, settings.png, and comparison.png.');
+  console.log('Updated Inbox, Settings, comparison, and first-run screenshots in docs/images/.');
 } finally {
   await browser.close();
 }
