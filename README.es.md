@@ -57,18 +57,17 @@ npx ai-qa-inbox serve
 
 <p align="center"><strong>No es otra lista de tareas. Es la mesa de control entre el agente y tu criterio.</strong><br>Empieza por la instalación, salta a la estación que necesitas o despliega los detalles técnicos cuando toque.</p>
 
-<table>
-  <tr><th align="left" width="25%">LA RUTA DEL RECIBO</th><td><strong>01 / ENTREGA</strong> · El agente deja contexto</td><td><strong>02 / ORDENA</strong> · La bandeja guarda el cambio</td></tr>
-  <tr><th align="left">EL CONTROL HUMANO</th><td><strong>03 / COMPRUEBA</strong> · Sigues pasos reales</td><td><strong>04 / DECIDE</strong> · Apruebas o pides ajustes</td></tr>
-</table>
+<p><strong>LA RUTA DEL RECIBO</strong><br><code>01 / ENTREGA</code> — El agente deja contexto<br><code>02 / ORDENA</code> — La bandeja guarda el cambio</p>
+
+<p><strong>EL CONTROL HUMANO</strong><br><code>03 / COMPRUEBA</code> — Sigues pasos reales<br><code>04 / DECIDE</code> — Apruebas o pides ajustes</p>
 
 <p align="center"><em>No dejes lo que estás haciendo cada vez que termina un agente. Acumula las entregas y revísalas a tu ritmo.</em></p>
 
-<table>
-  <tr><th align="left" width="25%">LO QUE VIAJA</th><td><strong>Contexto completo</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td></tr>
-  <tr><th align="left">LO QUE SE VE</th><td><strong>Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td></tr>
-  <tr><th align="left">LO QUE SE QUEDA AQUÍ</th><td><strong>Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
-</table>
+<p><strong>LO QUE VIAJA / Contexto completo</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</p>
+
+<p><strong>LO QUE SE VE / Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</p>
+
+<p><strong>LO QUE SE QUEDA AQUÍ / Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</p>
 
 <details>
   <summary><strong>¿Qué incluye una entrega que sí se puede revisar?</strong> · Un ejemplo</summary>
@@ -126,18 +125,17 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 
 Cada entrega reúne tres piezas. El agente puede incluir capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.
 
-<table>
-  <tr><td><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</td></tr>
-  <tr><td><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</td></tr>
-  <tr><td><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</td></tr>
-</table>
+<p><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</p>
+
+<p><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</p>
+
+<p><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</p>
 
 ### B — Tú revisas a tu ritmo
 
-<table>
-  <tr><th align="left" width="23%">ENCUENTRA EL CAMBIO</th><td>Busca resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL.</td></tr>
-  <tr><th align="left">ATAJO DE TECLADO</th><td>Cada palabra puede coincidir en cualquier parte y se ignoran los acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</td></tr>
-</table>
+<p><strong>ENCUENTRA EL CAMBIO</strong><br>Busca resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL.</p>
+
+<p><strong>ATAJO DE TECLADO</strong><br>Cada palabra puede coincidir en cualquier parte y se ignoran los acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</p>
 
 <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador con modos Before, After, Reveal y Diff" width="100%"></a>
 
@@ -151,30 +149,31 @@ La bandeja carga 50 cambios cada vez. **Show more changes** trae el siguiente gr
 
 Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs locales visibles.
 
-<table>
-  <tr><th align="left" width="23%">RESULTADO</th><td>Cada entrega muestra si responde, necesita atención o requiere comprobación manual, junto con la hora.</td></tr>
-  <tr><th align="left">FRESCURA</th><td>Al minuto, el resultado pasa a <strong>Recheck</strong> para que una comprobación antigua no parezca actual.</td></tr>
-  <tr><th align="left">ALCANCE</th><td>Se omiten enlaces externos, las URLs repetidas se comprueban una sola vez y la comprobación nunca modifica entregas.</td></tr>
-</table>
+<p><strong>RESULTADO</strong><br>Cada entrega muestra si responde, necesita atención o requiere comprobación manual, junto con la hora.</p>
+
+<p><strong>FRESCURA</strong><br>Al minuto, el resultado pasa a <strong>Recheck</strong> para que una comprobación antigua no parezca actual.</p>
+
+<p><strong>ALCANCE</strong><br>Se omiten enlaces externos, las URLs repetidas se comprueban una sola vez y la comprobación nunca modifica entregas.</p>
 
 #### Compara sin perderte
 
 **Compare** abre el visor y conserva tu sitio en la bandeja. Amplía **Change notes & test steps** para leer el contexto, alterna entre pares de escritorio y móvil y marca o reabre la entrega como pendiente de revisión desde ahí mismo.
 
-<table>
-  <tr><th align="left" width="23%">SIGUE EL HILO</th><td><strong>Previous visual change</strong> y <strong>Next visual change</strong> recorren las entregas visibles según la búsqueda, estado y orden actuales.</td></tr>
-  <tr><th align="left">MUEVE LA LÍNEA</th><td>En Reveal, arrastra la divisoria con ratón o dedo; las flechas la mueven o cambian de imagen.</td></tr>
-  <tr><th align="left">ABRE UN LADO</th><td>Pulsa una captura para abrir directamente ese lado.</td></tr>
-</table>
+<p><strong>SIGUE EL HILO</strong><br><strong>Previous visual change</strong> y <strong>Next visual change</strong> recorren las entregas visibles según la búsqueda, estado y orden actuales.</p>
+
+<p><strong>MUEVE LA LÍNEA</strong><br>En Reveal, arrastra la divisoria con ratón o dedo; las flechas la mueven o cambian de imagen.</p>
+
+<p><strong>ABRE UN LADO</strong><br>Pulsa una captura para abrir directamente ese lado.</p>
 
 #### Cierra el ciclo
 
-<table>
-  <tr><th align="left" width="23%">TU DECISIÓN</th><td>Marca la entrega como revisada o deja una nota con <strong>Request changes</strong>. El agente lee comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
-  <tr><th align="left">TU INFORME</th><td>Exporta la vista a Markdown. Si hay capturas, <strong>Export bundle</strong> descarga el informe y las imágenes juntas en un ZIP portátil, con enlaces que funcionan dentro del paquete.</td></tr>
-  <tr><th align="left">PRIVACIDAD AL COMPARTIR</th><td>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</td></tr>
-  <tr><th align="left">DESHACER / LIMPIAR</th><td><strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. <strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</td></tr>
-</table>
+<p><strong>TU DECISIÓN</strong><br>Marca la entrega como revisada o deja una nota con <strong>Request changes</strong>. El agente lee comentarios pendientes con <code>ai-qa-inbox feedback</code>.</p>
+
+<p><strong>TU INFORME</strong><br>Exporta la vista a Markdown. Si hay capturas, <strong>Export bundle</strong> descarga el informe y las imágenes juntas en un ZIP portátil, con enlaces que funcionan dentro del paquete.</p>
+
+<p><strong>PRIVACIDAD AL COMPARTIR</strong><br>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</p>
+
+<p><strong>DESHACER / LIMPIAR</strong><br><strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. <strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</p>
 
 ## 03 / Configura la bandeja a tu gusto
 

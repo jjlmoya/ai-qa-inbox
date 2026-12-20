@@ -73,18 +73,17 @@ npx ai-qa-inbox serve
 
 <p align="center"><strong>This is not another task list. It is the review desk between an agent and your judgment.</strong><br>Start with setup, jump to the station you need, or unfold the field notes when you want the full detail.</p>
 
-<table>
-  <tr><th align="left" width="25%">THE RECEIPT ROUTE</th><td><strong>01 / HAND OFF</strong><br>Agent leaves the context</td><td><strong>02 / LINE UP</strong><br>Inbox keeps each change</td></tr>
-  <tr><th align="left">THE HUMAN CHECK</th><td><strong>03 / VERIFY</strong><br>You follow real test steps</td><td><strong>04 / DECIDE</strong><br>Approve or send feedback</td></tr>
-</table>
+<p><strong>THE RECEIPT ROUTE</strong><br><code>01 / HAND OFF</code> — Agent leaves the context<br><code>02 / LINE UP</code> — Inbox keeps each change</p>
+
+<p><strong>THE HUMAN CHECK</strong><br><code>03 / VERIFY</code> — You follow real test steps<br><code>04 / DECIDE</code> — Approve or send feedback</p>
 
 <p align="center"><em>Don’t drop what you’re doing every time an agent finishes. Collect the handoffs; review them on your time.</em></p>
 
-<table>
-  <tr><th align="left" width="25%">WHAT TRAVELS</th><td><strong>Context that sticks with the change</strong><br>Every change can carry its exact preview, clear test steps, commit, screenshots, and the note that comes back from review.</td></tr>
-  <tr><th align="left">WHAT YOU SEE</th><td><strong>Visual proof, in focus</strong><br>Open Before or After on its own, sweep Reveal, or inspect a pixel diff. Keep desktop and mobile pairs with the same handoff.</td></tr>
-  <tr><th align="left">WHAT STAYS YOURS</th><td><strong>Your project stays yours</strong><br>Local queue, local screenshots, local browser. No account, hosted inbox, runtime dependencies, or cloud sync.</td></tr>
-</table>
+<p><strong>WHAT TRAVELS / Context that sticks with the change</strong><br>Every change can carry its exact preview, clear test steps, commit, screenshots, and the note that comes back from review.</p>
+
+<p><strong>WHAT YOU SEE / Visual proof, in focus</strong><br>Open Before or After on its own, sweep Reveal, or inspect a pixel diff. Keep desktop and mobile pairs with the same handoff.</p>
+
+<p><strong>WHAT STAYS YOURS / Your project stays yours</strong><br>Local queue, local screenshots, local browser. No account, hosted inbox, runtime dependencies, or cloud sync.</p>
 
 Large inboxes render 50 changes at a time to keep the page responsive. Search and export still cover every matching change; choose **Show more changes** to add the next batch to the list.
 
@@ -156,56 +155,57 @@ The command records a link; it does not start your app's preview server. Keep th
 
 Each entry is a small review packet, not a vague “done” message:
 
-<table>
-  <tr><td align="center"><strong>THE CHANGE</strong></td><td>Short summary, exact preview URL, clear test steps.</td></tr>
-  <tr><td align="center"><strong>THE PROOF</strong></td><td>Optional screenshots and commit reference; visual work can include matching before/after captures and labelled desktop or mobile pairs.</td></tr>
-  <tr><td align="center"><strong>THE TIMELINE</strong></td><td>Arrival time stays visible. Choose newest-first or oldest-first order in Settings.</td></tr>
-</table>
+<p><strong>THE CHANGE</strong><br>Short summary, exact preview URL, clear test steps.</p>
 
-<table>
-  <tr><th align="left" width="23%">THE HANDOFF</th><td><strong>Local preview check:</strong> <code>add</code> warns about a stopped server, redirect, or HTTP error without discarding the entry.<br><br><strong>Visual proof:</strong> capture the exact area before and after editing; responsive changes can carry labelled desktop and mobile pairs.</td></tr>
-  <tr><th align="left">KEEP THE PREVIEW ALIVE</th><td><strong>Keep the preview server running while changes wait for review.</strong> AI QA Inbox records the link but does not manage your app server.<br><br>If it restarts on another port, use <strong>Edit</strong> and <strong>Check preview</strong> to verify a local URL before saving it, or run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>.<br><br>External preview hosts cannot be checked automatically. If the server cannot stay running, put its exact restart command in the test notes.</td></tr>
-</table>
+<p><strong>THE PROOF</strong><br>Optional screenshots and commit reference; visual work can include matching before/after captures and labelled desktop or mobile pairs.</p>
+
+<p><strong>THE TIMELINE</strong><br>Arrival time stays visible. Choose newest-first or oldest-first order in Settings.</p>
+
+<p><strong>THE HANDOFF</strong><br><strong>Local preview check:</strong> <code>add</code> warns about a stopped server, redirect, or HTTP error without discarding the entry.<br><strong>Visual proof:</strong> capture the exact area before and after editing; responsive changes can carry labelled desktop and mobile pairs.</p>
+
+<p><strong>KEEP THE PREVIEW ALIVE</strong><br><strong>Keep the preview server running while changes wait for review.</strong> AI QA Inbox records the link but does not manage your app server.<br><br>If it restarts on another port, use <strong>Edit</strong> and <strong>Check preview</strong> to verify a local URL before saving it, or run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>.<br><br>External preview hosts cannot be checked automatically. If the server cannot stay running, put its exact restart command in the test notes.</p>
 
 <p align="center"><strong>Before your review session, run one queue-wide health check:</strong> <code>Check previews</code></p>
 
-<table>
-  <tr><th align="left" width="23%">THE RESULT</th><td>Each result gets a ready, attention, or manual-check badge with its check time.</td></tr>
-  <tr><th align="left">THE CLOCK</th><td>After one minute it changes to <strong>Recheck</strong>, so an old result never looks current.</td></tr>
-  <tr><th align="left">THE BOUNDARY</th><td>External links are skipped; identical local URLs are checked once; the check never edits a handoff.</td></tr>
-</table>
+<p><strong>THE RESULT</strong><br>Each result gets a ready, attention, or manual-check badge with its check time.</p>
+
+<p><strong>THE CLOCK</strong><br>After one minute it changes to <strong>Recheck</strong>, so an old result never looks current.</p>
+
+<p><strong>THE BOUNDARY</strong><br>External links are skipped; identical local URLs are checked once; the check never edits a handoff.</p>
 
 ### B — You review on your time
 
 #### Find the handoff
 
-<table>
-  <tr><th align="left" width="23%">SEARCH THE RECEIPTS</th><td>Search summaries, test notes, viewport labels such as <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs. Each word can match anywhere in an entry; accents are ignored.</td></tr>
-  <tr><th align="left">JUMP IN / RESET</th><td>Press <strong>/</strong>, <strong>Ctrl+K</strong>, or <strong>⌘K</strong> to jump to search; <strong>Escape</strong> clears it.</td></tr>
-  <tr><th align="left">NOTHING ON THE DESK?</th><td>Search hid everything? Clear it from the empty state. A status view hid everything? Change it in <strong>Settings</strong>. Ready to review? Open the preview, expand <strong>Details</strong> or <strong>Before / after</strong>, and follow the test notes.</td></tr>
-</table>
+<p><strong>SEARCH THE RECEIPTS</strong><br>Search summaries, test notes, viewport labels such as <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs. Each word can match anywhere in an entry; accents are ignored.</p>
+
+<p><strong>JUMP IN / RESET</strong><br>Press <strong>/</strong>, <strong>Ctrl+K</strong>, or <strong>⌘K</strong> to jump to search; <strong>Escape</strong> clears it.</p>
+
+<p><strong>NOTHING ON THE DESK?</strong><br>Search hid everything? Clear it from the empty state. A status view hid everything? Change it in <strong>Settings</strong>. Ready to review? Open the preview, expand <strong>Details</strong> or <strong>Before / after</strong>, and follow the test notes.</p>
 
 #### Open the comparison
 
 The always-visible **Compare** button opens a large viewer with **Before**, **After**, and **Reveal** modes. Expand **Change notes & test steps** inside the viewer to read the handoff without closing the comparison. Mark the change reviewed or reopen it for review from this viewer, too.
 
-<table>
-  <tr><th align="left" width="23%">SWITCH VIEWPORT</th><td>With multiple viewport pairs, switch between them in the same viewer.</td></tr>
-  <tr><th align="left">STAY IN SEQUENCE</th><td><strong>Previous visual change</strong> and <strong>Next visual change</strong> move through handoffs visible under the current search, status, and order.</td></tr>
-  <tr><th align="left">DRAG / NUDGE</th><td>In Reveal, drag with a mouse or finger; arrow keys move the divider or switch images.</td></tr>
-  <tr><th align="left">OPEN A SIDE</th><td>Click an inline screenshot to open that side and viewport directly.</td></tr>
-</table>
+<p><strong>SWITCH VIEWPORT</strong><br>With multiple viewport pairs, switch between them in the same viewer.</p>
+
+<p><strong>STAY IN SEQUENCE</strong><br><strong>Previous visual change</strong> and <strong>Next visual change</strong> move through handoffs visible under the current search, status, and order.</p>
+
+<p><strong>DRAG / NUDGE</strong><br>In Reveal, drag with a mouse or finger; arrow keys move the divider or switch images.</p>
+
+<p><strong>OPEN A SIDE</strong><br>Click an inline screenshot to open that side and viewport directly.</p>
 
 ### C — Choose what happens next
 
 #### Send the decision back
 
-<table>
-  <tr><th align="left" width="23%">YOUR DECISION</th><td>Mark a row reviewed or send a note back to the coding agent with <strong>Request changes</strong>. Pending feedback stays with its change; the agent can read it with <code>ai-qa-inbox feedback</code>.</td></tr>
-  <tr><th align="left">YOUR REPORT</th><td>Export the current view as a Markdown QA report. When the view contains screenshots, <strong>Export bundle</strong> gives you the report and its visual evidence together in a portable ZIP. Bundle links point to the screenshots inside the ZIP, so the report still works away from the original Inbox.</td></tr>
-  <tr><th align="left">SHARE WITH CARE</th><td>Exported reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. Review screenshots for private information before sharing; URL redaction does not alter image pixels.</td></tr>
-  <tr><th align="left">UNDO / CLEAR</th><td><strong>Undo delete</strong> restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. <strong>Clear reviewed</strong> is a separate, permanent bulk action and always asks for confirmation.</td></tr>
-</table>
+<p><strong>YOUR DECISION</strong><br>Mark a row reviewed or send a note back to the coding agent with <strong>Request changes</strong>. Pending feedback stays with its change; the agent can read it with <code>ai-qa-inbox feedback</code>.</p>
+
+<p><strong>YOUR REPORT</strong><br>Export the current view as a Markdown QA report. When the view contains screenshots, <strong>Export bundle</strong> gives you the report and its visual evidence together in a portable ZIP. Bundle links point to the screenshots inside the ZIP, so the report still works away from the original Inbox.</p>
+
+<p><strong>SHARE WITH CARE</strong><br>Exported reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. Review screenshots for private information before sharing; URL redaction does not alter image pixels.</p>
+
+<p><strong>UNDO / CLEAR</strong><br><strong>Undo delete</strong> restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. <strong>Clear reviewed</strong> is a separate, permanent bulk action and always asks for confirmation.</p>
 
 ## 03 / Make the inbox yours
 
