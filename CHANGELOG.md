@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Reframe the English and Spanish review loop as a three-stage handoff route, with compact decision tables and expandable preview recovery notes while retaining the complete operating guide.
 - Add a Spanish no-agent first-run walkthrough that creates a reviewable handoff from a running app preview.
 
 ## [0.17.0] - 2026-12-20
