@@ -681,9 +681,12 @@ test('Settings offer English, Spanish, or browser language and localize interfac
   const end = dashboard.indexOf('    function translateTree(', start);
   assert.ok(start >= 0 && end > start);
   const localization = dashboard.slice(start, end);
-  const result = runInNewContext(`${localization}; ({ settings: translateLabel('Settings'), review: translateLabel('12 to review'), english: translateLabel('Settings') })`, { locale: 'es' });
+  const result = runInNewContext(`${localization}; ({ settings: translateLabel('Settings'), review: translateLabel('12 to review'), summary: translateLabel('1 pending · 1 total'), matches: translateLabel('2 pending · 5 total · 1 match'), page: translateLabel('3 pending · 120 total · 8 matching · showing 50 of 120'), english: translateLabel('Settings') })`, { locale: 'es' });
   assert.equal(result.settings, 'Ajustes');
   assert.equal(result.review, '12 por revisar');
+  assert.equal(result.summary, '1 pendiente · 1 cambio');
+  assert.equal(result.matches, '2 pendientes · 5 cambios · 1 coincidencia');
+  assert.equal(result.page, '3 pendientes · 120 cambios · 8 coincidencias · mostrando 50 de 120');
   assert.equal(result.english, 'Ajustes');
   const english = runInNewContext(`${localization}; translateLabel('Settings')`, { locale: 'en' });
   assert.equal(english, 'Settings');

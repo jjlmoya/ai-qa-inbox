@@ -4,6 +4,12 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## [Unreleased]
 
+## [0.18.1] - 2026-12-20
+
+### Fixed
+
+- Translate the Inbox's dynamic pending, matching, and pagination summary in the Spanish interface.
+
 ## [0.18.0] - 2026-12-20
 
 ### Improved

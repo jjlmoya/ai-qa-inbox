@@ -720,6 +720,15 @@
       if (spanishText.has(value)) return spanishText.get(value);
       const count = value.match(/^(\d+) to review$/);
       if (count) return `${count[1]} por revisar`;
+      const inboxSummary = value.match(/^(\d+) pending · (\d+) total(?: · (\d+) match(?:ing)?)?(?: · showing (\d+) of (\d+))?$/);
+      if (inboxSummary) {
+        const [pending, total, matches, shown, matchingTotal] = inboxSummary.slice(1).map(count => count === undefined ? undefined : Number(count));
+        const pendingLabel = `${pending} ${pending === 1 ? 'pendiente' : 'pendientes'}`;
+        const totalLabel = `${total} ${total === 1 ? 'cambio' : 'cambios'}`;
+        const matchLabel = matches === undefined ? '' : ` · ${matches} ${matches === 1 ? 'coincidencia' : 'coincidencias'}`;
+        const pageLabel = shown === undefined ? '' : ` · mostrando ${shown} de ${matchingTotal}`;
+        return `${pendingLabel} · ${totalLabel}${matchLabel}${pageLabel}`;
+      }
       const countLabel = value.match(/^(\d+) changes? pending review$/);
       if (countLabel) return `${countLabel[1]} ${Number(countLabel[1]) === 1 ? 'cambio pendiente de revisión' : 'cambios pendientes de revisión'}`;
       const update = value.match(/^Updated at (.+)$/);
