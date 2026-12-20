@@ -4,6 +4,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-20
+
 ### Improved
 
 - Add a copyable no-agent handoff path to the empty Inbox so first-time users can try the review loop from the app.
@@ -11,6 +13,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Add a native `init --agent roo` target and include `.roo/skills` in `doctor`, first-run setup, and the installed-package smoke check.
 - Add a native `init --agent devin` target for Devin Desktop and include `.devin/skills` in `doctor`, first-run setup, and the installed-package smoke check.
 - Add an explicit `init --agent antigravity` alias for Google Antigravity's shared `.agents/skills` folder.
+- Localize the review desk in English or Spanish, follow the browser language automatically, and keep the chosen language in portable Settings backups.
 - Reframe the English and Spanish review loop as a three-stage handoff route, with compact decision tables and expandable preview recovery notes while retaining the complete operating guide.
 - Add a Spanish no-agent first-run walkthrough that creates a reviewable handoff from a running app preview.
 

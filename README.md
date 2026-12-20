@@ -245,11 +245,16 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 </details>
 
 <details>
-  <summary><strong>Settings, across tabs and browsers</strong> · alert timing, backup, and storage</summary>
+  <summary><strong>04 / The language</strong> · Make the desk feel familiar</summary>
+  <p>Choose English, Spanish, or <strong>Auto</strong> to follow your browser. The Inbox, Settings, actions, and comparison controls switch together; summaries, test notes, feedback, and capture labels stay exactly as the agent wrote them.</p>
+</details>
+
+<details>
+  <summary><strong>Settings, across tabs and browsers</strong> · alert timing, language, backup, and storage</summary>
 
 - Background checks for alerts use your selected auto-refresh interval. Setting refresh to **Off** pauses alerts until refresh is turned back on.
 - While Inbox is in another browser tab, its title shows the number of pending changes and updates when the queue refreshes. Returning to Inbox restores the normal title.
-- Export review preferences as a JSON file and import them in another browser or local Inbox address. Browser notification permission is not transferred; the imported alert preference still needs permission in that browser. Search text, queue entries, and screenshots are never included.
+- Export review preferences, including the language choice, as a JSON file and import them in another browser or local Inbox address. Browser notification permission is not transferred; the imported alert preference still needs permission in that browser. Search text, queue entries, and screenshots are never included.
 - Preferences stay in this browser and sync across open Inbox tabs for the same local address unless exported. Import validates the whole backup before applying it.
 - Review marks and queued changes stay in the project and survive reloads and restarts. The Inbox and Settings report when the browser cannot save search or preferences.
 
@@ -257,7 +262,7 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 
 <table>
   <tr><th align="left" width="23%">BULK CLEANUP</th><td><strong>Clear reviewed</strong> is a separate bulk action: it always asks first and permanently removes checked rows.</td></tr>
-  <tr><th align="left">START FRESH</th><td><strong>Reset to defaults</strong> restores the preferences above and clears the saved search.</td></tr>
+  <tr><th align="left">START FRESH</th><td><strong>Reset to defaults</strong> restores the preferences above, returns language to Auto, and clears the saved search.</td></tr>
 </table>
 
 ## 04 / Review visual changes at a glance

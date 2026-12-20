@@ -134,6 +134,35 @@ try {
   await page.locator('.empty-command > summary').click();
   await page.screenshot({ path: `${screenshotDirectory}first-run.png`, fullPage: true, animations: 'disabled' });
 
+  showEmptyInbox = false;
+  await page.evaluate(() => localStorage.setItem('ai-qa-inbox.language', 'es'));
+  await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  try { await page.locator('.row').first().waitFor({ timeout: 5000 }); }
+  catch (error) { console.error('Spanish Inbox diagnostics:', { url: page.url(), pageErrors, showEmptyInbox }); throw error; }
+  await page.locator('.row').first().locator('.details > summary').click();
+  await page.locator('.row').first().locator('.details-image').first().waitFor();
+  await page.screenshot({ path: `${screenshotDirectory}dashboard-es.png`, fullPage: true, animations: 'disabled' });
+
+  await page.locator('.entry-compare').first().click();
+  await page.locator('#comparison-before').waitFor();
+  await page.locator('#comparison-reveal').click();
+  await page.waitForFunction(() => {
+    const before = document.querySelector('#comparison-wipe-before');
+    const after = document.querySelector('#comparison-wipe-after');
+    return before?.complete && before.naturalWidth && after?.complete && after.naturalWidth;
+  });
+  await page.screenshot({ path: `${screenshotDirectory}comparison-es.png`, animations: 'disabled' });
+
+  await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
+  await page.locator('#settings-page:not([hidden])').waitFor();
+  await page.screenshot({ path: `${screenshotDirectory}settings-es.png`, fullPage: true, animations: 'disabled' });
+
+  showEmptyInbox = true;
+  await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.locator('.empty-command').waitFor();
+  await page.locator('.empty-command > summary').click();
+  await page.screenshot({ path: `${screenshotDirectory}first-run-es.png`, fullPage: true, animations: 'disabled' });
+
   assert.deepEqual(pageErrors, [], 'README screenshot pages should render without browser errors');
   await context.close();
   console.log('Updated Inbox, Settings, comparison, and first-run screenshots in docs/images/.');

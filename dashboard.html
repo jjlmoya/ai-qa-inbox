@@ -373,6 +373,13 @@
           </div>
           <p class="settings-saved" id="settings-saved" role="status" aria-live="polite"></p>
         </section>
+        <section class="settings-card" aria-labelledby="language-title">
+          <h2 id="language-title">Language</h2>
+          <p>Choose the language for the Inbox. Auto follows your browser’s language.</p>
+          <label class="field" for="settings-language">Interface language
+            <select id="settings-language" aria-label="Interface language"><option value="auto">Auto (browser)</option><option value="en">English</option><option value="es">Español</option></select>
+          </label>
+        </section>
         <section class="settings-card" aria-labelledby="notifications-title">
           <h2 id="notifications-title">New handoff alerts</h2>
           <p>Get a desktop alert when a new change arrives while this Inbox is in the background. Alerts never include change summaries or preview links.</p>
@@ -443,7 +450,7 @@
     <div class="comparison-header">
       <div>
         <h2 class="comparison-title" id="comparison-title">Visual comparison</h2>
-        <p class="comparison-summary" id="comparison-summary"></p>
+        <p class="comparison-summary" id="comparison-summary" data-user-content></p>
       </div>
       <div class="comparison-header-actions">
         <div class="comparison-navigation" id="comparison-navigation" role="group" aria-label="Navigate visual changes" hidden>
@@ -456,7 +463,7 @@
     </div>
     <details class="comparison-notes" id="comparison-notes" hidden>
       <summary>Change notes &amp; test steps</summary>
-      <p id="comparison-notes-text"></p>
+      <p id="comparison-notes-text" data-user-content></p>
     </details>
     <div class="comparison-capture-switch" id="comparison-capture-switch" role="group" aria-label="Choose viewport" hidden></div>
     <div class="comparison-actions-row">
@@ -558,6 +565,7 @@
     const orderControl = document.querySelector('#settings-order');
     const filterControl = document.querySelector('#settings-filter');
     const autoRefreshControl = document.querySelector('#settings-auto-refresh');
+    const languageControl = document.querySelector('#settings-language');
     const searchControl = document.querySelector('#search');
     const inboxPage = document.querySelector('#inbox-page');
     const settingsPage = document.querySelector('#settings-page');
@@ -575,6 +583,240 @@
     const INBOX_REQUEST_TIMEOUT_MS = 15_000;
     const PREVIEW_HEALTH_MAX_AGE_MS = 60_000;
     const defaults = { order: 'newest', filter: 'all', autoRefresh: '30', search: '', deleteMode: 'confirm', notifications: 'off' };
+    const savedLanguage = readSetting('ai-qa-inbox.language', ['auto', 'en', 'es'], 'auto');
+    const locale = savedLanguage === 'auto' ? (navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en') : savedLanguage;
+    if (languageControl) languageControl.value = savedLanguage;
+    const spanishText = new Map(Object.entries({
+      'Skip to settings': 'Saltar a ajustes', 'Skip to inbox': 'Saltar a la bandeja',
+      'Pending changes': 'Cambios pendientes', 'Inbox': 'Bandeja', 'Inbox changes': 'Cambios de la bandeja',
+      'Search': 'Buscar', 'Summary, notes, labels, commit or URL': 'Resumen, notas, etiquetas, commit o URL',
+      'Search inbox changes': 'Buscar cambios', 'Export view': 'Exportar vista', 'Download report with screenshot evidence': 'Descargar informe con capturas',
+      'Export bundle': 'Exportar paquete', 'Clear reviewed': 'Borrar revisados', 'Undo delete': 'Deshacer borrado',
+      'Settings': 'Ajustes', 'Check previews': 'Comprobar vistas previas', 'Refresh': 'Actualizar',
+      'Waiting for the first update…': 'Esperando la primera actualización…', 'Loading your inbox…': 'Cargando la bandeja…',
+      'QA changes': 'Cambios de QA', 'Show more changes': 'Mostrar más cambios', '← Back to inbox': '← Volver a la bandeja',
+      'Choose how changes appear and what happens when you review or remove them. Preferences stay in this browser unless you export a backup.': 'Elige cómo se muestran los cambios y qué ocurre al revisarlos o borrarlos. Los ajustes se guardan en este navegador, salvo que exportes una copia.',
+      'Review behavior': 'Comportamiento de revisión', 'Choose what happens when you delete a change or mark it reviewed.': 'Elige qué ocurre al borrar un cambio o marcarlo como revisado.',
+      'Single row behavior': 'Al borrar una fila', 'Ask before deleting': 'Preguntar antes de borrar',
+      'Show a confirmation before removing a single change.': 'Pedir confirmación antes de borrar un cambio.',
+      'Delete without confirmation': 'Borrar sin confirmar', 'Remove a change immediately when you use Delete.': 'Borrar el cambio al pulsar Borrar.',
+      'Auto-remove when marked reviewed': 'Borrar al marcar como revisado',
+      'Checking a row marks it reviewed, then removes it from the inbox.': 'Marcar una fila como revisada también la quita de la bandeja.',
+      'Undo restores the latest single-row removal for 30 seconds, including auto-removal when marking a row reviewed. Clear reviewed permanently deletes checked rows after confirmation.': 'Deshacer recupera durante 30 segundos el último cambio borrado, también los que se quitan al revisarlos. Borrar revisados elimina las filas marcadas de forma permanente tras confirmar.',
+      'Inbox defaults': 'Valores predeterminados', 'Choose the default view and how often the inbox checks for new changes.': 'Elige la vista inicial y cada cuánto se buscan cambios nuevos.',
+      'Default order': 'Orden inicial', 'Default inbox order': 'Orden inicial de la bandeja',
+      'Newest first': 'Más nuevos primero', 'Oldest first': 'Más antiguos primero',
+      'Default status': 'Estado inicial', 'Default inbox status': 'Estado inicial de la bandeja',
+      'All changes': 'Todos los cambios', 'To review': 'Pendientes de revisión', 'Reviewed': 'Revisados',
+      'Auto refresh': 'Actualización automática', 'Default auto refresh interval': 'Intervalo de actualización automática',
+      'Off': 'Desactivada', 'Every 5 sec': 'Cada 5 s', 'Every 15 sec': 'Cada 15 s', 'Every 30 sec': 'Cada 30 s',
+      'Every minute': 'Cada minuto', 'Every 2 minutes': 'Cada 2 minutos', 'Every 5 minutes': 'Cada 5 minutos',
+      'Language': 'Idioma', 'Choose the language for the Inbox. Auto follows your browser’s language.': 'Elige el idioma de la bandeja. Automático sigue el idioma de tu navegador.',
+      'Interface language': 'Idioma de la interfaz', 'Auto (browser)': 'Automático (navegador)', 'English': 'Inglés', 'Español': 'Español',
+      'New handoff alerts': 'Avisos de nuevas entregas',
+      'Get a desktop alert when a new change arrives while this Inbox is in the background. Alerts never include change summaries or preview links.': 'Recibe un aviso de escritorio cuando llegue un cambio mientras la bandeja esté en segundo plano. Los avisos nunca incluyen resúmenes ni enlaces de vista previa.',
+      'Enable desktop alerts': 'Activar avisos de escritorio', 'Turn off alerts': 'Desactivar avisos',
+      'Back up settings': 'Copia de los ajustes',
+      'Move your review preferences to another browser or local Inbox address. Search, queue entries, and screenshots are not included.': 'Lleva tus preferencias a otro navegador o dirección local de la bandeja. No se incluyen búsquedas, cambios ni capturas.',
+      'Export settings': 'Exportar ajustes', 'Import settings': 'Importar ajustes', 'Reset to defaults': 'Restaurar valores iniciales',
+      'Delete this change?': '¿Borrar este cambio?', 'This removes the change from your inbox. You can undo the last deletion for 30 seconds.': 'Esto quita el cambio de la bandeja. Puedes deshacer el último borrado durante 30 segundos.',
+      'Cancel': 'Cancelar', 'Delete change': 'Borrar cambio', 'Edit inbox change': 'Editar cambio',
+      'Your review status and screenshots stay with this change.': 'El estado de revisión y las capturas se conservan con el cambio.',
+      'Summary': 'Resumen', 'Preview URL': 'URL de vista previa', 'Test notes': 'Pasos de prueba', 'Commit reference': 'Referencia del commit',
+      'Commit URL (optional)': 'URL del commit (opcional)', 'Save changes': 'Guardar cambios',
+      'Request a change': 'Pedir un cambio',
+      'Leave a note for the coding agent. Saving feedback returns this change to the review queue. Clear the field to remove an existing note.': 'Deja una nota para el agente. Al guardar los comentarios, el cambio vuelve a la cola de revisión. Borra el texto para quitar una nota existente.',
+      'Feedback for the agent': 'Comentarios para el agente', 'Describe what needs to change or be checked.': 'Describe qué hay que cambiar o comprobar.',
+      'Send feedback': 'Enviar comentarios', 'Visual comparison': 'Comparativa visual', 'Navigate visual changes': 'Recorrer cambios visuales',
+      'Previous visual change': 'Cambio visual anterior', 'Next visual change': 'Siguiente cambio visual', 'Close visual comparison': 'Cerrar comparativa visual',
+      'Change notes & test steps': 'Notas del cambio y pasos de prueba', 'Choose viewport': 'Elegir tamaño de pantalla',
+      'Choose comparison view': 'Elegir vista de comparación', 'Before': 'Antes', 'After': 'Después', 'Reveal': 'Deslizar',
+      'BEFORE': 'ANTES', 'AFTER': 'DESPUÉS',
+      'Show pixel differences': 'Mostrar diferencias de píxeles', 'Diff': 'Diferencias', 'Mark reviewed': 'Marcar como revisado',
+      'Drag the handle or use ← / → to move the divider.': 'Arrastra el control o usa ← / → para mover el divisor.',
+      'Reveal zoom and pan': 'Zoom y desplazamiento', 'Zoom out': 'Alejar', 'Zoom in': 'Acercar', 'Pan image': 'Desplazar imagen', 'Reset view': 'Restablecer vista',
+      'Reveal the before screenshot': 'Mostrar la captura anterior', 'Copy agent setup prompt': 'Copiar instrucciones para el agente',
+      'Try a handoff without an agent': 'Probar una entrega sin agente', 'Preview prompt': 'Ver instrucciones', 'Copy example command': 'Copiar comando de ejemplo',
+      'You’re all caught up.': 'Todo al día.', 'Connect your coding agent once, then finished changes and test steps will show up here.': 'Configura tu agente una vez y aquí aparecerán los cambios terminados con sus pasos de prueba.',
+      'No changes match this view.': 'Ningún cambio coincide con esta vista.', 'Adjust your search or review filter to see other changes.': 'Cambia la búsqueda o el filtro para ver otros cambios.',
+      'Choose “All changes” to see the rest of your inbox.': 'Elige «Todos los cambios» para ver el resto de la bandeja.',
+      'Clear search': 'Borrar búsqueda', 'Change status in Settings': 'Cambiar estado en Ajustes',
+      'Agent setup prompt copied': 'Instrucciones copiadas', 'Copied': 'Copiado', 'Prompt selected. Copy it now.': 'Instrucciones seleccionadas. Cópialas ahora.',
+      'Command selected. Copy it now.': 'Comando seleccionado. Cópialo ahora.', 'Example command copied': 'Comando de ejemplo copiado',
+      'Start your app’s preview server, then run this from your project root in another terminal. Change the URL and test steps to match your app, then return here and press Refresh.': 'Inicia la vista previa de tu app y ejecuta esto desde la raíz del proyecto en otro terminal. Ajusta la URL y los pasos de prueba, vuelve aquí y pulsa Actualizar.',
+      'Added': 'Añadido', 'Date unavailable': 'Fecha no disponible', 'Open preview': 'Abrir vista previa', 'Compare': 'Comparar',
+      'Edit': 'Editar', 'Edit feedback': 'Editar comentarios', 'Request changes': 'Pedir cambios', 'Delete': 'Borrar',
+      'Reviewer feedback for the agent': 'Comentarios para el agente', 'Details & visual comparison': 'Detalles y comparativa visual',
+      'Details & screenshot': 'Detalles y captura', 'Details': 'Detalles', 'Before / after': 'Antes y después', 'Screenshot': 'Captura',
+      'Reopen for review': 'Reabrir para revisión', 'Checking…': 'Comprobando…', 'Saving…': 'Guardando…',
+      'Loading your inbox…': 'Cargando la bandeja…', 'Inbox connection restored; the latest changes are loaded.': 'Conexión restablecida; se han cargado los últimos cambios.',
+      'Calculating pixel differences…': 'Calculando diferencias de píxeles…',
+      'Could not calculate pixel differences. Switch to Before, After, or Reveal to inspect the saved screenshots.': 'No se pudieron calcular las diferencias. Cambia a Antes, Después o Deslizar para inspeccionar las capturas.',
+      'Preview responded successfully.': 'La vista previa respondió correctamente.',
+      'External links are not checked automatically. Open the link to verify it.': 'Los enlaces externos no se comprueban automáticamente. Ábrelo para verificarlo.',
+      'Preview did not respond. Check its server or update the URL to the current port.': 'La vista previa no responde. Comprueba el servidor o actualiza la URL con el puerto actual.',
+      'Change updated': 'Cambio actualizado', 'Reviewed changes could not be cleared. Refresh and try again.': 'No se pudieron borrar los cambios revisados. Actualiza e inténtalo de nuevo.',
+      'Desktop alerts are not supported in this browser.': 'Este navegador no admite avisos de escritorio.',
+      'Alerts are blocked for this local Inbox. Allow notifications in your browser’s site settings, then return here.': 'Los avisos están bloqueados para esta bandeja local. Permite las notificaciones en los ajustes del navegador y vuelve aquí.',
+      'Desktop alerts are on, but auto refresh is off. Choose a refresh interval to receive them.': 'Los avisos están activados, pero la actualización automática está desactivada. Elige un intervalo para recibirlos.',
+      'Desktop alerts are on. New handoffs will be announced without showing their contents.': 'Los avisos están activados. Se anunciarán las entregas nuevas sin mostrar su contenido.',
+      'Allow notifications in this browser to finish enabling desktop alerts.': 'Permite las notificaciones en este navegador para terminar de activar los avisos.',
+      'Desktop alerts are off. This Inbox will not request permission until you enable them.': 'Los avisos están desactivados. La bandeja no pedirá permiso hasta que los actives.',
+      'Desktop alerts turned off': 'Avisos de escritorio desactivados',
+      'Could not enable desktop alerts in this browser.': 'No se pudieron activar los avisos de escritorio en este navegador.',
+      'All preferences reset to defaults': 'Se restauraron los valores iniciales',
+      'Could not clear saved settings. The Inbox may keep its previous preferences.': 'No se pudieron borrar los ajustes guardados. La bandeja podría conservar las preferencias anteriores.',
+      'Imported preferences saved': 'Preferencias importadas y guardadas',
+      'Could not save this setting. It will not carry over to the Inbox.': 'No se pudo guardar este ajuste. No se aplicará a la bandeja.',
+      'Settings backup downloaded. Keep it somewhere private.': 'Copia de los ajustes descargada. Guárdala en un lugar privado.',
+      'Could not export settings in this browser.': 'No se pudieron exportar los ajustes en este navegador.',
+      'Settings imported. Your Inbox view has been updated.': 'Ajustes importados. Se actualizó la vista de la bandeja.',
+      'Could not save imported settings. Your previous preferences were restored where possible.': 'No se pudieron guardar los ajustes importados. Se restauraron las preferencias anteriores cuando fue posible.',
+      'Settings backup is too large (maximum 16 KB).': 'La copia de ajustes es demasiado grande (máximo 16 KB).',
+      'This file is not a valid AI QA Inbox settings backup.': 'El archivo no es una copia válida de los ajustes de AI QA Inbox.',
+      'Could not save this setting. It will not carry over to the Inbox.': 'No se pudo guardar este ajuste. No se aplicará a la bandeja.',
+      'Order saved': 'Orden guardado', 'Default order saved': 'Orden inicial guardado', 'Default status saved': 'Estado inicial guardado',
+      'Auto refresh saved': 'Actualización automática guardada', 'Delete behavior saved': 'Comportamiento de borrado guardado',
+      'Checking preview…': 'Comprobando vista previa…',
+      'Preview responded, but may redirect or require sign-in. Open it to confirm.': 'La vista previa respondió, pero podría redirigir o pedir inicio de sesión. Ábrela para confirmarlo.',
+      'Could not check the local previews. The Inbox entries were not changed; try again.': 'No se pudieron comprobar las vistas previas locales. La bandeja no cambió; inténtalo de nuevo.',
+      'The review could not be saved. Refresh and try again.': 'No se pudo guardar la revisión. Actualiza e inténtalo de nuevo.',
+      'Marked reviewed, but it could not be auto-removed. Use Delete to retry.': 'Se marcó como revisado, pero no se pudo quitar automáticamente. Pulsa Borrar para volver a intentarlo.',
+      'Marked reviewed and removed · Undo available for 30 seconds': 'Marcado como revisado y quitado · Puedes deshacerlo durante 30 segundos',
+      'Feedback sent; this change is back in the review queue.': 'Comentarios enviados; el cambio vuelve a la cola de revisión.',
+      'Reviewer feedback cleared.': 'Se borraron los comentarios.', 'Edit reviewer feedback': 'Editar comentarios de revisión',
+      'Save feedback': 'Guardar comentarios', 'Feedback sent': 'Comentarios enviados',
+      'Deleted one change · Undo available for 30 seconds': 'Cambio borrado · Puedes deshacerlo durante 30 segundos',
+      'The change could not be deleted. Refresh and try again.': 'No se pudo borrar el cambio. Actualiza e inténtalo de nuevo.',
+      'Restored one change': 'Cambio restaurado', 'The change could not be restored. Refresh and try again.': 'No se pudo restaurar el cambio. Actualiza e inténtalo de nuevo.',
+      'Search could not be saved; it will reset when you reopen the Inbox.': 'No se pudo guardar la búsqueda; se borrará al volver a abrir la bandeja.',
+      'Could not load your inbox. Check that the local server is still running, then try Refresh.': 'No se pudo cargar la bandeja. Comprueba que el servidor local siga activo y pulsa Actualizar.',
+      'Request timed out. Check the local server and try Refresh again.': 'La solicitud agotó el tiempo de espera. Comprueba el servidor local y vuelve a pulsar Actualizar.',
+      'Preparing report and screenshot evidence…': 'Preparando el informe y las capturas…',
+      'No changes to export.': 'No hay cambios para exportar.',
+      'Could not check the local preview. Open it to verify the route.': 'No se pudo comprobar la vista previa local. Ábrela para verificar la ruta.',
+      'There are no reviewed changes to clear.': 'No hay cambios revisados que borrar.',
+      'Delete this reviewed change?': '¿Borrar este cambio revisado?',
+      'This permanently removes the reviewed change from the local inbox.': 'Esto borra permanentemente el cambio revisado de la bandeja local.',
+      'This permanently removes all reviewed changes from the local inbox.': 'Esto borra permanentemente todos los cambios revisados de la bandeja local.',
+      'Clear reviewed changes': 'Borrar cambios revisados', 'No, keep them': 'No, conservarlos',
+      'Agent setup prompt': 'Instrucciones para configurar el agente', 'Example command to add a handoff': 'Comando de ejemplo para añadir una entrega',
+      'New changes ready to review': 'Hay cambios nuevos para revisar',
+      'Inbox refresh timed out after 15 seconds. Showing the last loaded changes; select Refresh to try again.': 'La actualización de la bandeja agotó el tiempo tras 15 segundos. Se muestran los últimos cambios cargados; pulsa Actualizar para volver a intentarlo.',
+      'Could not refresh the inbox. Showing the last loaded changes; select Refresh to try again.': 'No se pudo actualizar la bandeja. Se muestran los últimos cambios cargados; pulsa Actualizar para volver a intentarlo.',
+      'Loading the inbox timed out after 15 seconds. Check that the local server is responding, then try again.': 'La carga de la bandeja agotó el tiempo tras 15 segundos. Comprueba que responde el servidor local y vuelve a intentarlo.',
+      'Could not load the inbox. Check that the local server is running, then try again.': 'No se pudo cargar la bandeja. Comprueba que el servidor local está activo y vuelve a intentarlo.',
+      'Preview checks could not be completed.': 'No se pudieron completar las comprobaciones de vista previa.',
+      'Pixel differences could not be calculated.': 'No se pudieron calcular las diferencias de píxeles.',
+      'Drag the image to inspect details; turn off Pan image to drag the divider. Arrow keys still move the divider.': 'Arrastra la imagen para inspeccionarla; desactiva Desplazar imagen para mover el divisor. Las flechas también mueven el divisor.',
+      'Could not save this setting. It will not carry over to the Inbox.': 'No se pudo guardar este ajuste. No se aplicará a la bandeja.',
+      'Report export failed.': 'No se pudo exportar el informe.',
+      'Could not export a report bundle in this browser.': 'No se pudo exportar el paquete de informes en este navegador.',
+      'The report bundle is too large to download.': 'El paquete del informe es demasiado grande para descargarlo.',
+      'This handoff has no screenshots to export.': 'Esta entrega no tiene capturas para exportar.',
+    }));
+    function translateLabel(value) {
+      if (locale !== 'es' || !value) return value;
+      if (spanishText.has(value)) return spanishText.get(value);
+      const count = value.match(/^(\d+) to review$/);
+      if (count) return `${count[1]} por revisar`;
+      const countLabel = value.match(/^(\d+) changes? pending review$/);
+      if (countLabel) return `${countLabel[1]} ${Number(countLabel[1]) === 1 ? 'cambio pendiente de revisión' : 'cambios pendientes de revisión'}`;
+      const update = value.match(/^Updated at (.+)$/);
+      if (update) return `Actualizado a las ${update[1]}`;
+      const received = value.match(/^Added (.+)$/);
+      if (received) return `Añadido el ${received[1]}`;
+      const visual = value.match(/^Visual (\d+) of (\d+)$/);
+      if (visual) return `Captura ${visual[1]} de ${visual[2]}`;
+      const compare = value.match(/^Compare \((\d+) views\)$/);
+      if (compare) return `Comparar (${compare[1]} vistas)`;
+      const summary = value.match(/^Open preview for “(.+)”$/);
+      if (summary) return `Abrir vista previa de «${summary[1]}»`;
+      const commit = value.match(/^Commit (.+)$/);
+      if (commit) return `Commit ${commit[1]}`;
+      const remaining = value.match(/^Show (\d+) more changes \((\d+) remaining\)$/);
+      if (remaining) return `Mostrar ${remaining[1]} cambios más (quedan ${remaining[2]})`;
+      const previewCheck = value.match(/^Checking (\d+) local previews?…$/);
+      if (previewCheck) return `Comprobando ${previewCheck[1]} ${Number(previewCheck[1]) === 1 ? 'vista previa local' : 'vistas previas locales'}…`;
+      const previewSummary = value.match(/^Checked (\d+) local previews?: (\d+) ready, (\d+) need attention, (\d+) need a manual check(.*)\.$/);
+      if (previewSummary) return `Comprobadas ${previewSummary[1]} ${Number(previewSummary[1]) === 1 ? 'vista previa local' : 'vistas previas locales'}: ${previewSummary[2]} listas, ${previewSummary[3]} requieren atención y ${previewSummary[4]} una comprobación manual${previewSummary[5].replace(/^ · (\d+) external links? skipped$/, (_, skipped) => ` · ${skipped} ${Number(skipped) === 1 ? 'enlace externo omitido' : 'enlaces externos omitidos'}`)}.`;
+      const exportCount = value.match(/^Downloaded a report with (\d+) changes?$/);
+      if (exportCount) return `Informe descargado con ${exportCount[1]} ${Number(exportCount[1]) === 1 ? 'cambio' : 'cambios'}`;
+      const removed = value.match(/^Removed (\d+) reviewed changes?$/);
+      if (removed) return `Se quitaron ${removed[1]} ${Number(removed[1]) === 1 ? 'cambio revisado' : 'cambios revisados'}`;
+      const diff = value.match(/^(\d+(?:\.\d+)?)% of pixels differ · (\d+) × (\d+)\. Changed pixels are magenta; matching pixels are dark green\.$/);
+      if (diff) return `Difiere el ${diff[1]} % de los píxeles · ${diff[2]} × ${diff[3]}. Los píxeles distintos aparecen en magenta; los que coinciden, en verde oscuro.`;
+      const revealRange = value.match(/^(\d+)% before, (\d+)% after$/);
+      if (revealRange) return `${revealRange[1]} % antes, ${revealRange[2]} % después`;
+      const markReviewed = value.match(/^Mark “(.+)” reviewed$/);
+      if (markReviewed) return `Marcar «${markReviewed[1]}» como revisado`;
+      const editEntry = value.match(/^Edit “(.+)”$/);
+      if (editEntry) return `Editar «${editEntry[1]}»`;
+      const deleteEntry = value.match(/^Delete “(.+)”$/);
+      if (deleteEntry) return `Borrar «${deleteEntry[1]}»`;
+      const changeEntry = value.match(/^Request changes to “(.+)”$/);
+      if (changeEntry) return `Pedir cambios en «${changeEntry[1]}»`;
+      const comparisonEntry = value.match(/^Compare before and after for “(.+)”( in (\d+) viewports)?$/);
+      if (comparisonEntry) return `Comparar antes y después de «${comparisonEntry[1]}»${comparisonEntry[3] ? ` en ${comparisonEntry[3]} tamaños de pantalla` : ''}`;
+      const comparisonGroup = value.match(/^Visual comparison for (.+)$/);
+      if (comparisonGroup) return `Comparativa visual de ${comparisonGroup[1]}`;
+      const diffUnavailable = value.match(/^Pixel diff is unavailable because the screenshots have different sizes \((\d+) × (\d+) and (\d+) × (\d+)\)\. Capture the same area at the same viewport size\.$/);
+      if (diffUnavailable) return `No se puede calcular la diferencia porque las capturas tienen tamaños distintos (${diffUnavailable[1]} × ${diffUnavailable[2]} y ${diffUnavailable[3]} × ${diffUnavailable[4]}). Captura la misma zona con el mismo tamaño de pantalla.`;
+      const matchingSizes = value.match(/^(.+): both screenshots match at (\d+) × (\d+) px\.$/);
+      if (matchingSizes) return `${matchingSizes[1]}: ambas capturas tienen el mismo tamaño (${matchingSizes[2]} × ${matchingSizes[3]} px).`;
+      const differentSizes = value.match(/^Different screenshot sizes: (.+) before (\d+) × (\d+), after (\d+) × (\d+)\. Each side shows its saved capture as-is; pixels visible in Before are part of the before image\. Capture the same route, viewport, and scroll position for the clearest comparison\.$/);
+      if (differentSizes) return `Las capturas tienen tamaños distintos: ${differentSizes[1]} antes ${differentSizes[2]} × ${differentSizes[3]}, después ${differentSizes[4]} × ${differentSizes[5]}. Cada lado muestra su captura original; lo que aparece en Antes ya forma parte de esa imagen. Para comparar mejor, captura la misma ruta, tamaño de pantalla y posición de desplazamiento.`;
+      const changedPixels = value.match(/^(.+): changed pixels are highlighted in magenta$/);
+      if (changedPixels) return `${changedPixels[1]}: los píxeles distintos aparecen en magenta`;
+      const screenshotCaption = value.match(/^(.+): before screenshot on the left, after screenshot on the right$/);
+      if (screenshotCaption) return `${screenshotCaption[1]}: captura anterior a la izquierda y posterior a la derecha`;
+      const sideCaption = value.match(/^(.+) (before|after) view$/);
+      if (sideCaption) return `${sideCaption[1]} · ${sideCaption[2] === 'before' ? 'vista anterior' : 'vista posterior'}`;
+      const diffAria = value.match(/^Pixel differences for (.+) screenshot for (.+)$/);
+      if (diffAria) return `Diferencias de píxeles en la captura ${diffAria[1]} de ${diffAria[2]}`;
+      const diffPercentage = value.match(/^Pixel differences for (.+): (\d+(?:\.\d+)?)% of pixels differ$/);
+      if (diffPercentage) return `Diferencias de píxeles en ${diffPercentage[1]}: difiere el ${diffPercentage[2]} %`;
+      const previewStatus = value.match(/^Preview health: (.+)$/);
+      if (previewStatus) return `Estado de la vista previa: ${previewStatus[1]}`;
+      return value;
+    }
+    function translateTree(root) {
+      if (locale !== 'es') return;
+      if (root.nodeType === Node.TEXT_NODE) {
+        translateTextNode(root);
+        return;
+      }
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const textNodes = [];
+      while (walker.nextNode()) textNodes.push(walker.currentNode);
+      for (const node of textNodes) translateTextNode(node);
+      for (const element of [root, ...(root.querySelectorAll ? root.querySelectorAll('*') : [])]) {
+        if (!(element instanceof Element)) continue;
+        for (const attribute of ['aria-label', 'aria-valuetext', 'placeholder', 'title']) {
+          const value = element.getAttribute(attribute);
+          if (value) {
+            const translated = translateLabel(value);
+            if (translated !== value) element.setAttribute(attribute, translated);
+          }
+        }
+      }
+    }
+    function translateTextNode(node) {
+      if (node.parentElement?.closest('[data-user-content]')) return;
+      const translated = translateLabel(node.nodeValue.trim());
+      if (translated !== node.nodeValue.trim()) node.nodeValue = node.nodeValue.replace(node.nodeValue.trim(), translated);
+    }
+    if (locale === 'es') {
+      document.documentElement.lang = 'es';
+      translateTree(document.body);
+      new MutationObserver(records => {
+        for (const record of records) {
+          if (record.type === 'childList') for (const node of record.addedNodes) translateTree(node);
+          else if (record.type === 'characterData') translateTextNode(record.target);
+          else translateTree(record.target);
+        }
+      }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label', 'aria-valuetext', 'placeholder', 'title'] });
+    }
     const savedOrder = readSetting('ai-qa-inbox.order', ['newest', 'oldest'], defaults.order);
     const savedFilter = readSetting('ai-qa-inbox.filter', ['all', 'pending', 'reviewed'], defaults.filter);
     const savedInterval = readSetting('ai-qa-inbox.auto-refresh', ['0', '5', '15', '30', '60', '120', '300'], defaults.autoRefresh);
@@ -586,19 +828,21 @@
     autoRefreshControl.value = savedInterval;
     searchControl.value = savedSearch;
     const isSettingsPage = location.pathname === '/settings';
-    const inboxTitle = `QA Inbox · ${document.querySelector('#project-name').textContent} · AI QA Inbox v@@VERSION@@`;
+    const projectName = document.querySelector('#project-name').textContent;
+    const dateLocale = locale === 'es' ? 'es-ES' : 'en-US';
+    const inboxTitle = `${locale === 'es' ? 'Bandeja de QA' : 'QA Inbox'} · ${projectName} · AI QA Inbox v@@VERSION@@`;
     const skipLink = document.querySelector('#skip-link');
     skipLink.href = isSettingsPage ? '#settings-page' : '#inbox-page';
     skipLink.textContent = isSettingsPage ? 'Skip to settings' : 'Skip to inbox';
     inboxPage.hidden = isSettingsPage;
     settingsPage.hidden = !isSettingsPage;
     document.body.classList.toggle('on-settings-page', isSettingsPage);
-    if (isSettingsPage) document.title = `Settings · ${document.querySelector('#project-name').textContent} · AI QA Inbox v@@VERSION@@`;
+    if (isSettingsPage) document.title = `${locale === 'es' ? 'Ajustes' : 'Settings'} · ${projectName} · AI QA Inbox v@@VERSION@@`;
     let pendingCount = 0;
     const pendingAlertIds = new Set();
     function updateDocumentTitle() {
       if (isSettingsPage) return;
-      document.title = document.hidden && pendingCount > 0 ? `(${pendingCount} pending) ${inboxTitle}` : inboxTitle;
+      document.title = document.hidden && pendingCount > 0 ? `(${pendingCount} ${locale === 'es' ? 'pendientes' : 'pending'}) ${inboxTitle}` : inboxTitle;
     }
     document.addEventListener('visibilitychange', () => {
       updateDocumentTitle();
@@ -747,11 +991,12 @@
     });
 
     resetSettingsButton.addEventListener('click', () => {
-      const cleared = clearSavedPreferences(['order', 'filter', 'auto-refresh', 'search', 'delete-mode', 'notifications']);
+      const cleared = clearSavedPreferences(['order', 'filter', 'auto-refresh', 'search', 'delete-mode', 'notifications', 'language']);
       orderControl.value = defaults.order;
       filterControl.value = defaults.filter;
       autoRefreshControl.value = defaults.autoRefresh;
       searchControl.value = defaults.search;
+      languageControl.value = 'auto';
       for (const control of deleteModeControls) control.checked = control.value === defaults.deleteMode;
       notificationsEnabled = defaults.notifications === 'on';
       renderNotificationSettings();
@@ -760,6 +1005,8 @@
       settingsSaved.classList.toggle('error', !cleared);
       settingsSaved.textContent = cleared ? 'All preferences reset to defaults'
         : 'Could not clear saved settings. The Inbox may keep its previous preferences.';
+      const browserLocale = navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
+      if (locale !== browserLocale) window.setTimeout(() => window.location.reload(), 500);
     });
 
     exportSettingsButton.addEventListener('click', () => {
@@ -770,6 +1017,7 @@
           autoRefresh: autoRefreshControl.value,
           deleteMode: deleteMode(),
           notifications: notificationsEnabled ? 'on' : 'off',
+          language: languageControl.value,
         });
         const blob = new Blob([JSON.stringify(backup, null, 2) + '\n'], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -793,7 +1041,7 @@
       try {
         if (file.size > 16_384) throw new Error('size');
         const backup = parsePreferencesBackup(await file.text());
-        const storageKeys = { order: 'order', filter: 'filter', autoRefresh: 'auto-refresh', deleteMode: 'delete-mode', notifications: 'notifications' };
+        const storageKeys = { order: 'order', filter: 'filter', autoRefresh: 'auto-refresh', deleteMode: 'delete-mode', notifications: 'notifications', language: 'language' };
         const preferenceKeys = Object.keys(backup).map(key => `ai-qa-inbox.${storageKeys[key]}`);
         let previous;
         try {
@@ -813,6 +1061,8 @@
         autoRefreshControl.value = backup.autoRefresh;
         for (const control of deleteModeControls) control.checked = control.value === backup.deleteMode;
         notificationsEnabled = backup.notifications === 'on';
+        const languageChanged = backup.language !== savedLanguage;
+        languageControl.value = backup.language;
         renderNotificationSettings();
         renderedSignature = null;
         visibleLimit = PAGE_SIZE;
@@ -820,6 +1070,7 @@
         settingsSaved.textContent = 'Imported preferences saved';
         scheduleRefresh();
         setBackupStatus('Settings imported. Your Inbox view has been updated.');
+        if (languageChanged) window.setTimeout(() => window.location.reload(), 500);
       } catch (error) {
         setBackupStatus(error.message === 'storage'
           ? 'Could not save imported settings. Your previous preferences were restored where possible.'
@@ -836,21 +1087,23 @@
     }
 
     function createPreferencesBackup(preferences) {
-      return { format: 'ai-qa-inbox-settings', version: 2, preferences };
+      return { format: 'ai-qa-inbox-settings', version: 3, preferences };
     }
 
     function parsePreferencesBackup(serialized) {
       const data = JSON.parse(serialized);
-      if (!data || data.format !== 'ai-qa-inbox-settings' || ![1, 2].includes(data.version) || !data.preferences || typeof data.preferences !== 'object' || Array.isArray(data.preferences)) throw new Error('format');
+      if (!data || data.format !== 'ai-qa-inbox-settings' || ![1, 2, 3].includes(data.version) || !data.preferences || typeof data.preferences !== 'object' || Array.isArray(data.preferences)) throw new Error('format');
       const preferences = data.preferences;
-      const allowedKeys = data.version === 1 ? ['order', 'filter', 'autoRefresh', 'deleteMode'] : ['order', 'filter', 'autoRefresh', 'deleteMode', 'notifications'];
+      const allowedKeys = data.version === 1 ? ['order', 'filter', 'autoRefresh', 'deleteMode'] : data.version === 2 ? ['order', 'filter', 'autoRefresh', 'deleteMode', 'notifications'] : ['order', 'filter', 'autoRefresh', 'deleteMode', 'notifications', 'language'];
       if (Object.keys(preferences).length !== allowedKeys.length || Object.keys(preferences).some(key => !allowedKeys.includes(key))) throw new Error('keys');
       if (!['newest', 'oldest'].includes(preferences.order)
         || !['all', 'pending', 'reviewed'].includes(preferences.filter)
         || !['0', '5', '15', '30', '60', '120', '300'].includes(preferences.autoRefresh)
         || !['confirm', 'immediate', 'reviewed'].includes(preferences.deleteMode)
-        || data.version === 2 && !['off', 'on'].includes(preferences.notifications)) throw new Error('values');
+        || data.version >= 2 && !['off', 'on'].includes(preferences.notifications)
+        || data.version === 3 && !['auto', 'en', 'es'].includes(preferences.language)) throw new Error('values');
       if (data.version === 1) preferences.notifications = 'off';
+      if (data.version < 3) preferences.language = 'auto';
       return preferences;
     }
 
@@ -883,7 +1136,7 @@
     }
 
     function syncPreferencesFromStorage(event) {
-      const keys = ['ai-qa-inbox.order', 'ai-qa-inbox.filter', 'ai-qa-inbox.auto-refresh', 'ai-qa-inbox.search', 'ai-qa-inbox.delete-mode', 'ai-qa-inbox.notifications'];
+      const keys = ['ai-qa-inbox.order', 'ai-qa-inbox.filter', 'ai-qa-inbox.auto-refresh', 'ai-qa-inbox.search', 'ai-qa-inbox.delete-mode', 'ai-qa-inbox.notifications', 'ai-qa-inbox.language'];
       if (event.storageArea && event.storageArea !== localStorage) return;
       if (event.key !== null && !keys.includes(event.key)) return;
       const viewChanged = event.key === null || ['ai-qa-inbox.order', 'ai-qa-inbox.filter', 'ai-qa-inbox.search'].includes(event.key);
@@ -895,6 +1148,7 @@
       const savedDeleteMode = readSetting('ai-qa-inbox.delete-mode', ['confirm', 'immediate', 'reviewed'], defaults.deleteMode);
       for (const control of deleteModeControls) control.checked = control.value === savedDeleteMode;
       notificationsEnabled = readSetting('ai-qa-inbox.notifications', ['off', 'on'], defaults.notifications) === 'on';
+      if (readSetting('ai-qa-inbox.language', ['auto', 'en', 'es'], 'auto') !== savedLanguage) window.location.reload();
       renderNotificationSettings();
       if (viewChanged) {
         visibleLimit = PAGE_SIZE;
@@ -904,6 +1158,16 @@
       if (refreshChanged) scheduleRefresh();
     }
     window.addEventListener('storage', syncPreferencesFromStorage);
+    languageControl?.addEventListener('change', () => {
+      try { localStorage.setItem('ai-qa-inbox.language', languageControl.value); }
+      catch {
+        languageControl.value = savedLanguage;
+        settingsSaved.classList.add('error');
+        settingsSaved.textContent = 'Could not save this setting. It will not carry over to the Inbox.';
+        return;
+      }
+      window.location.reload();
+    });
 
     function signature(entries) {
       return JSON.stringify(entries) + orderControl.value + filterControl.value + normalizeSearch(searchControl.value);
@@ -1329,8 +1593,8 @@
         inboxLoadFailed = false;
         hasLoaded = true;
         const updatedAt = new Date();
-        lastUpdated.textContent = `Updated at ${updatedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
-        lastUpdated.title = updatedAt.toLocaleString();
+        lastUpdated.textContent = `Updated at ${updatedAt.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}`;
+        lastUpdated.title = updatedAt.toLocaleString(dateLocale);
         status.classList.remove('error');
         renderEntries(entries);
         if (recovered) status.textContent = 'Inbox connection restored; the latest changes are loaded.';
@@ -1876,14 +2140,14 @@
       const checkbox = document.createElement('input'); checkbox.className = 'check'; checkbox.type = 'checkbox'; checkbox.checked = Boolean(entry.reviewed); checkbox.setAttribute('aria-label', `Mark “${entry.summary}” reviewed`);
       const checkTarget = document.createElement('label'); checkTarget.className = 'check-target'; checkTarget.append(checkbox);
       const content = document.createElement('div');
-      const summary = document.createElement('h2'); summary.className = 'summary'; summary.textContent = entry.summary;
+      const summary = document.createElement('h2'); summary.className = 'summary'; summary.dataset.userContent = ''; summary.textContent = entry.summary;
       const meta = document.createElement('div'); meta.className = 'meta';
       const received = document.createElement('time'); received.className = 'entry-time';
       if (Number.isSafeInteger(entry.created_at) && entry.created_at > 0) {
         const receivedAt = new Date(entry.created_at);
         received.dateTime = receivedAt.toISOString();
-        received.textContent = `Added ${receivedAt.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}`;
-        received.title = receivedAt.toLocaleString();
+        received.textContent = `Added ${receivedAt.toLocaleString(dateLocale, { dateStyle: 'medium', timeStyle: 'short' })}`;
+        received.title = receivedAt.toLocaleString(dateLocale);
       } else {
         received.textContent = 'Date unavailable';
       }
@@ -1893,7 +2157,7 @@
       meta.append(link);
       const preview = previewHealth.get(entry.id);
       if (preview?.url === entry.url) {
-        const checkedTime = new Date(preview.checkedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const checkedTime = new Date(preview.checkedAt).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
         const isExpired = preview.expired || Date.now() - preview.checkedAt >= PREVIEW_HEALTH_MAX_AGE_MS;
         const previewLabel = isExpired ? `Recheck · ${checkedTime}`
           : preview.severity === 'PASS' ? `Preview ready · ${checkedTime}`
@@ -1910,7 +2174,7 @@
         meta.append(previewBadge);
       }
       if (entry.commit_ref) {
-        const commit = document.createElement('code'); commit.textContent = entry.commit_ref; commit.setAttribute('aria-label', `Commit ${entry.commit_ref}`);
+        const commit = document.createElement('code'); commit.dataset.userContent = ''; commit.textContent = entry.commit_ref; commit.setAttribute('aria-label', `Commit ${entry.commit_ref}`);
         if (entry.commit_url) {
           const commitLink = document.createElement('a'); commitLink.className = 'commit-link'; commitLink.href = entry.commit_url; commitLink.target = '_blank'; commitLink.rel = 'noopener noreferrer'; commitLink.setAttribute('aria-label', `Open commit ${entry.commit_ref}`);
           commitLink.append(commit); meta.append(commitLink);
@@ -1937,7 +2201,7 @@
       if (entry.review_feedback?.trim()) {
         const note = document.createElement('details'); note.className = 'review-feedback'; note.open = true;
         const heading = document.createElement('summary'); heading.textContent = 'Reviewer feedback for the agent';
-        const text = document.createElement('p'); text.textContent = entry.review_feedback;
+        const text = document.createElement('p'); text.dataset.userContent = ''; text.textContent = entry.review_feedback;
         note.append(heading, text); content.append(note);
       }
       const hasImage = Boolean(entry.image_url || entry.before_image_url || entry.visuals?.length);
@@ -1947,14 +2211,14 @@
         const toggle = document.createElement('summary'); toggle.textContent = entry.details?.trim() ? hasComparison ? 'Details & visual comparison' : hasImage ? 'Details & screenshot' : 'Details' : hasComparison ? captures.length > 1 ? `${captures.length} visual comparisons` : 'Before / after' : 'Screenshot';
         details.append(toggle);
         if (entry.details?.trim()) {
-          const description = document.createElement('p'); description.textContent = entry.details;
+          const description = document.createElement('p'); description.dataset.userContent = ''; description.textContent = entry.details;
           details.append(description);
         }
         if (hasComparison) {
           const comparison = document.createElement('div'); comparison.className = 'visual-comparison'; comparison.setAttribute('role', 'group'); comparison.setAttribute('aria-label', `Visual comparison for ${entry.summary}`);
           for (const capture of captures) {
             const set = document.createElement('section'); set.className = 'visual-set';
-            const title = document.createElement('h3'); title.className = 'visual-set-title'; title.textContent = capture.label;
+            const title = document.createElement('h3'); title.className = 'visual-set-title'; title.dataset.userContent = ''; title.textContent = capture.label;
             const pair = document.createElement('div'); pair.className = 'visual-set-images';
             for (const [label, url, panelClass] of [['Before', capture.before_image_url, 'before'], ['After', capture.image_url, 'after']]) {
               const panel = document.createElement('figure'); panel.className = `visual-panel ${panelClass}`;

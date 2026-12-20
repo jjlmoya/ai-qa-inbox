@@ -32,11 +32,11 @@ npx ai-qa-inbox serve
 
 <table>
   <tr>
-    <td width="50%"><a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="Bandeja de AI QA Inbox con una entrega pendiente y acciones de revisión" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
-    <td width="50%"><a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador visual Before, After, Reveal y Diff con la acción para marcar la entrega como revisada" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Before, After, Reveal arrastrable y píxeles cambiados; marca la entrega como revisada desde el mismo visor.</p></td>
+    <td width="50%"><a href="docs/images/dashboard-es.png"><img src="docs/images/dashboard-es.png" alt="Bandeja de AI QA Inbox en español con una entrega pendiente, evidencia visual y comentarios" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
+    <td width="50%"><a href="docs/images/comparison-es.png"><img src="docs/images/comparison-es.png" alt="Comparador visual en español con modos Antes, Después, Deslizar y Diferencias" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Alterna Antes y Después, arrastra Deslizar e inspecciona los píxeles que cambiaron.</p></td>
   </tr>
-  <tr><td colspan="2" align="center"><a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="Ajustes de borrado, orden, estado y actualización automática" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
-  <tr><td colspan="2" align="center"><a href="docs/images/first-run.png"><img src="docs/images/first-run.png" alt="Bandeja vacía con la guía desplegada para crear una entrega de prueba sin conectar un agente" width="80%"></a><br><strong>Prueba el ciclo antes de conectar un agente</strong> · Copia un comando para tu vista previa y vuelve a la bandeja para revisar el cambio.</td></tr>
+  <tr><td colspan="2" align="center"><a href="docs/images/settings-es.png"><img src="docs/images/settings-es.png" alt="Ajustes de AI QA Inbox en español para borrado, orden, idioma, avisos y copias" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
+  <tr><td colspan="2" align="center"><a href="docs/images/first-run-es.png"><img src="docs/images/first-run-es.png" alt="Bandeja vacía en español con la guía desplegada para crear una entrega de prueba sin conectar un agente" width="80%"></a><br><strong>Prueba el ciclo antes de conectar un agente</strong> · Copia un comando para tu vista previa y vuelve a la bandeja para revisar el cambio.</td></tr>
 </table>
 
 <table>
@@ -174,7 +174,7 @@ La bandeja vacía también incluye **Try a handoff without an agent**: abre el b
   <tr><th align="left">ATAJO DE TECLADO</th><td>Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</td></tr>
 </table>
 
-<a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador con modos Before, After, Reveal y Diff" width="100%"></a>
+<a href="docs/images/comparison-es.png"><img src="docs/images/comparison-es.png" alt="Comparador con modos Antes, Después, Deslizar y Diferencias" width="100%"></a>
 
 #### Encuentra la entrega
 
@@ -239,14 +239,19 @@ Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs lo
 </details>
 
 <details>
-  <summary><strong>05 / La copia</strong> · Lleva tus preferencias contigo</summary>
-  <p>Exporta e importa preferencias JSON en otro navegador o dirección local. El archivo no incluye permisos, búsqueda, cola ni capturas. Las pestañas del mismo origen local se sincronizan.</p>
+  <summary><strong>05 / El idioma</strong> · Una bandeja que te resulte familiar</summary>
+  <p>Elige español, inglés o <strong>Automático</strong> para seguir el idioma del navegador. La bandeja, los ajustes, las acciones y el comparador cambian juntos; los resúmenes, pruebas, comentarios y etiquetas de capturas se conservan tal como los escribió el agente.</p>
+</details>
+
+<details>
+  <summary><strong>06 / La copia</strong> · Lleva tus preferencias contigo</summary>
+  <p>Exporta e importa preferencias JSON, incluido el idioma, en otro navegador o dirección local. El archivo no incluye permisos, búsqueda, cola ni capturas. Las pestañas del mismo origen local se sincronizan.</p>
 </details>
 
 <table>
   <tr><th align="left" width="23%">IMPORTA CON CONFIANZA</th><td>Importar valida el archivo completo antes de aplicarlo. La preferencia de avisos se transfiere, pero el permiso del navegador no: tendrás que habilitarla en ese navegador.</td></tr>
   <tr><th align="left">LOS DATOS PERSISTEN</th><td>La cola, las capturas y las marcas de revisión permanecen en el proyecto y sobreviven a recargas y reinicios. La bandeja indica si no puede guardar la búsqueda o las preferencias.</td></tr>
-  <tr><th align="left">VUELVE AL INICIO</th><td><strong>Reset to defaults</strong> restaura valores iniciales y limpia la búsqueda guardada.</td></tr>
+  <tr><th align="left">VUELVE AL INICIO</th><td><strong>Reset to defaults</strong> restaura valores iniciales, vuelve al idioma automático y limpia la búsqueda guardada.</td></tr>
 </table>
 
 ## 04 / Comparar sin perder el contexto
