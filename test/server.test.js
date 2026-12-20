@@ -200,6 +200,14 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   assert.match(runInit('--agent', 'codex'), /Kept existing agent skill for Codex/);
   assert.match(runInit('--agent', 'gemini'), /Kept existing agent skill for Gemini CLI/);
 
+  const rooSkillPath = join(initProject, '.roo', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  assert.match(runInit('--agent', 'roo'), /Installed agent skill for Roo Code/);
+  assert.equal(readFileSync(rooSkillPath, 'utf8'), bundledSkill);
+  writeFileSync(rooSkillPath, 'custom Roo Code skill');
+  assert.match(runInit('--agent', 'roo'), /Kept existing agent skill for Roo Code/);
+  assert.match(runInit('--agent', 'roo', '--update-skill'), /Updated agent skill for Roo Code/);
+  assert.equal(readFileSync(rooSkillPath, 'utf8'), bundledSkill);
+
   const opencodeSkillPath = join(initProject, '.opencode', 'skills', 'ai-qa-inbox', 'SKILL.md');
   assert.match(runInit('--agent', 'opencode'), /Installed agent skill for OpenCode/);
   assert.equal(readFileSync(opencodeSkillPath, 'utf8'), bundledSkill);
@@ -230,7 +238,7 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
 
 test('CLI subcommand help shows relevant options without parsing them as arguments', () => {
   assert.match(execFileSync(process.execPath, [cli, '--help'], { cwd: project, encoding: 'utf8' }), /ai-qa-inbox doctor/);
-  assert.match(execFileSync(process.execPath, [cli, 'init', '--help'], { cwd: project, encoding: 'utf8' }), /agents\|codex\|gemini\|opencode\|claude/);
+  assert.match(execFileSync(process.execPath, [cli, 'init', '--help'], { cwd: project, encoding: 'utf8' }), /agents\|codex\|gemini\|roo\|opencode\|claude/);
   const output = execFileSync(process.execPath, [cli, 'add', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(output, /Usage: ai-qa-inbox add/);
   assert.match(output, /--details-file <path>/);
@@ -312,10 +320,12 @@ test('doctor checks project setup without creating or changing files', () => {
 
   runInit('--agent', 'claude');
   const claudeSkill = join(doctorProject, '.claude', 'skills', 'ai-qa-inbox', 'SKILL.md');
+  runInit('--agent', 'roo');
   runInit('--agent', 'opencode');
   runInit('--agent', 'cursor');
   runInit('--agent', 'cline');
   assert.match(runDoctor(), /installed OpenCode skill matches this package/);
+  assert.match(runDoctor(), /installed Roo Code skill matches this package/);
   assert.match(runDoctor(), /installed Claude Code skill matches this package/);
   assert.match(runDoctor(), /installed Cursor skill matches this package/);
   assert.match(runDoctor(), /installed Cline skill matches this package/);
@@ -1455,6 +1465,7 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   const setupPrompt = emptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Agent setup prompt').value;
   assert.match(setupPrompt, /init --agent codex.*Codex/);
   assert.match(setupPrompt, /init --agent gemini.*Gemini CLI/);
+  assert.match(setupPrompt, /init --agent roo.*Roo Code/);
   assert.match(setupPrompt, /init --agent opencode.*OpenCode/);
   assert.match(setupPrompt, /init --agent claude.*Claude Code/);
   assert.match(setupPrompt, /npx ai-qa-inbox init --agent copilot.*GitHub Copilot/);

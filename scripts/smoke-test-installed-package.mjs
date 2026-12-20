@@ -61,10 +61,11 @@ try {
   runCli(['doctor']);
 
   const initHelp = runCli(['init', '--help']);
-  if (/--agent agents\|codex\|gemini\|opencode\|claude\|copilot\|cursor\|cline/.test(initHelp)) {
+  if (/--agent agents\|codex\|gemini\|roo\|opencode\|claude\|copilot\|cursor\|cline/.test(initHelp)) {
     const skillTargets = [
       ['codex', '.agents/skills'],
       ['gemini', '.agents/skills'],
+      ['roo', '.roo/skills'],
       ['opencode', '.opencode/skills'],
       ['claude', '.claude/skills'],
       ['copilot', '.github/skills'],
@@ -76,7 +77,7 @@ try {
       assert.ok(existsSync(join(project, directory, 'ai-qa-inbox', 'SKILL.md')), `The installed package did not create its ${agent} skill.`);
     }
     const doctorOutput = runCli(['doctor']);
-    for (const label of ['Agent Skill', 'OpenCode skill', 'Claude Code skill', 'GitHub Copilot skill', 'Cursor skill', 'Cline skill']) {
+    for (const label of ['Agent Skill', 'Roo Code skill', 'OpenCode skill', 'Claude Code skill', 'GitHub Copilot skill', 'Cursor skill', 'Cline skill']) {
       assert.ok(doctorOutput.includes(`The installed ${label} matches this package`), `doctor did not verify the installed ${label}.`);
     }
   }
