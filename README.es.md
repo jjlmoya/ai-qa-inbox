@@ -45,7 +45,7 @@ npx ai-qa-inbox serve
   </tr>
 </table>
 
-<a href="docs/images/change-receipt.svg"><img src="docs/images/change-receipt.svg" alt="Recibo visual de una entrega con resumen, enlace de vista previa, pasos de prueba, capturas antes y después, commit y comentarios" width="100%"></a>
+<a href="docs/images/change-receipt-es.svg"><img src="docs/images/change-receipt-es.svg" alt="Recibo visual de una entrega con resumen, enlace de vista previa, pasos de prueba, capturas antes y después, commit y comentarios" width="100%"></a>
 
 <p align="center"><strong>Cada cambio terminado deja su recibo de revisión.</strong><br>Retoma el trabajo donde lo dejó el agente, con el contexto necesario para decidir.</p>
 

@@ -6,7 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
-- Put the four-command quick start above the README tour, use visual handoff maps in both languages, and open the Settings guide as separate, skimmable control panels.
+- Put the four-command quick start above the README tour, localize the handoff illustrations, and open the Settings guide as separate, skimmable control panels.
 
 ## [0.16.0] - 2026-12-20
 
