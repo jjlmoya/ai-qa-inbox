@@ -31,6 +31,10 @@
 
 <p align="center"><strong>Cada cambio terminado deja su recibo de revisión.</strong><br>Retoma el trabajo donde lo dejó el agente, con el contexto necesario para decidir.</p>
 
+<p align="center"><code>01 · EL CAMBIO</code> &nbsp; → &nbsp; <code>02 · LAS PRUEBAS</code> &nbsp; → &nbsp; <code>03 · TU DECISIÓN</code></p>
+
+<blockquote><strong>La unidad útil no es un mensaje de «hecho». Es un cambio que puedes revisar de verdad.</strong><br>AI QA Inbox da a cada entrega un lugar donde llegar, un rastro que seguir y una forma clara de responder.</blockquote>
+
 ## Una forma mejor de decir «hecho»
 
 | **01 / ENTREGA** | **02 / ORDENA** | **03 / COMPRUEBA** | **04 / CIERRA EL CICLO** |
@@ -68,7 +72,7 @@
   </table>
 </details>
 
-## Empezar
+## <a id="empezar"></a>01 / Empezar
 
 <table><tr><th colspan="4" align="left">⚡ Cuatro comandos. Tu primer ciclo de revisión.</th></tr><tr><td align="center"><strong>01 · AÑÁDELO</strong><br>Dependencia de desarrollo</td><td align="center"><strong>02 · ENSÉÑALO</strong><br>Instala la skill</td><td align="center"><strong>03 · REVÍSALO</strong><br>Busca problemas de setup</td><td align="center"><strong>04 · ÁBRELO</strong><br>Inicia la bandeja local</td></tr></table>
 
@@ -85,7 +89,7 @@ npx ai-qa-inbox serve
 
 Para scripts o agentes que necesiten actuar sobre problemas de configuración, usa `npx ai-qa-inbox doctor --previews --json`. Cada comprobación devuelve un código estable y un paso de recuperación opcional; si hay fallos, el comando termina con código 1.
 
-## El ciclo de revisión
+## <a id="el-ciclo-de-revisión"></a>02 / El ciclo de revisión
 
 <p align="center"><strong>Tres pasos. Sin arqueología.</strong><br>Recibe la entrega → recupera las pruebas → toma la decisión.</p>
 
@@ -97,30 +101,57 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 | **02 · Tú revisas** | Abres la vista previa, sigues las instrucciones y comparas la zona modificada. |
 | **03 · Decides** | Marcas el cambio como revisado o dejas comentarios para la siguiente iteración. |
 
+### A — El agente deja el rastro
+
+Cada entrega reúne tres piezas. El agente puede incluir capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.
+
 <table>
-  <tr><th align="left" width="23%">ENCUENTRA EL CAMBIO</th><td>Busca por resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL.<br><br>Cada palabra puede coincidir en cualquier parte y se ignoran los acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.<br><br>La bandeja indica cuándo llegó cada entrega; también puede incluir capturas y una referencia al commit.</td></tr>
+  <tr><td align="center" width="33%"><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</td><td align="center" width="33%"><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</td><td align="center" width="33%"><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</td></tr>
+</table>
+
+### B — Tú revisas a tu ritmo
+
+<table>
+  <tr><th align="left" width="23%">ENCUENTRA EL CAMBIO</th><td>Busca resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL.<br><br>Cada palabra puede coincidir en cualquier parte y se ignoran los acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</td></tr>
 </table>
 
 <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador con modos Before, After, Reveal y Diff" width="100%"></a>
 
-<table>
-  <tr><th align="left" width="23%">MANTÉN EL RITMO</th><td>La bandeja muestra primero 50 cambios; <strong>Show more changes</strong> carga más.<br><br>La búsqueda y la exportación siguen incluyendo todos los resultados. Si una búsqueda no encuentra nada, límpiala desde el estado vacío. Si el filtro de estado oculta entregas, cámbialo en <strong>Settings</strong>.</td></tr>
-  <tr><th align="left">COMPRUEBA LA PREVIEW</th><td>Pulsa <strong>Check previews</strong> antes de revisar para comprobar juntas las URLs locales visibles.<br><br>Cada entrega muestra si la vista previa respondió, necesita atención o requiere una comprobación manual, con su hora. Al minuto cambia a <strong>Recheck</strong>, para que un resultado antiguo no parezca vigente.<br><br>Omite enlaces externos, comprueba una sola vez las URLs repetidas y nunca edita las entregas.</td></tr>
-  <tr><th align="left">COMPARA SIN PERDERTE</th><td><strong>Compare</strong> abre el visor sin que pierdas tu sitio en la bandeja. Dentro puedes ampliar <strong>Change notes &amp; test steps</strong> y alternar entre pares de distintos tamaños de pantalla.<br><br>Usa <strong>Previous visual change</strong> y <strong>Next visual change</strong> para revisar la siguiente entrega visual sin volver a la lista; respeta la búsqueda, el estado y el orden actuales.<br><br>En Reveal, arrastra la divisoria con ratón o dedo. Las flechas mueven la línea o cambian de imagen. Pulsa una captura para abrir directamente ese lado.</td></tr>
-  <tr><th align="left">CIERRA O DEVUELVE</th><td>Marca la entrega como revisada, deja una nota con <strong>Request changes</strong>, exporta la vista a un informe Markdown o limpia los cambios revisados. El agente lee comentarios pendientes con <code>ai-qa-inbox feedback</code>.<br><br>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. <strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión.<br><br><strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</td></tr>
-</table>
+#### Encuentra la entrega
 
-## Configura la bandeja a tu gusto
+La búsqueda recorre resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada palabra puede coincidir en cualquier parte; los acentos no cambian el resultado. Pulsa **/**, **Ctrl+K** o **⌘K** para buscar y **Escape** para limpiar.
+
+La bandeja carga 50 cambios cada vez. **Show more changes** trae el siguiente grupo; la búsqueda y la exportación siguen cubriendo todos los resultados. Si no aparece nada, limpia la búsqueda desde el estado vacío o cambia el filtro de estado en **Settings**.
+
+#### Comprueba la vista previa
+
+Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs locales visibles. Cada entrega muestra el resultado y la hora: responde, necesita atención o requiere comprobación manual.
+
+Al minuto, el resultado pasa a **Recheck** para que una comprobación antigua no parezca actual. Se omiten enlaces externos, las URLs repetidas se comprueban una sola vez y la comprobación nunca modifica entregas.
+
+#### Compara sin perderte
+
+**Compare** abre el visor y conserva tu sitio en la bandeja. Amplía **Change notes & test steps** para leer el contexto, alterna entre pares de escritorio y móvil y marca o reabre la entrega como pendiente de revisión desde ahí mismo.
+
+**Previous visual change** y **Next visual change** recorren las entregas visibles según la búsqueda, estado y orden actuales. En Reveal, arrastra la divisoria con ratón o dedo; las flechas la mueven o cambian de imagen. Pulsa una captura para abrir directamente ese lado.
+
+#### Cierra el ciclo
+
+Marca la entrega como revisada, deja una nota con **Request changes**, exporta la vista a un informe Markdown o limpia los cambios revisados. El agente lee comentarios pendientes con `ai-qa-inbox feedback`.
+
+El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. **Undo delete** recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. **Clear reviewed** elimina en bloque de forma permanente y siempre pide confirmación.
+
+## <a id="configura-la-bandeja-a-tu-gusto"></a>03 / Configura la bandeja a tu gusto
 
 La página independiente de **Settings** mantiene las preferencias juntas y fuera de la vista principal:
 
 | Área | Qué puedes ajustar |
 | --- | --- |
-| **Bandeja** | Estado inicial: todo, pendiente o revisado; orden más nuevo o más antiguo primero. |
-| **Ritmo** | Actualización automática apagada o entre 5 segundos y 5 minutos. Los avisos de escritorio genéricos siguen ese intervalo y se pausan si lo apagas. |
-| **Avisos** | Son opcionales y solo entonces el navegador pide permiso. El mensaje no incluye resumen ni URL de vista previa. El título de la pestaña puede mostrar cuántos cambios quedan pendientes. |
-| **Borrado** | Preguntar antes, borrar al instante o eliminar al marcar revisado. Undo recupera la última eliminación individual durante 30 segundos. Borrar en bloque los revisados siempre pide confirmación. |
-| **Copia de preferencias** | Exporta e importa preferencias JSON en otro navegador o dirección local. No incluye permisos, búsqueda, cola ni capturas. Las preferencias se sincronizan entre pestañas abiertas del mismo origen local. |
+| **01 / Bandeja** | Estado inicial: todo, pendiente o revisado. Orden: más nuevo o más antiguo primero. |
+| **02 / Ritmo** | Actualización automática apagada o entre 5 segundos y 5 minutos. Los avisos genéricos siguen ese intervalo y se pausan si lo apagas. |
+| **03 / Avisos** | Opcionales; el navegador solo pide permiso al activarlos. El mensaje no incluye resumen ni URL. La pestaña puede mostrar cuántos cambios quedan pendientes. |
+| **04 / Borrado** | Preguntar antes, borrar al instante o eliminar al marcar revisado. Undo recupera la última eliminación individual durante 30 segundos. El borrado en bloque siempre pide confirmación. |
+| **05 / Copia** | Exporta e importa preferencias JSON en otro navegador o dirección local. No incluye permisos, búsqueda, cola ni capturas. Las pestañas del mismo origen local se sincronizan. |
 
 <table>
   <tr><th align="left" width="23%">IMPORTA CON CONFIANZA</th><td>Importar valida el archivo completo antes de aplicarlo. La preferencia de avisos se transfiere, pero el permiso del navegador no: tendrás que habilitarla en ese navegador.</td></tr>
@@ -128,9 +159,15 @@ La página independiente de **Settings** mantiene las preferencias juntas y fuer
   <tr><th align="left">VUELVE AL INICIO</th><td><strong>Reset to defaults</strong> restaura valores iniciales y limpia la búsqueda guardada.</td></tr>
 </table>
 
-## Comparar sin perder el contexto
+## <a id="comparar-sin-perder-el-contexto"></a>04 / Comparar sin perder el contexto
 
-Cada pareja de capturas tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
+<blockquote><strong>Una comparación visual es un experimento pequeño y repetible.</strong><br>Misma zona, misma ruta, mismo tamaño de pantalla. Un cambio intencional entre ambas capturas.</blockquote>
+
+<table>
+  <tr><td align="center" width="33%"><strong>01 · ANTES</strong><br>Captura la zona antes de editar.</td><td align="center" width="33%"><strong>02 · CAMBIO</strong><br>El agente modifica el componente.</td><td align="center" width="33%"><strong>03 · DESPUÉS</strong><br>Captura de nuevo esa misma zona.</td></tr>
+</table>
+
+Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos, marcar o reabrir la entrega como pendiente de revisión y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
 
 | Modo | Para qué sirve |
 | --- | --- |
@@ -188,7 +225,7 @@ npx ai-qa-inbox add --summary "Mejorar el responsive del perfil" --url http://lo
 
 </details>
 
-## Conecta tu agente
+## <a id="conecta-tu-agente"></a>05 / Conecta tu agente
 
 `init` instala la skill integrada en `.agents/skills/ai-qa-inbox/`, compartida por Codex y reconocida por GitHub Copilot, Gemini CLI y Cursor. También puedes usar la carpeta nativa de tu agente:
 
@@ -216,7 +253,7 @@ npx ai-qa-inbox init --update-skill
 
 El prompt **Copy agent setup prompt** de la bandeja vacía también copia las instrucciones completas; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente.
 
-## Comandos, requisitos y privacidad
+## <a id="comandos-requisitos-y-privacidad"></a>06 / Comandos, requisitos y privacidad
 
 La [referencia de comandos](docs/commands.md) documenta cada opción. El CLI incluye `init`, `doctor`, `feedback`, `add`, `update`, `capture`, `serve` y `clear`. Para ayuda rápida: `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox feedback`, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, `npx ai-qa-inbox capture --help` y `npx ai-qa-inbox --version`.
 
