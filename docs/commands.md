@@ -14,17 +14,18 @@ npx ai-qa-inbox init --agent cline
 npx ai-qa-inbox init --agent codex
 npx ai-qa-inbox init --agent gemini
 npx ai-qa-inbox init --agent roo
+npx ai-qa-inbox init --agent devin
 npx ai-qa-inbox init --agent opencode
 ```
 
-Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`, shared by Codex and recognized by Gemini CLI, GitHub Copilot, Cursor, and OpenCode. Pass `--agent codex` or `--agent gemini` to name the shared target explicitly. Use `--agent roo`, `opencode`, `claude`, `copilot`, `cursor`, or `cline` to use the native `.roo/skills/`, `.opencode/skills/`, `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, or `.cline/skills/` folder. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
+Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`, shared by Codex and recognized by Gemini CLI, GitHub Copilot, Cursor, OpenCode, and Devin Desktop. Pass `--agent codex` or `--agent gemini` to name the shared target explicitly. Use `--agent roo`, `devin`, `opencode`, `claude`, `copilot`, `cursor`, or `cline` to use the native `.roo/skills/`, `.devin/skills/`, `.opencode/skills/`, `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, or `.cline/skills/` folder. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
 
 ```sh
 npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
 
-The explicit flag replaces the existing project copy of the skill in the selected agent folder with the version bundled in the newly installed package. See [Claude Code's skills guide](https://code.claude.com/docs/en/skills), [GitHub Copilot's skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [Gemini CLI's skills guide](https://geminicli.com/docs/cli/skills/), [Roo Code's skills guide](https://docs.roocode.com/features/skills), [Cursor's Agent Skills guide](https://cursor.com/docs/context/skills), [Cline's skills guide](https://docs.cline.bot/customization/skills), and [OpenCode's skills guide](https://opencode.ai/docs/skills/) for discovery behavior.
+The explicit flag replaces the existing project copy of the skill in the selected agent folder with the version bundled in the newly installed package. See [Claude Code's skills guide](https://code.claude.com/docs/en/skills), [GitHub Copilot's skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [Gemini CLI's skills guide](https://geminicli.com/docs/cli/skills/), [Roo Code's skills guide](https://docs.roocode.com/features/skills), [Devin Desktop's customization guide](https://docs.devin.ai/desktop/devin-local/customizations), [Cursor's Agent Skills guide](https://cursor.com/docs/context/skills), [Cline's skills guide](https://docs.cline.bot/customization/skills), and [OpenCode's skills guide](https://opencode.ai/docs/skills/) for discovery behavior.
 
 If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain. If clipboard access is blocked, the prompt opens selected for manual copying.
 
