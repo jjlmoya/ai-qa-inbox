@@ -1285,6 +1285,15 @@ test('Inbox pages visible changes in batches without limiting search or export d
   assert.deepEqual(Array.from(result), [50, 100, 123]);
 });
 
+test('Inbox keeps row actions grouped separately from metadata on mobile', () => {
+  const dashboard = readDashboard();
+  assert.match(dashboard, /const actions = document\.createElement\('div'\); actions\.className = 'entry-actions'/);
+  assert.match(dashboard, /actions\.append\(compare\)[\s\S]*actions\.append\(edit\)[\s\S]*actions\.append\(feedback\)[\s\S]*actions\.append\(remove\)/);
+  assert.match(dashboard, /content\.append\(summary, meta, actions\)/);
+  assert.match(dashboard, /\.entry-actions \{ display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; \}/);
+  assert.match(dashboard, /\.row \.entry-actions \{ justify-content: flex-start; \}/);
+});
+
 test('Inbox order uses arrival timestamps and keeps unknown legacy dates at the oldest end', () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('function orderedVisibleEntries(');

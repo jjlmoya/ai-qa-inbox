@@ -173,6 +173,26 @@ try {
     assert.ok((await untrustedRow.textContent()).includes(fixture[0].summary), `${viewport.name}: agent text must render literally`);
     assert.equal(await untrustedRow.locator('img[onerror], svg[onload]').count(), 0, `${viewport.name}: agent text must not create active HTML`);
     assert.equal(await page.evaluate(() => window.__qaInboxXss), undefined, `${viewport.name}: untrusted agent text must not execute`);
+    const rowActions = page.locator(`[data-id="${entryId}"] .entry-actions`);
+    assert.equal(await rowActions.locator('button').count(), 4, `${viewport.name}: keep Compare, Edit, feedback, and Delete in one action group`);
+    const actionLayout = await rowActions.evaluate(element => {
+      const bounds = element.getBoundingClientRect();
+      const metadata = element.parentElement.querySelector('.meta').getBoundingClientRect();
+      return {
+        left: bounds.left,
+        right: bounds.right,
+        top: bounds.top,
+        metadataBottom: metadata.bottom,
+        overflow: element.scrollWidth > element.clientWidth,
+        buttonHeights: Array.from(element.querySelectorAll('button'), button => button.getBoundingClientRect().height),
+      };
+    });
+    assert.ok(!actionLayout.overflow, `${viewport.name}: row actions must not overflow their group`);
+    assert.ok(actionLayout.left >= 0 && actionLayout.right <= viewport.width, `${viewport.name}: row actions must stay inside the viewport`);
+    if (viewport.isMobile) {
+      assert.ok(actionLayout.top >= actionLayout.metadataBottom - 1, `${viewport.name}: row actions should sit below the metadata`);
+      assert.ok(actionLayout.buttonHeights.every(height => height >= 44), `${viewport.name}: row actions must keep touch targets at least 44px tall`);
+    }
     const checkPreviews = page.locator('#check-previews');
     assert.equal(await checkPreviews.isVisible(), true, `${viewport.name}: show the batch action when a visible handoff has a local preview`);
     await checkPreviews.click();
