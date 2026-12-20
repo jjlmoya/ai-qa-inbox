@@ -28,7 +28,7 @@ For developers using Codex, Claude Code, Cursor, Gemini CLI, GitHub Copilot, or 
     </td>
     <td width="50%" valign="top">
       <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Visual comparison dialog with Before, After, Reveal, and pixel difference modes" width="100%"></a>
-      <p align="center"><strong>See exactly what changed</strong><br>Switch between Before and After, drag Reveal, or highlight changed pixels.</p>
+      <p align="center"><strong>See exactly what changed</strong><br>Switch between Before and After, drag Reveal, highlight changed pixels, then mark the handoff reviewed without leaving the viewer.</p>
     </td>
   </tr>
   <tr>
@@ -222,7 +222,7 @@ AI QA Inbox stores both screenshots locally and places them under **Before / aft
 
 | Mode | What it’s for |
 | --- | --- |
-| **Before / After** | Check either saved capture on its own. |
+| **Before / After** | Check either saved capture on its own, then mark or reopen the handoff for review without leaving the viewer. |
 | **Reveal** | Sweep the divider across the images with a mouse or finger, or use the arrow keys for precise movement. |
 | **Diff** | Highlight changed pixels in magenta. Diff is calculated locally for same-size captures; tiny color changes are ignored, and large screenshots are downscaled to keep the viewer responsive. |
 
