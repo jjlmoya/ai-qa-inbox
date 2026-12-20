@@ -55,26 +55,19 @@ npx ai-qa-inbox serve
 
 ## Una forma mejor de decir «hecho»
 
-<p align="center"><strong>Un README para abrir una puerta, no para atravesar un muro de texto.</strong><br>Empieza por la instalación, salta a la parte que necesitas o despliega los detalles cuando toque.</p>
+<p align="center"><strong>No es otra lista de tareas. Es la mesa de control entre el agente y tu criterio.</strong><br>Empieza por la instalación, salta a la estación que necesitas o despliega los detalles técnicos cuando toque.</p>
 
-<table>
-  <tr>
-    <td width="50%"><strong>01 / ENTREGA</strong><br>El agente deja contexto</td>
-    <td width="50%"><strong>02 / ORDENA</strong><br>La bandeja guarda el cambio</td>
-  </tr>
-  <tr>
-    <td width="50%"><strong>03 / COMPRUEBA</strong><br>Sigues pasos reales</td>
-    <td width="50%"><strong>04 / CIERRA EL CICLO</strong><br>Apruebas o pides ajustes</td>
-  </tr>
-</table>
+<p><strong>LA RUTA DEL RECIBO</strong><br><code>01 / ENTREGA</code> — El agente deja contexto<br><code>02 / ORDENA</code> — La bandeja guarda el cambio</p>
+
+<p><strong>EL CONTROL HUMANO</strong><br><code>03 / COMPRUEBA</code> — Sigues pasos reales<br><code>04 / DECIDE</code> — Apruebas o pides ajustes</p>
 
 <p align="center"><em>No dejes lo que estás haciendo cada vez que termina un agente. Acumula las entregas y revísalas a tu ritmo.</em></p>
 
-<table>
-  <tr><td><strong>01 / Contexto que acompaña al cambio</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td></tr>
-  <tr><td><strong>02 / Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td></tr>
-  <tr><td><strong>03 / Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
-</table>
+<p><strong>LO QUE VIAJA / Contexto completo</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</p>
+
+<p><strong>LO QUE SE VE / Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</p>
+
+<p><strong>LO QUE SE QUEDA AQUÍ / Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</p>
 
 <details>
   <summary><strong>¿Qué incluye una entrega que sí se puede revisar?</strong> · Un ejemplo</summary>
@@ -116,13 +109,11 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 
 ## 02 / El ciclo de revisión
 
-<p align="center"><strong>Tres pasos. Sin arqueología.</strong><br>Recibe la entrega → recupera las pruebas → toma la decisión.</p>
+<p align="center"><strong>Tres pasos. Sin arqueología.</strong><br><code>01 RECIBE</code> → <code>02 COMPRUEBA</code> → <code>03 DECIDE</code></p>
 
 <a href="docs/images/handoff-map-es.svg"><img src="docs/images/handoff-map-es.svg" alt="Mapa del ciclo: el agente entrega resumen, URL de vista previa y pruebas; AI QA Inbox los reúne con evidencias y comentarios; la persona revisa y devuelve su decisión" width="100%"></a>
 
 <p align="center"><strong>El recorrido entero, de un vistazo.</strong><br>El agente entrega. La bandeja conserva el contexto. Tú decides cuándo revisar y qué debe pasar después.</p>
-
-<p><em>El agente deja el contexto. Tú eliges cuándo retomarlo.</em></p>
 
 | Etapa | Qué ocurre |
 | --- | --- |
@@ -134,17 +125,17 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 
 Cada entrega reúne tres piezas. El agente puede incluir capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.
 
-<table>
-  <tr><td><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</td></tr>
-  <tr><td><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</td></tr>
-  <tr><td><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</td></tr>
-</table>
+<p><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</p>
+
+<p><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</p>
+
+<p><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</p>
 
 ### B — Tú revisas a tu ritmo
 
-<table>
-  <tr><th align="left" width="23%">ENCUENTRA EL CAMBIO</th><td>Busca resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL.<br><br>Cada palabra puede coincidir en cualquier parte y se ignoran los acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</td></tr>
-</table>
+<p><strong>ENCUENTRA EL CAMBIO</strong><br>Busca resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL.</p>
+
+<p><strong>ATAJO DE TECLADO</strong><br>Cada palabra puede coincidir en cualquier parte y se ignoran los acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</p>
 
 <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador con modos Before, After, Reveal y Diff" width="100%"></a>
 
@@ -156,25 +147,39 @@ La bandeja carga 50 cambios cada vez. **Show more changes** trae el siguiente gr
 
 #### Comprueba la vista previa
 
-Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs locales visibles. Cada entrega muestra el resultado y la hora: responde, necesita atención o requiere comprobación manual.
+Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs locales visibles.
 
-Al minuto, el resultado pasa a **Recheck** para que una comprobación antigua no parezca actual. Se omiten enlaces externos, las URLs repetidas se comprueban una sola vez y la comprobación nunca modifica entregas.
+<p><strong>RESULTADO</strong><br>Cada entrega muestra si responde, necesita atención o requiere comprobación manual, junto con la hora.</p>
+
+<p><strong>FRESCURA</strong><br>Al minuto, el resultado pasa a <strong>Recheck</strong> para que una comprobación antigua no parezca actual.</p>
+
+<p><strong>ALCANCE</strong><br>Se omiten enlaces externos, las URLs repetidas se comprueban una sola vez y la comprobación nunca modifica entregas.</p>
 
 #### Compara sin perderte
 
 **Compare** abre el visor y conserva tu sitio en la bandeja. Amplía **Change notes & test steps** para leer el contexto, alterna entre pares de escritorio y móvil y marca o reabre la entrega como pendiente de revisión desde ahí mismo.
 
-**Previous visual change** y **Next visual change** recorren las entregas visibles según la búsqueda, estado y orden actuales. En Reveal, arrastra la divisoria con ratón o dedo; las flechas la mueven o cambian de imagen. Pulsa una captura para abrir directamente ese lado.
+<p><strong>SIGUE EL HILO</strong><br><strong>Previous visual change</strong> y <strong>Next visual change</strong> recorren las entregas visibles según la búsqueda, estado y orden actuales.</p>
+
+<p><strong>MUEVE LA LÍNEA</strong><br>En Reveal, arrastra la divisoria con ratón o dedo; las flechas la mueven o cambian de imagen.</p>
+
+<p><strong>ABRE UN LADO</strong><br>Pulsa una captura para abrir directamente ese lado.</p>
 
 #### Cierra el ciclo
 
-Marca la entrega como revisada, deja una nota con **Request changes**, exporta la vista a un informe Markdown o limpia los cambios revisados. El agente lee comentarios pendientes con `ai-qa-inbox feedback`.
+<p><strong>TU DECISIÓN</strong><br>Marca la entrega como revisada o deja una nota con <strong>Request changes</strong>. El agente lee comentarios pendientes con <code>ai-qa-inbox feedback</code>.</p>
 
-El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. **Undo delete** recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. **Clear reviewed** elimina en bloque de forma permanente y siempre pide confirmación.
+<p><strong>TU INFORME</strong><br>Exporta la vista a Markdown. Si hay capturas, <strong>Export bundle</strong> descarga el informe y las imágenes juntas en un ZIP portátil, con enlaces que funcionan dentro del paquete.</p>
+
+<p><strong>PRIVACIDAD AL COMPARTIR</strong><br>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</p>
+
+<p><strong>DESHACER / LIMPIAR</strong><br><strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. <strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</p>
 
 ## 03 / Configura la bandeja a tu gusto
 
-La página independiente de **Settings** mantiene las preferencias juntas y fuera de la vista principal. Piensa en ella como el panel de mandos: eliges cómo llega el trabajo, cuánto te interrumpe y qué hace cada acción.
+<p><strong>Settings es el panel de mandos.</strong> Vive en su propia página para que la bandeja siga limpia. Aquí eliges cómo llega el trabajo, cuánto te interrumpe y qué hace cada acción.</p>
+
+<p align="center"><code>COLA</code> · <code>RITMO</code> · <code>AVISOS</code> · <code>BORRADO</code> · <code>RESPALDO</code></p>
 
 <details>
   <summary><strong>01 / La cola</strong> · Estado inicial y orden</summary>
@@ -231,9 +236,14 @@ Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. 
   <tr><th align="left">COMPRUEBA LA ALINEACIÓN</th><td>El visor ajusta la imagen a sus proporciones e indica si tamaños distintos pueden reducir la precisión del alineado.</td></tr>
 </table>
 
+<details>
+<summary><strong>La regla de oro de Before / After</strong> · Qué hace que una comparación sea fiel</summary>
+
 > **Una comparación fiel empieza por una línea base fiel.** `add` avisa si las imágenes PNG, JPEG o WebP tienen medidas distintas. Cada lado conserva su captura tal cual: si el elemento cambiado ya aparece en **Before**, forma parte de la línea base. En el lado anterior, los márgenes vacíos se mantienen neutros para que la captura posterior no se transparente.
 >
 > Captura la misma ruta, tamaño, posición de scroll y estado de interfaz antes y después. Revisa la línea base antes de adjuntarla; un recorte centrado ayuda. Puedes incluir hasta cuatro pares con nombre para distintos tamaños de pantalla. Si no tienes una línea base fiable, adjunta solo la captura final.
+
+</details>
 
 <details>
 <summary><strong>Ejemplos de captura repetible</strong> · Imágenes, Playwright, autenticación y responsive</summary>
@@ -277,6 +287,8 @@ npx ai-qa-inbox add --summary "Mejorar el responsive del perfil" --url http://lo
 
 ## 05 / Conecta tu agente
 
+<p align="center"><strong>Una skill pequeña. Un recibo claro cada vez que el agente termina.</strong><br><code>INSTALA</code> → <code>ENTREGA</code> → <code>ACTUALIZA</code></p>
+
 `init` instala la skill integrada en `.agents/skills/ai-qa-inbox/`, compartida por Codex y reconocida por GitHub Copilot, Gemini CLI y Cursor. También puedes usar la carpeta nativa de tu agente:
 
 ```sh
@@ -292,7 +304,11 @@ Pídele al agente que use la skill:
 Usa la skill ai-qa-inbox de este proyecto. Al terminar cada cambio, deja una entrega con la URL exacta de la vista previa y pasos claros para probarlo. Si modificas la interfaz, captura la misma zona antes y después cuando sea posible.
 ```
 
-La skill incluye una lista concreta para preparar vistas previas, pasos de prueba, capturas antes/después y continuar después de la entrega sin esperar a que acabes de revisar cambios anteriores. Si `init` encuentra una skill en la carpeta elegida, la deja como está. Para actualizarla tras cambiar de versión, repite el comando con `--update-skill`.
+<table>
+  <tr><th align="left" width="23%">QUÉ ENSEÑA</th><td>Preparar vistas previas, escribir pasos de prueba, guardar capturas antes/después y continuar después de la entrega sin esperar a que acabes de revisar cambios anteriores.</td></tr>
+  <tr><th align="left">SI YA EXISTE</th><td>Si <code>init</code> encuentra una skill en la carpeta elegida, la deja como está.</td></tr>
+  <tr><th align="left">AL ACTUALIZAR</th><td>Para actualizarla tras cambiar de versión, repite el comando con <code>--update-skill</code>.</td></tr>
+</table>
 
 Para actualizar el paquete y la skill instalada:
 
@@ -305,9 +321,14 @@ El prompt **Copy agent setup prompt** de la bandeja vacía también copia las in
 
 ## 06 / Comandos, requisitos y privacidad
 
-La [referencia de comandos](docs/commands.md) documenta cada opción. El CLI incluye `init`, `doctor`, `feedback`, `add`, `update`, `capture`, `serve` y `clear`. Para ayuda rápida: `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox feedback`, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, `npx ai-qa-inbox capture --help` y `npx ai-qa-inbox --version`.
+<p>La <a href="docs/commands.md">referencia de comandos</a> documenta cada opción. El CLI incluye <code>init</code>, <code>doctor</code>, <code>feedback</code>, <code>add</code>, <code>update</code>, <code>capture</code>, <code>serve</code> y <code>clear</code>.</p>
 
-`doctor --previews --json` comprueba enlaces locales pendientes sin mostrar sus parámetros de consulta. `add --json`, `update --json` y `doctor --json` devuelven campos y códigos de aviso estables con pasos de recuperación; `add` y `update` también devuelven códigos estructurados si fallan. `clear --dry-run` cuenta las filas revisadas que se borrarían; `clear` las elimina y mantiene las pendientes.
+<table>
+  <tr><th align="left" width="23%">AYUDA EN TERMINAL</th><td><code>npx ai-qa-inbox --help</code><br><code>npx ai-qa-inbox doctor</code><br><code>npx ai-qa-inbox feedback</code><br><code>npx ai-qa-inbox add --help</code><br><code>npx ai-qa-inbox update --help</code><br><code>npx ai-qa-inbox capture --help</code><br><code>npx ai-qa-inbox --version</code></td></tr>
+  <tr><th align="left">DIAGNÓSTICO</th><td><code>doctor --previews --json</code> comprueba enlaces locales pendientes sin mostrar sus parámetros de consulta.</td></tr>
+  <tr><th align="left">AUTOMATIZACIÓN</th><td><code>add --json</code>, <code>update --json</code> y <code>doctor --json</code> devuelven campos y códigos de aviso estables con pasos de recuperación; <code>add</code> y <code>update</code> también devuelven códigos estructurados si fallan.</td></tr>
+  <tr><th align="left">LIMPIEZA</th><td><code>clear --dry-run</code> cuenta las filas revisadas que se borrarían; <code>clear</code> las elimina y mantiene las pendientes.</td></tr>
+</table>
 
 <table>
   <tr><td><strong>REQUISITOS</strong><br>Node.js <strong>22.13+</strong>, que incluye el módulo <code>node:sqlite</code>.</td></tr>

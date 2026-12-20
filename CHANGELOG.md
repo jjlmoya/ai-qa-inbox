@@ -2,6 +2,16 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.17.0] - 2026-12-20
+
+### Added
+
+- Export a filtered QA report with its screenshots in a portable ZIP bundle, using relative evidence links and a 100 MB size limit.
+
+### Improved
+
+- Rework the English and Spanish README tours as a visual review desk and field guide, keeping the full setup and product reference while breaking dense explanations into scannable sections.
+
 ## [0.16.1] - 2026-12-20
 
 ### Improved

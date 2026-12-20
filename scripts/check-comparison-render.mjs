@@ -173,6 +173,19 @@ try {
     assert.ok((await untrustedRow.textContent()).includes(fixture[0].summary), `${viewport.name}: agent text must render literally`);
     assert.equal(await untrustedRow.locator('img[onerror], svg[onload]').count(), 0, `${viewport.name}: agent text must not create active HTML`);
     assert.equal(await page.evaluate(() => window.__qaInboxXss), undefined, `${viewport.name}: untrusted agent text must not execute`);
+    const exportBundle = page.locator('#export-bundle');
+    assert.equal(await exportBundle.isVisible(), true, `${viewport.name}: show the portable export when screenshots are present`);
+    const bundleDownloadPromise = page.waitForEvent('download');
+    await exportBundle.click();
+    const bundleDownload = await bundleDownloadPromise;
+    assert.match(bundleDownload.suggestedFilename(), /^ai-qa-inbox-review-\d{4}-\d{2}-\d{2}\.zip$/, `${viewport.name}: use a dated ZIP filename for the report bundle`);
+    const bundlePath = await bundleDownload.path();
+    assert.ok(bundlePath, `${viewport.name}: the report bundle should be downloaded`);
+    const bundleBytes = await readFile(bundlePath);
+    assert.equal(bundleBytes.readUInt32LE(0), 0x04034b50, `${viewport.name}: the portable report must have a ZIP local-file header`);
+    assert.ok(bundleBytes.includes(Buffer.from('review.md')), `${viewport.name}: include the Markdown report in the bundle`);
+    assert.ok(bundleBytes.includes(Buffer.from('evidence/change-001-check-profile-colors-')), `${viewport.name}: include the before capture in the bundle`);
+    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Downloaded a report bundle with 1 change and 2 screenshots'));
     const rowActions = page.locator(`[data-id="${entryId}"] .entry-actions`);
     assert.equal(await rowActions.locator('button').count(), 4, `${viewport.name}: keep Compare, Edit, feedback, and Delete in one action group`);
     const actionLayout = await rowActions.evaluate(element => {
@@ -367,6 +380,21 @@ try {
     await page.locator('#feedback-form textarea').fill('');
     await page.locator('#feedback-save').click();
     await page.locator('.review-feedback').waitFor({ state: 'detached' });
+
+    fixture.push({
+      id: 'a12bc34d-ef56-4789-9012-3456789abcde',
+      summary: 'Plain handoff without screenshots',
+      url: 'http://localhost:3000/plain/',
+      details: 'Check the text and layout.',
+      reviewed: 0,
+      created_at: Date.UTC(2026, 11, 18, 19, 28),
+      visuals: [],
+    });
+    await page.reload();
+    await page.locator('#search').fill('plain handoff');
+    assert.equal(await page.locator('#export-view').isVisible(), true, `${viewport.name}: keep Markdown export available for text-only entries`);
+    assert.equal(await exportBundle.isVisible(), false, `${viewport.name}: hide the evidence bundle when filtered entries have no screenshots`);
+    fixture.pop();
 
     await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
     await page.locator('#settings-page:not([hidden])').waitFor();
