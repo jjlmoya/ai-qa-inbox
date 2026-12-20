@@ -1328,6 +1328,8 @@ test('Inbox announces the number of loaded and matching changes without replacin
       clearButton: { hidden: false },
       count: { textContent: '', setAttribute(name, value) { this[name] = value; } },
       exportViewButton: { hidden: true },
+      exportBundleButton: { hidden: true },
+      hasScreenshotEvidence: entry => Boolean(entry.image_url || entry.before_image_url || entry.visuals?.length),
       pendingCount: 0,
       updateDocumentTitle() {},
       filteredEntries: entries => entries.slice(0, visibleCount),
@@ -1528,6 +1530,131 @@ test('Markdown export matches the filtered order and safely fences test notes', 
   assert.match(downloadLink.download, /^ai-qa-inbox-review-\d{4}-\d{2}-\d{2}\.md$/);
   assert.equal(ui.status.textContent, 'Downloaded a report with 2 changes');
   assert.equal(timers[0][1], 1000);
+});
+
+test('portable review bundle includes relative screenshot evidence in a valid ZIP', async () => {
+  const dashboard = readDashboard();
+  const markdownStart = dashboard.indexOf('function markdownText(');
+  const markdownEnd = dashboard.indexOf('\n\n    function askForConfirmation', markdownStart);
+  assert.ok(markdownStart >= 0 && markdownEnd > markdownStart);
+  const functions = dashboard.slice(markdownStart, markdownEnd);
+  const entry = {
+    id: 'change-1',
+    summary: 'Profile spacing',
+    url: 'http://localhost:3000/profile/',
+    details: 'Check the mobile card spacing.',
+    reviewed: 0,
+    created_at: 2_000,
+    before_image_url: '/entries/change-1/before-image',
+    image_url: '/entries/change-1/image',
+    image_label: 'Phone',
+  };
+  let downloadedBlob;
+  let downloadLink;
+  const responses = new Map([
+    [entry.before_image_url, new Uint8Array([0x89, 0x50, 0x4e, 0x47])],
+    [entry.image_url, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x01])],
+  ]);
+  const ui = {
+    currentEntries: [entry],
+    orderedVisibleEntries: entries => entries,
+    orderControl: { value: 'newest', selectedOptions: [{ textContent: 'Newest first' }] },
+    filterControl: { value: 'all', selectedOptions: [{ textContent: 'All changes' }] },
+    searchControl: { value: '' },
+    comparisonCaptures: current => current.before_image_url && current.image_url
+      ? [{ label: current.image_label, before_image_url: current.before_image_url, image_url: current.image_url }]
+      : [],
+    hasScreenshotEvidence: current => Boolean(current.before_image_url || current.image_url),
+    document: {
+      querySelector: () => ({ textContent: 'profile-app' }),
+      createElement: () => (downloadLink = { click() { this.clicked = true; } }),
+    },
+    Blob,
+    TextEncoder,
+    Uint8Array,
+    DataView,
+    URL: class TestUrl extends URL {
+      static createObjectURL(blob) { downloadedBlob = blob; return 'blob:review-bundle'; }
+      static revokeObjectURL() {}
+    },
+    URLSearchParams,
+    window: { location: { href: 'http://127.0.0.1:4317/', origin: 'http://127.0.0.1:4317' }, setTimeout() {} },
+    fetch: async url => ({
+      ok: responses.has(new URL(url).pathname),
+      status: responses.has(new URL(url).pathname) ? 200 : 404,
+      headers: { get: () => 'image/png' },
+      arrayBuffer: async () => responses.get(new URL(url).pathname).slice().buffer,
+    }),
+    exportBundleButton: { disabled: false },
+    status: { textContent: '', classList: { add() {}, remove() {} } },
+  };
+
+  await runInNewContext(`${functions}; exportEvidenceBundle()`, ui);
+
+  assert.equal(downloadLink.clicked, true);
+  assert.match(downloadLink.download, /^ai-qa-inbox-review-\d{4}-\d{2}-\d{2}\.zip$/);
+  assert.equal(downloadedBlob.type, 'application/zip');
+  const archive = Buffer.from(await downloadedBlob.arrayBuffer());
+  assert.equal(runInNewContext(`${functions}; zipCrc32(new TextEncoder().encode('123456789'))`, { ...ui }), 0xcbf43926);
+  assert.equal(archive.readUInt32LE(0), 0x04034b50);
+  const files = [];
+  let offset = 0;
+  while (archive.readUInt32LE(offset) === 0x04034b50) {
+    const dataSize = archive.readUInt32LE(offset + 18);
+    const nameSize = archive.readUInt16LE(offset + 26);
+    const extraSize = archive.readUInt16LE(offset + 28);
+    const dataStart = offset + 30 + nameSize + extraSize;
+    files.push({ name: archive.toString('utf8', offset + 30, offset + 30 + nameSize), data: archive.subarray(dataStart, dataStart + dataSize) });
+    offset = dataStart + dataSize;
+  }
+  assert.equal(archive.readUInt32LE(offset), 0x02014b50);
+  const endOffset = archive.length - 22;
+  assert.equal(archive.readUInt32LE(endOffset), 0x06054b50);
+  const centralOffset = archive.readUInt32LE(endOffset + 16);
+  const centralSize = archive.readUInt32LE(endOffset + 12);
+  const centralCount = archive.readUInt16LE(endOffset + 10);
+  assert.equal(centralCount, files.length);
+  let centralCursor = centralOffset;
+  for (const file of files) {
+    assert.equal(archive.readUInt32LE(centralCursor), 0x02014b50);
+    const nameSize = archive.readUInt16LE(centralCursor + 28);
+    const extraSize = archive.readUInt16LE(centralCursor + 30);
+    const commentSize = archive.readUInt16LE(centralCursor + 32);
+    const filename = archive.toString('utf8', centralCursor + 46, centralCursor + 46 + nameSize);
+    assert.equal(filename, file.name);
+    const localOffset = archive.readUInt32LE(centralCursor + 42);
+    assert.equal(archive.readUInt32LE(localOffset), 0x04034b50);
+    assert.equal(archive.readUInt32LE(centralCursor + 16), archive.readUInt32LE(localOffset + 14));
+    assert.equal(archive.readUInt32LE(centralCursor + 20), file.data.length);
+    assert.equal(archive.readUInt32LE(localOffset + 18), file.data.length);
+    centralCursor += 46 + nameSize + extraSize + commentSize;
+  }
+  assert.equal(centralCursor, centralOffset + centralSize);
+  assert.deepEqual(files.map(file => file.name), [
+    'review.md',
+    'evidence/change-001-profile-spacing-01-before.png',
+    'evidence/change-001-profile-spacing-02-after.png',
+  ]);
+  assert.match(files[0].data.toString('utf8'), /!\[Phone — Before\]\(<evidence\/change-001-profile-spacing-01-before\.png>\)/);
+  assert.match(files[0].data.toString('utf8'), /!\[Phone — After\]\(<evidence\/change-001-profile-spacing-02-after\.png>\)/);
+  assert.deepEqual(Array.from(files[1].data), [0x89, 0x50, 0x4e, 0x47]);
+  assert.deepEqual(Array.from(files[2].data), [0x89, 0x50, 0x4e, 0x47, 0x01]);
+  assert.equal(ui.status.textContent, 'Downloaded a report bundle with 1 change and 2 screenshots');
+  assert.equal(ui.exportBundleButton.disabled, false);
+
+  const failureClasses = new Set();
+  const failureButton = { disabled: false };
+  const failureStatus = { textContent: '', classList: { add(value) { failureClasses.add(value); }, remove(value) { failureClasses.delete(value); } } };
+  const failureUi = {
+    ...ui,
+    exportBundleButton: failureButton,
+    status: failureStatus,
+    fetch: async () => ({ ok: false, status: 404 }),
+  };
+  await runInNewContext(`${functions}; exportEvidenceBundle()`, failureUi);
+  assert.match(failureStatus.textContent, /Could not download screenshot evidence \(404\)/);
+  assert.equal(failureClasses.has('error'), true);
+  assert.equal(failureButton.disabled, false);
 });
 
 after(async () => {

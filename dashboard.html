@@ -323,6 +323,7 @@
         </label>
         <div class="actions">
           <button type="button" class="button" id="export-view" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 13.5v2h11v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export view</button>
+          <button type="button" class="button" id="export-bundle" hidden aria-describedby="status" aria-label="Download report with screenshot evidence">Export bundle</button>
           <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
           <button type="button" class="button" id="undo-delete" hidden aria-describedby="status">Undo delete</button>
           <a class="button" id="settings-link" href="/settings">Settings</a>
@@ -498,6 +499,7 @@
     const loadMoreWrap = document.querySelector('#load-more-wrap');
     const loadMoreButton = document.querySelector('#load-more');
     const exportViewButton = document.querySelector('#export-view');
+    const exportBundleButton = document.querySelector('#export-bundle');
     const clearButton = document.querySelector('#clear');
     const undoDeleteButton = document.querySelector('#undo-delete');
     const count = document.querySelector('#count');
@@ -973,9 +975,7 @@
       return url.href;
     }
 
-    function exportVisibleReport() {
-      const entries = orderedVisibleEntries(currentEntries);
-      if (!entries.length) return;
+    function buildReviewReport(entries, evidenceByEntry = null) {
       const project = document.querySelector('#project-name').textContent;
       const lines = [
         `# QA review: ${markdownText(project)}`,
@@ -999,8 +999,14 @@
           lines.push(`- Commit: ${entry.commit_url ? `[${markdownText(entry.commit_ref)}](<${safeReportUrl(entry.commit_url)}>)` : `\`${commitRef}\``}`);
         }
         const captures = comparisonCaptures(entry);
-        if (captures.length) lines.push(`- Visual comparisons (${captures.map(capture => markdownText(capture.label)).join(', ')}): available in the local inbox (not embedded in this report)`);
-        else if (entry.image_url) lines.push('- Screenshot: available in the local inbox (not embedded in this report)');
+        const evidence = evidenceByEntry?.get(entry.id);
+        if (evidenceByEntry) {
+          if (evidence?.length) {
+            lines.push('', '### Screenshot evidence', '');
+            for (const item of evidence) lines.push(`![${markdownText(item.label)} — ${markdownText(item.side)}](<${item.path}>)`, '');
+          }
+        } else if (captures.length) lines.push(`- Visual comparisons (${captures.map(capture => markdownText(capture.label)).join(', ')}): available in the local inbox (not embedded in this report)`);
+        else if (entry.image_url || entry.before_image_url) lines.push('- Screenshot: available in the local inbox (not embedded in this report)');
         if (entry.details?.trim()) {
           const fence = codeFence(entry.details);
           lines.push('', '### Test notes', '', fence, entry.details, fence);
@@ -1011,15 +1017,151 @@
         }
         lines.push('');
       }
-      const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+      return lines.join('\n');
+    }
+
+    function downloadBlob(blob, filename) {
       const downloadUrl = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
-      link.download = `ai-qa-inbox-review-${new Date().toISOString().slice(0, 10)}.md`;
+      link.download = filename;
       link.click();
       window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    }
+
+    function exportVisibleReport() {
+      const entries = orderedVisibleEntries(currentEntries);
+      if (!entries.length) return;
+      const blob = new Blob([buildReviewReport(entries)], { type: 'text/markdown;charset=utf-8' });
+      downloadBlob(blob, `ai-qa-inbox-review-${new Date().toISOString().slice(0, 10)}.md`);
       status.classList.remove('error');
       status.textContent = `Downloaded a report with ${entries.length} ${entries.length === 1 ? 'change' : 'changes'}`;
+    }
+
+    function evidenceItems(entry) {
+      const captures = comparisonCaptures(entry);
+      if (captures.length) return captures.flatMap((capture, index) => [
+        { label: capture.label || `Viewport ${index + 1}`, side: 'Before', url: capture.before_image_url },
+        { label: capture.label || `Viewport ${index + 1}`, side: 'After', url: capture.image_url },
+      ]);
+      return [
+        ...(entry.before_image_url ? [{ label: entry.image_label || 'Screenshot', side: 'Before', url: entry.before_image_url }] : []),
+        ...(entry.image_url ? [{ label: entry.image_label || 'Screenshot', side: 'Screenshot', url: entry.image_url }] : []),
+      ];
+    }
+
+    function evidenceExtension(contentType) {
+      const type = contentType.split(';', 1)[0].trim().toLowerCase();
+      if (type === 'image/png') return 'png';
+      if (type === 'image/jpeg') return 'jpg';
+      if (type === 'image/webp') return 'webp';
+      if (type === 'image/svg+xml') return 'svg';
+      throw new Error('The local Inbox returned an unsupported screenshot format. Export the Markdown report and check the original screenshots in the Inbox.');
+    }
+
+    function evidenceSlug(value) {
+      return value.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'change';
+    }
+
+    const ZIP_CRC_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let index = 0; index < table.length; index++) {
+        let value = index;
+        for (let bit = 0; bit < 8; bit++) value = (value & 1) ? (value >>> 1) ^ 0xedb88320 : value >>> 1;
+        table[index] = value >>> 0;
+      }
+      return table;
+    })();
+
+    function zipCrc32(bytes) {
+      let checksum = 0xffffffff;
+      for (const byte of bytes) checksum = ZIP_CRC_TABLE[(checksum ^ byte) & 0xff] ^ (checksum >>> 8);
+      return (checksum ^ 0xffffffff) >>> 0;
+    }
+
+    function createZipArchive(files, date = new Date()) {
+      if (files.length > 65_535) throw new Error('This report contains too many files to bundle. Narrow the view and try again.');
+      const encoder = new TextEncoder();
+      const time = ((date.getHours() & 31) << 11) | ((date.getMinutes() & 63) << 5) | Math.floor(date.getSeconds() / 2);
+      const day = (((Math.max(1980, date.getFullYear()) - 1980) & 127) << 9) | ((date.getMonth() + 1) << 5) | date.getDate();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+      for (const file of files) {
+        const filename = encoder.encode(file.name);
+        const data = file.data instanceof Uint8Array ? file.data : new Uint8Array(file.data);
+        if (filename.length > 65_535 || data.length > 0xffffffff || offset + data.length > 0xffffffff) throw new Error('This report bundle is too large to create in this browser. Export a smaller view.');
+        const checksum = zipCrc32(data);
+        const local = new Uint8Array(30 + filename.length);
+        const localView = new DataView(local.buffer);
+        localView.setUint32(0, 0x04034b50, true); localView.setUint16(4, 20, true); localView.setUint16(6, 0x0800, true);
+        localView.setUint16(8, 0, true); localView.setUint16(10, time, true); localView.setUint16(12, day, true);
+        localView.setUint32(14, checksum, true); localView.setUint32(18, data.length, true); localView.setUint32(22, data.length, true);
+        localView.setUint16(26, filename.length, true); localView.setUint16(28, 0, true); local.set(filename, 30);
+        localParts.push(local, data);
+
+        const central = new Uint8Array(46 + filename.length);
+        const centralView = new DataView(central.buffer);
+        centralView.setUint32(0, 0x02014b50, true); centralView.setUint16(4, 0x0314, true); centralView.setUint16(6, 20, true);
+        centralView.setUint16(8, 0x0800, true); centralView.setUint16(10, 0, true); centralView.setUint16(12, time, true); centralView.setUint16(14, day, true);
+        centralView.setUint32(16, checksum, true); centralView.setUint32(20, data.length, true); centralView.setUint32(24, data.length, true);
+        centralView.setUint16(28, filename.length, true); centralView.setUint16(30, 0, true); centralView.setUint16(32, 0, true);
+        centralView.setUint16(34, 0, true); centralView.setUint16(36, 0, true); centralView.setUint32(38, 0, true); centralView.setUint32(42, offset, true);
+        central.set(filename, 46); centralParts.push(central);
+        offset += local.length + data.length;
+      }
+      const centralOffset = offset;
+      const centralSize = centralParts.reduce((total, part) => total + part.length, 0);
+      const end = new Uint8Array(22);
+      const endView = new DataView(end.buffer);
+      endView.setUint32(0, 0x06054b50, true); endView.setUint16(4, 0, true); endView.setUint16(6, 0, true);
+      endView.setUint16(8, files.length, true); endView.setUint16(10, files.length, true);
+      endView.setUint32(12, centralSize, true); endView.setUint32(16, centralOffset, true); endView.setUint16(20, 0, true);
+      return new Blob([...localParts, ...centralParts, end], { type: 'application/zip' });
+    }
+
+    async function exportEvidenceBundle() {
+      const entries = orderedVisibleEntries(currentEntries);
+      if (!entries.length) return;
+      const files = [];
+      const evidenceByEntry = new Map();
+      let evidenceBytes = 0;
+      const maxEvidenceBytes = 100 * 1024 * 1024;
+      exportBundleButton.disabled = true;
+      status.classList.remove('error');
+      status.textContent = 'Preparing report and screenshot evidence…';
+      try {
+        for (const [entryIndex, entry] of entries.entries()) {
+          const items = evidenceItems(entry);
+          if (!items.length) continue;
+          const attached = [];
+          for (const [imageIndex, item] of items.entries()) {
+            const imageUrl = new URL(item.url, window.location.href);
+            if (imageUrl.origin !== window.location.origin) throw new Error('A screenshot does not belong to this local Inbox. Export the Markdown report and check the original screenshots in the Inbox.');
+            const response = await fetch(imageUrl.href, { credentials: 'same-origin', cache: 'no-store' });
+            if (!response.ok) throw new Error(`Could not download screenshot evidence (${response.status}). Export the Markdown report and check the original screenshots in the Inbox.`);
+            const data = new Uint8Array(await response.arrayBuffer());
+            evidenceBytes += data.byteLength;
+            if (evidenceBytes > maxEvidenceBytes) throw new Error('Screenshot evidence is larger than 100 MB. Narrow the view or use Export view for a smaller Markdown report.');
+            const extension = evidenceExtension(response.headers.get('content-type') || '');
+            const filename = `evidence/change-${String(entryIndex + 1).padStart(3, '0')}-${evidenceSlug(entry.summary)}-${String(imageIndex + 1).padStart(2, '0')}-${item.side.toLowerCase()}.${extension}`;
+            files.push({ name: filename, data });
+            attached.push({ label: item.label, side: item.side, path: filename });
+          }
+          evidenceByEntry.set(entry.id, attached);
+        }
+        const encoder = new TextEncoder();
+        files.unshift({ name: 'review.md', data: encoder.encode(buildReviewReport(entries, evidenceByEntry)) });
+        const archive = createZipArchive(files);
+        if (archive.size > maxEvidenceBytes) throw new Error('This report bundle is larger than 100 MB. Narrow the view or use Export view for a smaller Markdown report.');
+        downloadBlob(archive, `ai-qa-inbox-review-${new Date().toISOString().slice(0, 10)}.zip`);
+        status.textContent = `Downloaded a report bundle with ${entries.length} ${entries.length === 1 ? 'change' : 'changes'} and ${files.length - 1} screenshots`;
+      } catch (error) {
+        status.classList.add('error');
+        status.textContent = error.message;
+      } finally {
+        exportBundleButton.disabled = false;
+      }
     }
 
     function askForConfirmation({ title, description, context = '', actionLabel, action }) {
@@ -1356,8 +1498,10 @@
       count.textContent = `${pending} to review`;
       count.setAttribute('aria-label', `${pending} ${pending === 1 ? 'change' : 'changes'} pending review`);
       clearButton.hidden = !entries.some(entry => entry.reviewed);
-      const visibleCount = filteredEntries(entries).length;
+      const visibleEntries = filteredEntries(entries);
+      const visibleCount = visibleEntries.length;
       exportViewButton.hidden = visibleCount === 0;
+      exportBundleButton.hidden = !visibleEntries.some(entry => hasScreenshotEvidence(entry));
       const matches = visibleCount < entries.length ? ` · ${visibleCount} ${visibleCount === 1 ? 'match' : 'matching'}` : '';
       const pageCount = Math.min(visibleLimit, visibleCount);
       const page = visibleCount > pageCount ? ` · showing ${pageCount} of ${visibleCount}` : '';
@@ -1625,6 +1769,10 @@
         ? [{ id: 'primary', label: entry.image_label || 'Before / after', before_image_url: entry.before_image_url, image_url: entry.image_url }]
         : [];
       return [...primary, ...(entry?.visuals || [])];
+    }
+
+    function hasScreenshotEvidence(entry) {
+      return Boolean(entry?.before_image_url || entry?.image_url || entry?.visuals?.some(capture => capture.before_image_url || capture.image_url));
     }
 
     function renderComparisonNotes(details) {
@@ -2205,6 +2353,7 @@
       renderEntries(currentEntries);
     });
     exportViewButton.addEventListener('click', exportVisibleReport);
+    exportBundleButton.addEventListener('click', exportEvidenceBundle);
     if (!isSettingsPage) {
       load();
       loadUndoAvailability();
