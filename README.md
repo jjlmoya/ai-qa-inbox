@@ -85,13 +85,9 @@ npx ai-qa-inbox serve
 <p align="center"><em>Don’t drop what you’re doing every time an agent finishes. Collect the handoffs; review them on your time.</em></p>
 
 <table>
-  <tr>
-    <td width="50%" valign="top"><strong>🧭 Context that travels</strong><br>Every change can carry its exact preview, clear test steps, commit, screenshots, and the note that comes back from review.</td>
-    <td width="50%" valign="top"><strong>🪟 Visual proof, in focus</strong><br>Open Before or After on its own, sweep Reveal, or inspect a pixel diff. Keep desktop and mobile pairs with the same handoff.</td>
-  </tr>
-  <tr>
-    <td colspan="2" valign="top"><strong>🔒 Your project stays yours</strong><br>Local queue, local screenshots, local browser. No account, hosted inbox, runtime dependencies, or cloud sync.</td>
-  </tr>
+  <tr><td><strong>01 / Context that travels</strong><br>Every change can carry its exact preview, clear test steps, commit, screenshots, and the note that comes back from review.</td></tr>
+  <tr><td><strong>02 / Visual proof, in focus</strong><br>Open Before or After on its own, sweep Reveal, or inspect a pixel diff. Keep desktop and mobile pairs with the same handoff.</td></tr>
+  <tr><td><strong>03 / Your project stays yours</strong><br>Local queue, local screenshots, local browser. No account, hosted inbox, runtime dependencies, or cloud sync.</td></tr>
 </table>
 
 Large inboxes render 50 changes at a time to keep the page responsive. Search and export still cover every matching change; choose **Show more changes** to add the next batch to the list.

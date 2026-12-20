@@ -71,11 +71,9 @@ npx ai-qa-inbox serve
 <p align="center"><em>No dejes lo que estás haciendo cada vez que termina un agente. Acumula las entregas y revísalas a tu ritmo.</em></p>
 
 <table>
-  <tr>
-    <td width="50%" valign="top"><strong>🧭 Contexto que acompaña al cambio</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td>
-    <td width="50%" valign="top"><strong>🪟 Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td>
-  </tr>
-  <tr><td colspan="2"><strong>🔒 Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
+  <tr><td><strong>01 / Contexto que acompaña al cambio</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td></tr>
+  <tr><td><strong>02 / Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td></tr>
+  <tr><td><strong>03 / Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
 </table>
 
 <details>
