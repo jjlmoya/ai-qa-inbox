@@ -122,7 +122,7 @@ npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localh
 
 ## 02 / El ciclo de revisión
 
-<p align="center"><strong>Tres pasos. Sin arqueología.</strong><br><code>01 RECIBE</code> → <code>02 COMPRUEBA</code> → <code>03 DECIDE</code></p>
+<p align="center"><strong>UN RECIBO. TRES MOVIMIENTOS.</strong><br><code>01 · RECIBE LA ENTREGA</code>　→　<code>02 · ENCUENTRA LA PRUEBA</code>　→　<code>03 · TOMA LA DECISIÓN</code></p>
 
 <a href="docs/images/handoff-map-es.svg"><img src="docs/images/handoff-map-es.svg" alt="Mapa del ciclo: el agente entrega resumen, URL de vista previa y pruebas; AI QA Inbox los reúne con evidencias y comentarios; la persona revisa y devuelve su decisión" width="100%"></a>
 
@@ -136,19 +136,40 @@ npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localh
 
 ### A — El agente deja el rastro
 
-Cada entrega reúne tres piezas. El agente puede incluir capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.
+<p align="center"><strong>Cada entrega llega con su propio kit de revisión.</strong><br>No es un «ya está». Es la ruta, la prueba y el siguiente paso.</p>
 
-<p><strong>EL CAMBIO</strong><br>Resumen y enlace exacto.</p>
+<table>
+  <tr><th align="left" width="50%">01 / EL CAMBIO</th><th align="left" width="50%">02 / LA PRUEBA</th></tr>
+  <tr><td>Resumen breve y enlace exacto a la vista previa.</td><td>Pasos que puedes seguir. En los cambios visuales, capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.</td></tr>
+  <tr><th align="left">03 / EL RASTRO</th><th align="left">04 / LA PRIMERA COMPROBACIÓN</th></tr>
+  <tr><td>Capturas opcionales, referencia al commit y hora de llegada. Elige el orden más nuevo o más antiguo en Settings.</td><td><code>add</code> comprueba las vistas previas locales y avisa si el servidor está parado, redirige o devuelve un error. Guarda la entrega de todas formas.</td></tr>
+</table>
 
-<p><strong>LA PRUEBA</strong><br>Pasos breves que puedes seguir.</p>
+<details>
+  <summary><strong>Mantén viva la vista previa</strong> · qué hacer si deja de responder un enlace local</summary>
 
-<p><strong>EL RASTRO</strong><br>Capturas, commit y hora de llegada.</p>
+  <p><strong>Deja funcionando el servidor de vista previa mientras esperas la revisión.</strong> AI QA Inbox guarda el enlace, pero no gestiona el servidor de tu app.</p>
+
+  <table>
+    <tr><th align="left" width="30%">Ha cambiado el puerto</th><td>Usa <strong>Edit</strong> y <strong>Check preview</strong> para verificar la URL local antes de guardarla, o ejecuta <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;nueva-url&gt;</code>.</td></tr>
+    <tr><th align="left">El host es externo</th><td>Las vistas previas externas no se pueden comprobar automáticamente. Si no puedes mantener el servidor encendido, incluye en las instrucciones el comando exacto para arrancarlo.</td></tr>
+  </table>
+</details>
+
+<blockquote><strong>ANTES DE REVISAR /</strong> Comprueba de una vez las vistas previas de la bandeja con <code>Check previews</code>.</blockquote>
+
+<table>
+  <tr><th align="left" width="25%">RESPONDE / ATENCIÓN / MANUAL</th><td>Cada resultado muestra una etiqueta clara y la hora de comprobación.</td></tr>
+  <tr><th align="left">RELOJ DE UN MINUTO</th><td>Al minuto, el resultado cambia a <strong>Recheck</strong> para que una comprobación antigua no parezca actual.</td></tr>
+  <tr><th align="left">LÍMITES SEGUROS</th><td>Se omiten los enlaces externos, las URL locales repetidas se comprueban una sola vez y la comprobación nunca modifica una entrega.</td></tr>
+</table>
 
 ### B — Tú revisas a tu ritmo
 
-<p><strong>ENCUENTRA EL CAMBIO</strong><br>Busca resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL.</p>
-
-<p><strong>ATAJO DE TECLADO</strong><br>Cada palabra puede coincidir en cualquier parte y se ignoran los acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</p>
+<table>
+  <tr><th align="left" width="25%">ENCUENTRA EL CAMBIO</th><td>Busca resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada palabra puede coincidir en cualquier parte; los acentos no cambian el resultado.</td></tr>
+  <tr><th align="left">ATAJO DE TECLADO</th><td>Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</td></tr>
+</table>
 
 <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador con modos Before, After, Reveal y Diff" width="100%"></a>
 
@@ -172,21 +193,21 @@ Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs lo
 
 **Compare** abre el visor y conserva tu sitio en la bandeja. Amplía **Change notes & test steps** para leer el contexto, alterna entre pares de escritorio y móvil y marca o reabre la entrega como pendiente de revisión desde ahí mismo.
 
-<p><strong>SIGUE EL HILO</strong><br><strong>Previous visual change</strong> y <strong>Next visual change</strong> recorren las entregas visibles según la búsqueda, estado y orden actuales.</p>
-
-<p><strong>MUEVE LA LÍNEA</strong><br>En Reveal, arrastra la divisoria con ratón o dedo; las flechas la mueven o cambian de imagen.</p>
-
-<p><strong>ABRE UN LADO</strong><br>Pulsa una captura para abrir directamente ese lado.</p>
+<table>
+  <tr><th align="left" width="25%">CAMBIA DE VISTA</th><td>Alterna entre parejas de escritorio y móvil en el mismo visor.</td></tr>
+  <tr><th align="left">SIGUE EL HILO</th><td><strong>Previous visual change</strong> y <strong>Next visual change</strong> recorren las entregas visibles según la búsqueda, estado y orden actuales.</td></tr>
+  <tr><th align="left">MUEVE LA LÍNEA</th><td>En Reveal, arrastra la divisoria con ratón o dedo. Las flechas mueven la línea o cambian de imagen.</td></tr>
+  <tr><th align="left">ABRE UN LADO</th><td>Pulsa una captura para abrir directamente ese lado y su vista.</td></tr>
+</table>
 
 #### Cierra el ciclo
 
-<p><strong>TU DECISIÓN</strong><br>Marca la entrega como revisada o deja una nota con <strong>Request changes</strong>. El agente lee comentarios pendientes con <code>ai-qa-inbox feedback</code>.</p>
-
-<p><strong>TU INFORME</strong><br>Exporta la vista a Markdown. Si hay capturas, <strong>Export bundle</strong> descarga el informe y las imágenes juntas en un ZIP portátil, con enlaces que funcionan dentro del paquete.</p>
-
-<p><strong>PRIVACIDAD AL COMPARTIR</strong><br>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</p>
-
-<p><strong>DESHACER / LIMPIAR</strong><br><strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. <strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</p>
+<table>
+  <tr><th align="left" width="25%">TU DECISIÓN</th><td>Marca la entrega como revisada o deja una nota con <strong>Request changes</strong>. El agente lee los comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
+  <tr><th align="left">TU INFORME</th><td>Exporta la vista a Markdown. Si hay capturas, <strong>Export bundle</strong> descarga el informe y las imágenes juntas en un ZIP portátil. Los enlaces relativos siguen funcionando fuera de la bandeja original.</td></tr>
+  <tr><th align="left">PRIVACIDAD AL COMPARTIR</th><td>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</td></tr>
+  <tr><th align="left">DESHACER / LIMPIAR</th><td><strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. También restaura las filas autoeliminadas al marcar como revisadas. <strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</td></tr>
+</table>
 
 ## 03 / Configura la bandeja a tu gusto
 

@@ -145,7 +145,7 @@ The command records a link; it does not start your app's preview server. Keep th
 
 ## 02 / Your review loop
 
-<p align="center"><strong>Three moves. No archaeology.</strong><br>Catch the handoff → pick up the proof → make the call.</p>
+<p align="center"><strong>ONE RECEIPT. THREE MOVES.</strong><br><code>01 · CATCH THE HANDOFF</code>　→　<code>02 · PICK UP THE PROOF</code>　→　<code>03 · MAKE THE CALL</code></p>
 
 <a href="docs/images/handoff-map.svg"><img src="docs/images/handoff-map.svg" alt="The handoff loop: an agent leaves a summary, preview link, and test steps; the local inbox keeps them with evidence and feedback; the developer reviews and replies" width="100%"></a>
 
@@ -153,59 +153,65 @@ The command records a link; it does not start your app's preview server. Keep th
 
 ### A — The agent leaves a trail
 
-Each entry is a small review packet, not a vague “done” message:
+<p align="center"><strong>A finished change should arrive with its own review kit.</strong><br>Not “done”. Here is the route, the proof, and the next step.</p>
 
-<p><strong>THE CHANGE</strong><br>Short summary, exact preview URL, clear test steps.</p>
+<table>
+  <tr><th align="left" width="50%">01 / THE CHANGE</th><th align="left" width="50%">02 / THE PROOF</th></tr>
+  <tr><td>A short summary, the exact preview URL, and clear test steps.</td><td>Optional screenshots and a commit reference. Visual work can include matching before/after captures plus labelled desktop or mobile pairs.</td></tr>
+  <tr><th align="left">03 / THE TIMELINE</th><th align="left">04 / THE FIRST CHECK</th></tr>
+  <tr><td>Arrival time stays visible. Choose newest-first or oldest-first order in Settings.</td><td><code>add</code> checks local previews and warns about a stopped server, redirect, or HTTP error. The handoff is saved either way.</td></tr>
+</table>
 
-<p><strong>THE PROOF</strong><br>Optional screenshots and commit reference; visual work can include matching before/after captures and labelled desktop or mobile pairs.</p>
+<details>
+  <summary><strong>Keep the preview alive</strong> · what to do when a local link stops working</summary>
 
-<p><strong>THE TIMELINE</strong><br>Arrival time stays visible. Choose newest-first or oldest-first order in Settings.</p>
+  <p><strong>Keep the preview server running while changes wait for review.</strong> AI QA Inbox records the link but does not manage your app server.</p>
 
-<p><strong>THE HANDOFF</strong><br><strong>Local preview check:</strong> <code>add</code> warns about a stopped server, redirect, or HTTP error without discarding the entry.<br><strong>Visual proof:</strong> capture the exact area before and after editing; responsive changes can carry labelled desktop and mobile pairs.</p>
+  <table>
+    <tr><th align="left" width="30%">The port changed</th><td>Use <strong>Edit</strong> and <strong>Check preview</strong> to verify the local URL before saving, or run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>.</td></tr>
+    <tr><th align="left">The host is external</th><td>External preview hosts cannot be checked automatically. If the server cannot stay running, put its exact restart command in the test notes.</td></tr>
+  </table>
+</details>
 
-<p><strong>KEEP THE PREVIEW ALIVE</strong><br><strong>Keep the preview server running while changes wait for review.</strong> AI QA Inbox records the link but does not manage your app server.<br><br>If it restarts on another port, use <strong>Edit</strong> and <strong>Check preview</strong> to verify a local URL before saving it, or run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>.<br><br>External preview hosts cannot be checked automatically. If the server cannot stay running, put its exact restart command in the test notes.</p>
+<blockquote><strong>BEFORE YOU REVIEW /</strong> Run one queue-wide health check with <code>Check previews</code>.</blockquote>
 
-<p align="center"><strong>Before your review session, run one queue-wide health check:</strong> <code>Check previews</code></p>
-
-<p><strong>THE RESULT</strong><br>Each result gets a ready, attention, or manual-check badge with its check time.</p>
-
-<p><strong>THE CLOCK</strong><br>After one minute it changes to <strong>Recheck</strong>, so an old result never looks current.</p>
-
-<p><strong>THE BOUNDARY</strong><br>External links are skipped; identical local URLs are checked once; the check never edits a handoff.</p>
+<table>
+  <tr><th align="left" width="25%">READY / ATTENTION / MANUAL</th><td>Each result gets a clear badge and the time it was checked.</td></tr>
+  <tr><th align="left">ONE-MINUTE CLOCK</th><td>After one minute, the result becomes <strong>Recheck</strong>, so an old check never looks current.</td></tr>
+  <tr><th align="left">SAFE BOUNDARY</th><td>External links are skipped; identical local URLs are checked once; the check never edits a handoff.</td></tr>
+</table>
 
 ### B — You review on your time
 
 #### Find the handoff
 
-<p><strong>SEARCH THE RECEIPTS</strong><br>Search summaries, test notes, viewport labels such as <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs. Each word can match anywhere in an entry; accents are ignored.</p>
-
-<p><strong>JUMP IN / RESET</strong><br>Press <strong>/</strong>, <strong>Ctrl+K</strong>, or <strong>⌘K</strong> to jump to search; <strong>Escape</strong> clears it.</p>
-
-<p><strong>NOTHING ON THE DESK?</strong><br>Search hid everything? Clear it from the empty state. A status view hid everything? Change it in <strong>Settings</strong>. Ready to review? Open the preview, expand <strong>Details</strong> or <strong>Before / after</strong>, and follow the test notes.</p>
+<table>
+  <tr><th align="left" width="28%">SEARCH THE RECEIPTS</th><td>Search summaries, test notes, viewport labels like <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs. Every word can match anywhere in an entry; accents are ignored.</td></tr>
+  <tr><th align="left">JUMP IN / RESET</th><td>Press <strong>/</strong>, <strong>Ctrl+K</strong>, or <strong>⌘K</strong> to focus search. Press <strong>Escape</strong> to clear it.</td></tr>
+  <tr><th align="left">NOTHING ON THE DESK?</th><td>Clear a search from the empty state. Change a status view in <strong>Settings</strong>. Then open the preview, expand <strong>Details</strong> or <strong>Before / after</strong>, and follow the test notes.</td></tr>
+</table>
 
 #### Open the comparison
 
 The always-visible **Compare** button opens a large viewer with **Before**, **After**, and **Reveal** modes. Expand **Change notes & test steps** inside the viewer to read the handoff without closing the comparison. Mark the change reviewed or reopen it for review from this viewer, too.
 
-<p><strong>SWITCH VIEWPORT</strong><br>With multiple viewport pairs, switch between them in the same viewer.</p>
-
-<p><strong>STAY IN SEQUENCE</strong><br><strong>Previous visual change</strong> and <strong>Next visual change</strong> move through handoffs visible under the current search, status, and order.</p>
-
-<p><strong>DRAG / NUDGE</strong><br>In Reveal, drag with a mouse or finger; arrow keys move the divider or switch images.</p>
-
-<p><strong>OPEN A SIDE</strong><br>Click an inline screenshot to open that side and viewport directly.</p>
+<table>
+  <tr><th align="left" width="25%">SWITCH VIEWPORT</th><td>Move between desktop and mobile pairs in the same viewer.</td></tr>
+  <tr><th align="left">STAY IN SEQUENCE</th><td><strong>Previous visual change</strong> and <strong>Next visual change</strong> follow handoffs visible under the current search, status, and order.</td></tr>
+  <tr><th align="left">DRAG / NUDGE</th><td>In Reveal, drag with a mouse or finger. Arrow keys move the divider or switch images.</td></tr>
+  <tr><th align="left">OPEN A SIDE</th><td>Click an inline screenshot to open that exact side and viewport.</td></tr>
+</table>
 
 ### C — Choose what happens next
 
 #### Send the decision back
 
-<p><strong>YOUR DECISION</strong><br>Mark a row reviewed or send a note back to the coding agent with <strong>Request changes</strong>. Pending feedback stays with its change; the agent can read it with <code>ai-qa-inbox feedback</code>.</p>
-
-<p><strong>YOUR REPORT</strong><br>Export the current view as a Markdown QA report. When the view contains screenshots, <strong>Export bundle</strong> gives you the report and its visual evidence together in a portable ZIP. Bundle links point to the screenshots inside the ZIP, so the report still works away from the original Inbox.</p>
-
-<p><strong>SHARE WITH CARE</strong><br>Exported reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. Review screenshots for private information before sharing; URL redaction does not alter image pixels.</p>
-
-<p><strong>UNDO / CLEAR</strong><br><strong>Undo delete</strong> restores the latest single-row removal for 30 seconds, including its screenshot and review mark. This also covers a row auto-removed when marked reviewed. <strong>Clear reviewed</strong> is a separate, permanent bulk action and always asks for confirmation.</p>
+<table>
+  <tr><th align="left" width="25%">YOUR DECISION</th><td>Mark a row reviewed or send a note back with <strong>Request changes</strong>. Pending feedback stays with the handoff; the agent can read it with <code>ai-qa-inbox feedback</code>.</td></tr>
+  <tr><th align="left">YOUR REPORT</th><td>Export the current view as a Markdown QA report. With screenshots, <strong>Export bundle</strong> puts the report and visual evidence in a portable ZIP. Relative links still work away from the original Inbox.</td></tr>
+  <tr><th align="left">SHARE WITH CARE</th><td>Reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. Check screenshots for private information; URL redaction does not alter image pixels.</td></tr>
+  <tr><th align="left">UNDO / CLEAR</th><td><strong>Undo delete</strong> restores the latest single-row removal for 30 seconds, including its screenshot and review mark. It also covers auto-removal on review. <strong>Clear reviewed</strong> is a separate, permanent bulk action and always asks for confirmation.</td></tr>
+</table>
 
 ## 03 / Make the inbox yours
 
