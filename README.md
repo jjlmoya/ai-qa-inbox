@@ -98,11 +98,10 @@ If this makes reviewing agent work easier, [give the project a star](https://git
   <summary><strong>What does a reviewable handoff look like?</strong> · Peek at one</summary>
 
   <table>
-    <tr><th align="left">The reviewer needs</th><th align="left">A useful handoff says</th></tr>
-    <tr><td><strong>What changed</strong></td><td>“Tighten the profile card layout”</td></tr>
-    <tr><td><strong>Where to look</strong></td><td><code>http://localhost:3000/profile/</code></td></tr>
-    <tr><td><strong>How to try it</strong></td><td>“Open the profile and check card spacing at desktop and mobile widths.”</td></tr>
-    <tr><td><strong>What looks different</strong></td><td>Before and after captures of the same changed area</td></tr>
+    <tr><td><strong>What changed</strong><br>“Tighten the profile card layout”</td></tr>
+    <tr><td><strong>Where to look</strong><br><code>http://localhost:3000/profile/</code></td></tr>
+    <tr><td><strong>How to try it</strong><br>“Open the profile and check card spacing at desktop and mobile widths.”</td></tr>
+    <tr><td><strong>What looks different</strong><br>Before and after captures of the same changed area</td></tr>
   </table>
 
   <p align="center"><em>Enough context to review. Small enough to keep moving.</em></p>
@@ -367,10 +366,14 @@ For integrations, `add --json`, `update --json`, and `doctor --json` return stab
 ## 07 / Requirements and privacy
 
 <table>
-  <tr><td><strong>NEEDS</strong><br>Node.js <strong>22.13+</strong>, which provides the built-in <code>node:sqlite</code> module.</td><td><strong>RUNS FROM</strong><br>Your project root, so the CLI finds the right inbox.</td><td><strong>STAYS LOCAL</strong><br>No account or cloud sync. Dashboard binds to <code>127.0.0.1</code> and requests only its local server.</td></tr>
-  <tr><td colspan="2"><strong>YOUR QUEUE</strong><br>Entries, screenshots, and reviewer feedback stay in <code>.ai-qa-inbox/queue.sqlite</code> in your project.</td><td><strong>YOUR BROWSER</strong><br>Review preferences stay in this browser unless exported. Backups exclude search text and all queue data.</td></tr>
-  <tr><td colspan="3" align="center"><strong>ZERO runtime dependencies</strong></td></tr>
+  <tr><td><strong>NEEDS</strong><br>Node.js <strong>22.13+</strong>, which provides the built-in <code>node:sqlite</code> module.</td></tr>
+  <tr><td><strong>RUNS FROM</strong><br>Your project root, so the CLI finds the right inbox.</td></tr>
+  <tr><td><strong>STAYS LOCAL</strong><br>No account or cloud sync. Dashboard binds to <code>127.0.0.1</code> and requests only its local server.</td></tr>
+  <tr><td><strong>YOUR QUEUE</strong><br>Entries, screenshots, and reviewer feedback stay in <code>.ai-qa-inbox/queue.sqlite</code> in your project.</td></tr>
+  <tr><td><strong>YOUR BROWSER</strong><br>Review preferences stay in this browser unless exported. Backups exclude search text and all queue data.</td></tr>
 </table>
+
+<p align="center"><strong>ZERO runtime dependencies</strong></p>
 
 ## 08 / Contributing and releases
 

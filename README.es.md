@@ -80,11 +80,10 @@ npx ai-qa-inbox serve
   <summary><strong>¿Qué incluye una entrega que sí se puede revisar?</strong> · Un ejemplo</summary>
 
   <table>
-    <tr><th align="left">Lo que necesitas</th><th align="left">Una entrega útil dice</th></tr>
-    <tr><td><strong>Qué cambió</strong></td><td>«Ajustar el diseño de la tarjeta de perfil»</td></tr>
-    <tr><td><strong>Dónde verlo</strong></td><td><code>http://localhost:3000/profile/</code></td></tr>
-    <tr><td><strong>Cómo probarlo</strong></td><td>«Abre el perfil y revisa el espacio entre tarjetas en escritorio y móvil»</td></tr>
-    <tr><td><strong>Qué cambió visualmente</strong></td><td>Capturas antes y después de la misma zona</td></tr>
+    <tr><td><strong>Qué cambió</strong><br>«Ajustar el diseño de la tarjeta de perfil»</td></tr>
+    <tr><td><strong>Dónde verlo</strong><br><code>http://localhost:3000/profile/</code></td></tr>
+    <tr><td><strong>Cómo probarlo</strong><br>«Abre el perfil y revisa el espacio entre tarjetas en escritorio y móvil»</td></tr>
+    <tr><td><strong>Qué cambió visualmente</strong><br>Capturas antes y después de la misma zona</td></tr>
   </table>
   <p align="center"><em>Contexto suficiente para revisar. Lo justo para seguir avanzando.</em></p>
 </details>
@@ -311,10 +310,14 @@ La [referencia de comandos](docs/commands.md) documenta cada opción. El CLI inc
 `doctor --previews --json` comprueba enlaces locales pendientes sin mostrar sus parámetros de consulta. `add --json`, `update --json` y `doctor --json` devuelven campos y códigos de aviso estables con pasos de recuperación; `add` y `update` también devuelven códigos estructurados si fallan. `clear --dry-run` cuenta las filas revisadas que se borrarían; `clear` las elimina y mantiene las pendientes.
 
 <table>
-  <tr><td><strong>REQUISITOS</strong><br>Node.js <strong>22.13+</strong>, que incluye el módulo <code>node:sqlite</code>.</td><td><strong>DÓNDE EJECUTAR</strong><br>Desde la carpeta del proyecto para encontrar la bandeja correcta.</td><td><strong>RED LOCAL</strong><br>El servidor escucha en <code>127.0.0.1</code> y solo consulta ese servidor.</td></tr>
-  <tr><td colspan="2"><strong>DATOS DEL PROYECTO</strong><br>Entregas, capturas y comentarios quedan en <code>.ai-qa-inbox/queue.sqlite</code>.</td><td><strong>DATOS DEL NAVEGADOR</strong><br>Preferencias locales; la copia JSON no contiene búsqueda ni datos de la cola.</td></tr>
-  <tr><td colspan="3" align="center"><strong>Sin cuenta · sin nube · sin dependencias de ejecución</strong></td></tr>
+  <tr><td><strong>REQUISITOS</strong><br>Node.js <strong>22.13+</strong>, que incluye el módulo <code>node:sqlite</code>.</td></tr>
+  <tr><td><strong>DÓNDE EJECUTAR</strong><br>Desde la carpeta del proyecto para encontrar la bandeja correcta.</td></tr>
+  <tr><td><strong>RED LOCAL</strong><br>El servidor escucha en <code>127.0.0.1</code> y solo consulta ese servidor.</td></tr>
+  <tr><td><strong>DATOS DEL PROYECTO</strong><br>Entregas, capturas y comentarios quedan en <code>.ai-qa-inbox/queue.sqlite</code>.</td></tr>
+  <tr><td><strong>DATOS DEL NAVEGADOR</strong><br>Preferencias locales; la copia JSON no contiene búsqueda ni datos de la cola.</td></tr>
 </table>
+
+<p align="center"><strong>Sin cuenta · sin nube · sin dependencias de ejecución</strong></p>
 
 Consulta la [guía de comandos](docs/commands.md) y la [solución de problemas](docs/troubleshooting.md). Las incidencias y pull requests son bienvenidas; el flujo de desarrollo y publicación está en [Contributing](CONTRIBUTING.md). CI ejecuta pruebas en Linux, Windows y macOS con Node.js 22.13 y 24, comprobaciones visuales y una prueba del paquete instalado. CI no publica npm; la publicación se verifica al crear una release.
 
