@@ -245,11 +245,11 @@ The standalone **Settings** page keeps your review preferences together. Set it 
 
 AI QA Inbox stores both screenshots locally and places them under **Before / after**. Every paired entry gets a **Compare** action, even while its details are collapsed. Move to the previous or next visible visual handoff, mark it reviewed, or reopen it for review inside the viewer.
 
-| Mode | What it’s for |
-| --- | --- |
-| **Before / After** | Check either saved capture on its own, then mark or reopen the handoff for review without leaving the viewer. |
-| **Reveal** | Sweep the divider across the images with a mouse or finger, or use the arrow keys for precise movement. |
-| **Diff** | Highlight changed pixels in magenta. Diff is calculated locally for same-size captures; tiny color changes are ignored, and large screenshots are downscaled to keep the viewer responsive. |
+<table>
+  <tr><td><strong>BEFORE / AFTER</strong><br>Check either saved capture on its own, then mark or reopen the handoff for review without leaving the viewer.</td></tr>
+  <tr><td><strong>REVEAL</strong><br>Sweep the divider across the images with a mouse or finger, or use the arrow keys for precise movement.</td></tr>
+  <tr><td><strong>DIFF</strong><br>Highlight changed pixels in magenta. Diff is calculated locally for same-size captures; tiny color changes are ignored, and large screenshots are downscaled to keep the viewer responsive.</td></tr>
+</table>
 
 <table>
   <tr><th align="left" width="23%">WHEN SIZES DIFFER</th><td>Diff explains why it cannot align the pixels and Reveal remains available.</td></tr>

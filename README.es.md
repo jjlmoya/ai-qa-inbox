@@ -219,11 +219,11 @@ La página independiente de **Settings** mantiene las preferencias juntas y fuer
 
 Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos, marcar o reabrir la entrega como pendiente de revisión y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
 
-| Modo | Para qué sirve |
-| --- | --- |
-| **Before / After** | Ver cada captura por separado y marcar o reabrir la entrega para revisión desde el mismo visor. |
-| **Reveal** | Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos. |
-| **Diff** | Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor. |
+<table>
+  <tr><td><strong>BEFORE / AFTER</strong><br>Ver cada captura por separado y marcar o reabrir la entrega para revisión desde el mismo visor.</td></tr>
+  <tr><td><strong>REVEAL</strong><br>Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos.</td></tr>
+  <tr><td><strong>DIFF</strong><br>Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor.</td></tr>
+</table>
 
 <table>
   <tr><th align="left" width="23%">SI CAMBIAN LAS MEDIDAS</th><td>Diff explica por qué no puede alinear píxeles y Reveal sigue disponible.</td></tr>
