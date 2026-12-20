@@ -27,6 +27,10 @@
   <tr><td colspan="2" align="center"><a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="Ajustes de borrado, orden, estado y actualización automática" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
 </table>
 
+<a href="docs/images/change-receipt.svg"><img src="docs/images/change-receipt.svg" alt="Recibo visual de una entrega con resumen, enlace de vista previa, pasos de prueba, capturas antes y después, commit y comentarios" width="100%"></a>
+
+<p align="center"><strong>Cada cambio terminado deja su recibo de revisión.</strong><br>Retoma el trabajo donde lo dejó el agente, con el contexto necesario para decidir.</p>
+
 ## Una forma mejor de decir «hecho»
 
 | **01 / ENTREGA** | **02 / ORDENA** | **03 / COMPRUEBA** | **04 / CIERRA EL CICLO** |
@@ -91,17 +95,18 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 | **02 · Tú revisas** | Abres la vista previa, sigues las instrucciones y comparas la zona modificada. |
 | **03 · Decides** | Marcas el cambio como revisado o dejas comentarios para la siguiente iteración. |
 
-Cada entrega puede incluir capturas y una referencia al commit. La bandeja indica cuándo llegó; busca por resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada término de búsqueda puede coincidir en cualquier parte, sin distinguir acentos. Pulsa `/`, `Ctrl+K` o `⌘K` para buscar; `Escape` limpia la búsqueda.
+<table>
+  <tr><th align="left" width="23%">ENCUENTRA EL CAMBIO</th><td>Cada entrega puede incluir capturas y una referencia al commit. La bandeja indica cuándo llegó; busca por resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada término de búsqueda puede coincidir en cualquier parte, sin distinguir acentos. Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</td></tr>
+</table>
 
 <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador con modos Before, After, Reveal y Diff" width="100%"></a>
 
-La bandeja muestra primero 50 cambios para mantener la página ágil. **Show more changes** carga más; búsqueda y exportación siguen incluyendo todos los resultados. Si una búsqueda no encuentra cambios, puedes limpiarla desde el estado vacío. Si el filtro de estado oculta las entregas, cambia el valor en **Settings**.
-
-Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs locales que aparecen en la bandeja. Cada entrega muestra si respondió, necesita atención o conviene comprobarla manualmente. Omite enlaces externos, consulta una sola vez las URLs locales repetidas y nunca edita las entregas.
-
-La acción **Compare** abre el visor sin perder tu sitio en la bandeja. Puedes ampliar **Change notes & test steps** dentro del comparador. Si la entrega incluye varios tamaños de pantalla, cambia de par desde el mismo visor. En Reveal, arrastra la divisoria con ratón o dedo; las flechas mueven la línea y cambian de imagen. Al pulsar una captura de la lista, el visor se abre en ese lado.
-
-Al terminar, marca la entrega como revisada, manda una nota con **Request changes**, exporta la vista actual a un informe Markdown o limpia los cambios revisados. El agente puede leer comentarios pendientes con `ai-qa-inbox feedback`. El informe exportado oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. **Undo delete** recupera durante 30 segundos la última eliminación individual, incluida la captura y la marca de revisión. **Clear reviewed** es una acción masiva permanente y siempre pide confirmación.
+<table>
+  <tr><th align="left" width="23%">MANTÉN EL RITMO</th><td>La bandeja muestra primero 50 cambios para mantener la página ágil. <strong>Show more changes</strong> carga más; búsqueda y exportación siguen incluyendo todos los resultados. Si una búsqueda no encuentra cambios, puedes limpiarla desde el estado vacío. Si el filtro de estado oculta las entregas, cambia el valor en <strong>Settings</strong>.</td></tr>
+  <tr><th align="left">COMPRUEBA LA PREVIEW</th><td>Antes de una sesión, pulsa <strong>Check previews</strong> para comprobar juntas las URLs locales que aparecen en la bandeja. Cada entrega muestra si respondió, necesita atención o conviene comprobarla manualmente, junto con la hora de comprobación. Al minuto cambia a <strong>Recheck</strong> para que un resultado antiguo no parezca vigente.<br><br>Omite enlaces externos, consulta una sola vez las URLs locales repetidas y nunca edita las entregas.</td></tr>
+  <tr><th align="left">COMPARA SIN PERDERTE</th><td>La acción <strong>Compare</strong> abre el visor sin perder tu sitio en la bandeja. Puedes ampliar <strong>Change notes &amp; test steps</strong> dentro del comparador. Si la entrega incluye varios tamaños de pantalla, cambia de par desde el mismo visor.<br><br>En Reveal, arrastra la divisoria con ratón o dedo; las flechas mueven la línea y cambian de imagen. Al pulsar una captura de la lista, el visor se abre en ese lado.</td></tr>
+  <tr><th align="left">CIERRA O DEVUELVE</th><td>Al terminar, marca la entrega como revisada, manda una nota con <strong>Request changes</strong>, exporta la vista actual a un informe Markdown o limpia los cambios revisados. El agente puede leer comentarios pendientes con <code>ai-qa-inbox feedback</code>.<br><br>El informe exportado oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. <strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida la captura y la marca de revisión. <strong>Clear reviewed</strong> es una acción masiva permanente y siempre pide confirmación.</td></tr>
+</table>
 
 ## Configura la bandeja a tu gusto
 
@@ -115,7 +120,11 @@ La página independiente de **Settings** mantiene las preferencias juntas y fuer
 | **Borrado** | Preguntar antes, borrar al instante o eliminar al marcar revisado. Undo recupera la última eliminación individual durante 30 segundos. Borrar en bloque los revisados siempre pide confirmación. |
 | **Copia de preferencias** | Exporta e importa preferencias JSON en otro navegador o dirección local. No incluye permisos, búsqueda, cola ni capturas. Las preferencias se sincronizan entre pestañas abiertas del mismo origen local. |
 
-Importar valida el archivo completo antes de aplicarlo. La preferencia de avisos se transfiere, pero el permiso del navegador no: tendrás que habilitarla en ese navegador. La cola, las capturas y las marcas de revisión permanecen en el proyecto y sobreviven a recargas y reinicios. La bandeja indica si no puede guardar la búsqueda o las preferencias. **Reset to defaults** restaura valores iniciales y limpia la búsqueda guardada.
+<table>
+  <tr><th align="left" width="23%">IMPORTA CON CONFIANZA</th><td>Importar valida el archivo completo antes de aplicarlo. La preferencia de avisos se transfiere, pero el permiso del navegador no: tendrás que habilitarla en ese navegador.</td></tr>
+  <tr><th align="left">LOS DATOS PERSISTEN</th><td>La cola, las capturas y las marcas de revisión permanecen en el proyecto y sobreviven a recargas y reinicios. La bandeja indica si no puede guardar la búsqueda o las preferencias.</td></tr>
+  <tr><th align="left">VUELVE AL INICIO</th><td><strong>Reset to defaults</strong> restaura valores iniciales y limpia la búsqueda guardada.</td></tr>
+</table>
 
 ## Comparar sin perder el contexto
 
@@ -127,7 +136,11 @@ Cada pareja de capturas tiene una acción **Compare**, aunque los detalles esté
 | **Reveal** | Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos. |
 | **Diff** | Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor. |
 
-Si las dimensiones no coinciden, Diff explica por qué no puede alinear píxeles y Reveal sigue disponible. Reveal permite zoom hasta 400 %, desplazamiento y restablecimiento de vista. El visor ajusta la imagen a sus proporciones e indica si tamaños distintos pueden reducir la precisión del alineado.
+<table>
+  <tr><th align="left" width="23%">SI CAMBIAN LAS MEDIDAS</th><td>Diff explica por qué no puede alinear píxeles y Reveal sigue disponible.</td></tr>
+  <tr><th align="left">ACÉRCATE</th><td>Reveal permite zoom hasta 400 %, desplazamiento y restablecimiento de vista.</td></tr>
+  <tr><th align="left">COMPRUEBA LA ALINEACIÓN</th><td>El visor ajusta la imagen a sus proporciones e indica si tamaños distintos pueden reducir la precisión del alineado.</td></tr>
+</table>
 
 > **Una comparación fiel empieza por una línea base fiel.** `add` avisa si las imágenes PNG, JPEG o WebP tienen medidas distintas. Cada lado conserva su captura tal cual: si el elemento cambiado ya aparece en **Before**, forma parte de la línea base. En el lado anterior, los márgenes vacíos se mantienen neutros para que la captura posterior no se transparente.
 >

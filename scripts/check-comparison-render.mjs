@@ -164,8 +164,18 @@ try {
     await checkPreviews.click();
     assert.equal(await checkPreviews.isDisabled(), true, `${viewport.name}: prevent duplicate preview checks while they are running`);
     await page.locator('.preview-health[data-state="pass"]').waitFor();
-    assert.equal(await page.locator('.preview-health').textContent(), 'Preview ready');
+    assert.match(await page.locator('.preview-health').textContent(), /^Preview ready · .+$/);
     assert.match(await page.locator('#status').textContent(), /1 ready, 0 need attention, 0 need a manual check/);
+    await page.evaluate(() => {
+      const currentTime = Date.now;
+      Date.now = () => currentTime() + 60_001;
+      document.dispatchEvent(new Event('visibilitychange'));
+      Date.now = currentTime;
+    });
+    assert.match(await page.locator('.preview-health').textContent(), /^Recheck · .+$/);
+    assert.equal(await page.locator('.preview-health').getAttribute('data-state'), 'stale', `${viewport.name}: old preview checks must not still look current`);
+    await checkPreviews.click();
+    await page.locator('.preview-health[data-state="pass"]').waitFor();
     let inboxWidth = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
     assert.ok(inboxWidth.document <= inboxWidth.viewport, `${viewport.name}: Inbox overflows horizontally (${inboxWidth.document}px > ${inboxWidth.viewport}px)`);
     await page.locator('.entry-compare').click();

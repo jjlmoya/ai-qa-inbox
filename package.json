@@ -1,7 +1,7 @@
 {
   "name": "ai-qa-inbox",
-  "version": "0.15.0",
-  "description": "A local inbox for reviewing AI coding agent changes with preview links, test steps, before/after screenshots, and reviewer feedback.",
+  "version": "0.15.1",
+  "description": "Review AI coding agent changes on your time. A local QA inbox for previews, test steps, before/after screenshots, and feedback.",
   "type": "module",
   "bin": {
     "ai-qa-inbox": "cli.js"
@@ -45,6 +45,7 @@
     "dashboard.html",
     "skills",
     "docs/images/handoff-map.svg",
+    "docs/images/change-receipt.svg",
     "docs/images/dashboard.png",
     "docs/images/comparison.png",
     "docs/images/settings.png",

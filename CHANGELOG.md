@@ -4,6 +4,13 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-20
+
+### Improved
+
+- Add the check time to local preview health badges and change results to **Recheck** after one minute, so a stopped preview is less likely to look ready.
+- Give the English and Spanish README a more visual review guide with a custom change receipt illustration and scan-friendly panels, split command and preview recovery guidance into quick-action sections, and clarify the npm listing's review-first value while retaining the full setup detail.
+
 ## [0.15.0] - 2026-12-20
 
 ### Improved
