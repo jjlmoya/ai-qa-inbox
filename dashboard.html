@@ -55,6 +55,10 @@
     .search:hover { border-color: #b6c8bc; }
     .search:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-color: var(--green); }
     .actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 9px; margin-left: auto; }
+    .preview-health { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .69rem; font-weight: 680; white-space: nowrap; }
+    .preview-health[data-state="pass"] { border-color: #cfe3d5; background: #f3f9f5; color: var(--green); }
+    .preview-health[data-state="warn"] { border-color: #ead9aa; background: #fff9e9; color: #795500; }
+    .preview-health[data-state="fail"] { border-color: #f0d4d1; background: #fff7f6; color: #a4372e; }
     .settings-page { padding-top: 40px; }
     .settings-back { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 22px; color: var(--green); font-size: .86rem; font-weight: 680; text-decoration: none; }
     .settings-back:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -302,6 +306,7 @@
           <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
           <button type="button" class="button" id="undo-delete" hidden aria-describedby="status">Undo delete</button>
           <a class="button" id="settings-link" href="/settings">Settings</a>
+          <button type="button" class="button" id="check-previews" hidden aria-describedby="status">Check previews</button>
           <button type="button" class="button" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.7-2L4 7.5M4 4v3.5h3.5M4 12a6 6 0 0 0 10.7 2l1.3-1.5M16 16v-3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
         </div>
       </div>
@@ -457,6 +462,7 @@
     const list = document.querySelector('#entries');
     const status = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
+    const checkPreviewsButton = document.querySelector('#check-previews');
     const loadMoreWrap = document.querySelector('#load-more-wrap');
     const loadMoreButton = document.querySelector('#load-more');
     const exportViewButton = document.querySelector('#export-view');
@@ -587,6 +593,8 @@
     let undoEntry = null;
     let undoTimer;
     let renderedSignature = null;
+    const previewHealth = new Map();
+    let checkingPreviews = false;
     const searchStorageError = 'Search could not be saved; it will reset when you reopen the Inbox.';
 
     function notificationPermission() {
@@ -1015,7 +1023,76 @@
       }
       currentEntries = entries;
       updateSummary(entries);
+      updatePreviewCheckAvailability();
     }
+
+    function isLocalPreviewUrl(value) {
+      try {
+        const url = new URL(value);
+        return ['http:', 'https:'].includes(url.protocol)
+          && ['127.0.0.1', 'localhost', '[::1]', '0.0.0.0', '[::]'].includes(url.hostname.toLowerCase());
+      } catch {
+        return false;
+      }
+    }
+
+    function updatePreviewCheckAvailability() {
+      if (isSettingsPage) return;
+      const visibleIds = new Set([...list.querySelectorAll('.row')].map(row => row.dataset.id));
+      checkPreviewsButton.hidden = !currentEntries.some(entry => visibleIds.has(entry.id) && isLocalPreviewUrl(entry.url));
+    }
+
+    checkPreviewsButton.addEventListener('click', async () => {
+      if (checkingPreviews) return;
+      const visibleIds = new Set([...list.querySelectorAll('.row')].map(row => row.dataset.id));
+      const visibleEntries = currentEntries.filter(entry => visibleIds.has(entry.id));
+      const entries = visibleEntries.filter(entry => isLocalPreviewUrl(entry.url));
+      if (!entries.length) {
+        updatePreviewCheckAvailability();
+        return;
+      }
+      checkingPreviews = true;
+      checkPreviewsButton.disabled = true;
+      checkPreviewsButton.textContent = 'Checking…';
+      status.classList.remove('error');
+      status.textContent = `Checking ${entries.length} local ${entries.length === 1 ? 'preview' : 'previews'}…`;
+      try {
+        const response = await fetch('/previews/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'check-previews' },
+          body: JSON.stringify({ ids: visibleEntries.map(entry => entry.id) }),
+        });
+        if (!response.ok) throw new Error('Preview checks could not be completed.');
+        const result = await response.json();
+        const entriesById = new Map(currentEntries.map(entry => [entry.id, entry]));
+        for (const item of result.results || []) {
+          const entry = entriesById.get(item.id);
+          if (entry && item.checked && ['PASS', 'WARN', 'FAIL'].includes(item.severity)) {
+            previewHealth.set(item.id, { url: entry.url, severity: item.severity });
+          }
+        }
+        for (const [id, check] of previewHealth) {
+          if (!entriesById.has(id) || entriesById.get(id).url !== check.url) previewHealth.delete(id);
+        }
+        renderedSignature = null;
+        renderEntries(currentEntries);
+        const results = (result.results || []).filter(item => item.checked);
+        const ready = results.filter(item => item.severity === 'PASS').length;
+        const attention = results.filter(item => item.severity === 'FAIL').length;
+        const manual = results.filter(item => item.severity === 'WARN').length;
+        const skipped = Number(result.skipped) || 0;
+        status.classList.remove('error');
+        status.textContent = `Checked ${results.length} local ${results.length === 1 ? 'preview' : 'previews'}: ${ready} ready, ${attention} need attention, ${manual} need a manual check${skipped ? ` · ${skipped} external ${skipped === 1 ? 'link' : 'links'} skipped` : ''}.`;
+      } catch {
+        status.classList.add('error');
+        status.textContent = 'Could not check the local previews. The Inbox entries were not changed; try again.';
+      } finally {
+        checkingPreviews = false;
+        checkPreviewsButton.disabled = false;
+        checkPreviewsButton.textContent = 'Check previews';
+        updatePreviewCheckAvailability();
+      }
+    });
 
     async function load({ silent = false } = {}) {
       if (loading || updates > 0) return;
@@ -1541,6 +1618,19 @@
       const link = document.createElement('a'); link.className = 'open'; link.textContent = 'Open preview'; link.href = entry.url; link.target = '_blank'; link.rel = 'noopener noreferrer'; link.setAttribute('aria-label', `Open preview for “${entry.summary}”`);
       link.innerHTML += ' <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3.5h6.5V10M12.2 3.8 6.5 9.5M11 9.5v3H3.5V5H7" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
       meta.append(link);
+      const preview = previewHealth.get(entry.id);
+      if (preview?.url === entry.url) {
+        const previewBadge = document.createElement('span');
+        previewBadge.className = 'preview-health';
+        previewBadge.dataset.state = preview.severity.toLowerCase();
+        previewBadge.textContent = preview.severity === 'PASS' ? 'Preview ready'
+          : preview.severity === 'WARN' ? 'Check preview manually' : 'Preview needs attention';
+        previewBadge.title = preview.severity === 'PASS' ? 'Local preview responded successfully.'
+          : preview.severity === 'WARN' ? 'Local preview responded, but a person should confirm it opens as expected.'
+            : 'Local preview returned an error or could not be reached.';
+        previewBadge.setAttribute('aria-label', previewBadge.title);
+        meta.append(previewBadge);
+      }
       if (entry.commit_ref) {
         const commit = document.createElement('code'); commit.textContent = entry.commit_ref; commit.setAttribute('aria-label', `Commit ${entry.commit_ref}`);
         if (entry.commit_url) {

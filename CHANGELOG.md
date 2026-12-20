@@ -4,6 +4,13 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-20
+
+### Improved
+
+- Check the local preview links in the visible Inbox together, deduplicate identical URLs, and show a small health badge on each handoff without changing its saved data. External links are skipped and the accessible summary reports the result counts.
+- Rebuild the README as a visual product walkthrough with an original handoff illustration, scannable feature panels, and expandable technical guides; bring the Spanish README up to the same depth and refresh the product screenshots.
+
 ## [0.14.0] - 2026-12-20
 
 ### Improved

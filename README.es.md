@@ -1,52 +1,74 @@
-# AI QA Inbox
+<div align="center">
 
-### El agente termina. Tu bandeja recuerda qué toca revisar.
+# AI QA INBOX
 
-```text
-  EL AGENTE DICE «LISTO»  ─────▶  ENTREGA REVISABLE  ─────▶  TÚ LE ECHAS UN OJO
-  vista previa · pruebas          capturas · comentarios       aprobar · iterar
-```
+### EL TRAMO QUE FALTA ENTRE «LISTO» Y «APROBADO»
 
-**AI QA Inbox guarda el contexto entre «el agente terminó» y «ya lo he revisado».**
+<p><strong>Tu agente puede terminar diez cambios mientras tú te concentras en uno.</strong><br>AI QA Inbox guarda cada entrega con sus pruebas y evidencias. Tú revisas cuando te venga bien.</p>
 
-Cada cambio terminado tiene un sitio propio con su vista previa, pasos para probarlo, capturas y comentarios. El agente puede seguir avanzando; tú revisas cuando tengas un momento. Todo vive en tu proyecto y en tu navegador. Sin cuenta. Sin servicio alojado.
+<a href="docs/images/handoff-map.svg"><img src="docs/images/handoff-map.svg" alt="Mapa visual del ciclo de AI QA Inbox: el agente entrega un cambio, la bandeja local conserva vista previa, pasos, capturas antes y después y comentarios, y la persona revisa a su ritmo" width="100%"></a>
 
-[⚡ Empezar](#empezar)　·　[↻ Ver el ciclo](#el-ciclo-de-revisión)　·　[◈ Comparar cambios visuales](README.md#review-visual-changes-at-a-glance)　·　[🤖 Configurar el agente](#empezar)　·　[English](README.md)
+<p align="center"><strong>Una bandeja local. El siguiente paso claro para cada cambio.</strong><br>Vista previa · pruebas · capturas · comentarios · estado de revisión</p>
+
+[⚡ Empezar](#empezar)　·　[↻ Ver el ciclo](#el-ciclo-de-revisión)　·　[◈ Comparar cambios visuales](#comparar-sin-perder-el-contexto)　·　[🤖 Configurar el agente](#conecta-tu-agente)　·　[English](README.md)
 
 [![versión npm](https://img.shields.io/npm/v/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
 [![descargas npm](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
 [![estrellas en GitHub](https://img.shields.io/github/stars/jjlmoya/ai-qa-inbox?style=social)](https://github.com/jjlmoya/ai-qa-inbox/stargazers)
+[![licencia](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
 
-![AI QA Inbox con un cambio pendiente, capturas antes y después y la acción para pedir cambios](docs/images/dashboard.png)
+</div>
 
-| **01 · RECIBIR** | **02 · VER** | **03 · PROBAR** | **04 · ITERAR** |
+<table>
+  <tr>
+    <td width="50%"><a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="Bandeja de AI QA Inbox con una entrega pendiente y acciones de revisión" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
+    <td width="50%"><a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador visual Before, After, Reveal y Diff" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Before, After, Reveal arrastrable y píxeles cambiados.</p></td>
+  </tr>
+  <tr><td colspan="2" align="center"><a href="docs/images/settings.png"><img src="docs/images/settings.png" alt="Ajustes de borrado, orden, estado y actualización automática" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
+</table>
+
+## Una forma mejor de decir «hecho»
+
+| **01 / ENTREGA** | **02 / ORDENA** | **03 / COMPRUEBA** | **04 / CIERRA EL CICLO** |
 |:---:|:---:|:---:|:---:|
-| El agente deja la entrega | Abres su vista previa | Sigues los pasos | Apruebas o pides cambios |
+| El agente deja contexto | La bandeja guarda el cambio | Sigues pasos reales | Apruebas o pides ajustes |
 
-## Qué aporta
+<p align="center"><em>No dejes lo que estás haciendo cada vez que termina un agente. Acumula las entregas y revísalas a tu ritmo.</em></p>
 
-<p><em>Una bandeja para ese momento en que el trabajo está «hecho», pero aún falta mirarlo.</em></p>
-
-- **Una bandeja para el trabajo terminado:** cada entrega conserva el resumen, el enlace a la vista previa y los pasos para probarla.
-- **Comparativas visuales útiles:** el agente puede adjuntar capturas antes y después de la zona modificada. Revisa cada lado por separado, arrastra el comparador o consulta los píxeles cambiados.
-- **Un ciclo de revisión claro:** marca un cambio como revisado o deja comentarios para que el agente los atienda en la siguiente iteración autorizada.
-- **A tu ritmo:** busca, exporta y ajusta el orden, la actualización automática y el comportamiento al borrar desde Settings. También puedes activar avisos de escritorio para nuevas entregas; no muestran el resumen ni el enlace de vista previa y el navegador solo pedirá permiso si los activas. Los avisos siguen el intervalo de actualización automática y se pausan si se desactiva.
-- **Local y privado:** la cola y las capturas quedan en el proyecto; no hay cuenta, servicio alojado ni sincronización en la nube.
+<table>
+  <tr><td><strong>🧭 Contexto que acompaña al cambio</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</td><td><strong>🪟 Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</td><td><strong>🔒 Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</td></tr>
+</table>
 
 <details>
-  <summary><strong>¿Qué incluye una buena entrega?</strong></summary>
+  <summary><strong>¿Qué incluye una entrega que sí se puede revisar?</strong> · Un ejemplo</summary>
 
   <table>
+    <tr><th align="left">Lo que necesitas</th><th align="left">Una entrega útil dice</th></tr>
     <tr><td><strong>Qué cambió</strong></td><td>«Ajustar el diseño de la tarjeta de perfil»</td></tr>
     <tr><td><strong>Dónde verlo</strong></td><td><code>http://localhost:3000/profile/</code></td></tr>
     <tr><td><strong>Cómo probarlo</strong></td><td>«Abre el perfil y revisa el espacio entre tarjetas en escritorio y móvil»</td></tr>
     <tr><td><strong>Qué cambió visualmente</strong></td><td>Capturas antes y después de la misma zona</td></tr>
   </table>
+  <p align="center"><em>Contexto suficiente para revisar. Lo justo para seguir avanzando.</em></p>
+</details>
+
+<details>
+  <summary><strong>Qué puede hacer AI QA Inbox</strong> · El recorrido completo</summary>
+
+  <table>
+    <tr><td><strong>Una cola para el trabajo terminado</strong></td><td>Cada entrega conserva el resumen, la vista previa y los pasos para probarla.</td></tr>
+    <tr><td><strong>Comparativas visuales útiles</strong></td><td>Capturas antes y después de la zona modificada. Revisa cada lado por separado, arrastra el comparador o consulta los píxeles cambiados.</td></tr>
+    <tr><td><strong>Un ciclo de revisión claro</strong></td><td>Marca el cambio como revisado o deja comentarios para la siguiente iteración autorizada.</td></tr>
+    <tr><td><strong>A tu ritmo</strong></td><td>Busca, exporta y ajusta orden, actualización automática y borrado en Settings. Activa avisos de escritorio genéricos: no muestran el resumen ni la URL, y solo piden permiso cuando los activas. Siguen el intervalo de actualización y se pausan si se desactiva.</td></tr>
+    <tr><td><strong>Local y privado</strong></td><td>La cola y las capturas quedan en el proyecto; sin cuenta, servicio alojado ni sincronización en la nube.</td></tr>
+  </table>
 </details>
 
 ## Empezar
 
-Necesitas Node.js **22.13 o posterior**. Desde la carpeta del proyecto:
+<table><tr><th colspan="4" align="left">⚡ Cuatro comandos. Tu primer ciclo de revisión.</th></tr><tr><td align="center"><strong>01 · AÑÁDELO</strong><br>Dependencia de desarrollo</td><td align="center"><strong>02 · ENSÉÑALO</strong><br>Instala la skill</td><td align="center"><strong>03 · REVÍSALO</strong><br>Busca problemas de setup</td><td align="center"><strong>04 · ÁBRELO</strong><br>Inicia la bandeja local</td></tr></table>
+
+Necesitas Node.js **22.13 o posterior**. Ejecuta estos comandos desde la carpeta de tu proyecto:
 
 ```sh
 npm install --save-dev ai-qa-inbox
@@ -55,45 +77,146 @@ npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
 
-Abre la dirección que imprime `serve` (normalmente <http://127.0.0.1:4317/>). Deja ese terminal abierto mientras revisas. `init` instala las instrucciones del agente y añade la cola local a `.gitignore`.
+<blockquote><strong>Ya estás dentro.</strong> Abre la dirección que imprime <code>serve</code> (normalmente <a href="http://127.0.0.1:4317/">127.0.0.1:4317</a>). Deja ese terminal abierto mientras revisas. <code>init</code> instala las instrucciones del agente y añade la cola local a <code>.gitignore</code>. Después de actualizar el paquete, reinicia <code>serve</code>; la versión aparece en la pestaña y en la bandeja.</blockquote>
 
-En Claude Code, instala las instrucciones en su carpeta nativa:
-
-```sh
-npx ai-qa-inbox init --agent claude
-```
-
-Para empezar, dile al agente:
-
-```text
-Usa la skill ai-qa-inbox de este proyecto. Al terminar cada cambio, deja una entrega con la URL exacta de la vista previa y pasos claros para probarlo. Si modificas la interfaz, captura la misma zona antes y después cuando sea posible.
-```
-
-También puedes probar el ciclo sin un agente. Primero inicia la vista previa de tu aplicación; después, desde otra terminal, crea una entrega:
-
-```sh
-npx ai-qa-inbox add --summary "Probar el filtro de perfiles" --url http://localhost:3000/profile/ --details "Filtra por rol y confirma que todos los resultados coinciden."
-```
-
-AI QA Inbox guarda el enlace, pero no inicia el servidor de tu aplicación. Mantén esa vista previa abierta hasta terminar la revisión.
+Para scripts o agentes que necesiten actuar sobre problemas de configuración, usa `npx ai-qa-inbox doctor --previews --json`. Cada comprobación devuelve un código estable y un paso de recuperación opcional; si hay fallos, el comando termina con código 1.
 
 ## El ciclo de revisión
 
 <p><em>El agente deja el contexto. Tú eliges cuándo retomarlo.</em></p>
 
-1. **El agente entrega el cambio:** resumen, vista previa, pasos para probar y, si ayuda, capturas antes/después.
-2. **Tú revisas cuando te venga bien:** abre la vista previa, sigue los pasos y compara la zona modificada.
-3. **Decides el siguiente paso:** marca el cambio revisado o deja una nota para que el agente continúe.
+| Etapa | Qué ocurre |
+| --- | --- |
+| **01 · El agente entrega** | Resumen, vista previa, pasos claros para probar y, si ayuda, capturas antes/después. |
+| **02 · Tú revisas** | Abres la vista previa, sigues las instrucciones y comparas la zona modificada. |
+| **03 · Decides** | Marcas el cambio como revisado o dejas comentarios para la siguiente iteración. |
 
-![Comparador con modos Before, After, Reveal y Diff](docs/images/comparison.png)
+Cada entrega puede incluir capturas y una referencia al commit. La bandeja indica cuándo llegó; busca por resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada término de búsqueda puede coincidir en cualquier parte, sin distinguir acentos. Pulsa `/`, `Ctrl+K` o `⌘K` para buscar; `Escape` limpia la búsqueda.
 
-Para capturas repetibles, instala Playwright en tu proyecto y usa `ai-qa-inbox capture`. Es opcional: AI QA Inbox no instala ni incluye un navegador. Consulta la [guía de capturas](README.md#review-visual-changes-at-a-glance) para ejemplos de escritorio, móvil y áreas concretas.
+<a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Comparador con modos Before, After, Reveal y Diff" width="100%"></a>
 
-## Privacidad y ayuda
+La bandeja muestra primero 50 cambios para mantener la página ágil. **Show more changes** carga más; búsqueda y exportación siguen incluyendo todos los resultados. Si una búsqueda no encuentra cambios, puedes limpiarla desde el estado vacío. Si el filtro de estado oculta las entregas, cambia el valor en **Settings**.
 
-- La interfaz y el servidor local se ejecutan en tu equipo y el servidor escucha en `127.0.0.1`.
-- La base de datos, capturas y comentarios se guardan en `.ai-qa-inbox/queue.sqlite` dentro del proyecto.
-- No se necesita una cuenta y los datos no se envían a un servicio remoto.
-- Revisa la [guía de comandos](docs/commands.md) y la [solución de problemas](docs/troubleshooting.md).
+Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs locales que aparecen en la bandeja. Cada entrega muestra si respondió, necesita atención o conviene comprobarla manualmente. Omite enlaces externos, consulta una sola vez las URLs locales repetidas y nunca edita las entregas.
 
-Si te ayuda a revisar más tranquilo el trabajo de tus agentes, [dale una estrella al proyecto](https://github.com/jjlmoya/ai-qa-inbox) y compártelo con alguien que también programe con agentes.
+La acción **Compare** abre el visor sin perder tu sitio en la bandeja. Puedes ampliar **Change notes & test steps** dentro del comparador. Si la entrega incluye varios tamaños de pantalla, cambia de par desde el mismo visor. En Reveal, arrastra la divisoria con ratón o dedo; las flechas mueven la línea y cambian de imagen. Al pulsar una captura de la lista, el visor se abre en ese lado.
+
+Al terminar, marca la entrega como revisada, manda una nota con **Request changes**, exporta la vista actual a un informe Markdown o limpia los cambios revisados. El agente puede leer comentarios pendientes con `ai-qa-inbox feedback`. El informe exportado oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. **Undo delete** recupera durante 30 segundos la última eliminación individual, incluida la captura y la marca de revisión. **Clear reviewed** es una acción masiva permanente y siempre pide confirmación.
+
+## Configura la bandeja a tu gusto
+
+La página independiente de **Settings** mantiene las preferencias juntas y fuera de la vista principal:
+
+| Área | Qué puedes ajustar |
+| --- | --- |
+| **Bandeja** | Estado inicial: todo, pendiente o revisado; orden más nuevo o más antiguo primero. |
+| **Ritmo** | Actualización automática apagada o entre 5 segundos y 5 minutos. Los avisos de escritorio genéricos siguen ese intervalo y se pausan si lo apagas. |
+| **Avisos** | Son opcionales y solo entonces el navegador pide permiso. El mensaje no incluye resumen ni URL de vista previa. El título de la pestaña puede mostrar cuántos cambios quedan pendientes. |
+| **Borrado** | Preguntar antes, borrar al instante o eliminar al marcar revisado. Undo recupera la última eliminación individual durante 30 segundos. Borrar en bloque los revisados siempre pide confirmación. |
+| **Copia de preferencias** | Exporta e importa preferencias JSON en otro navegador o dirección local. No incluye permisos, búsqueda, cola ni capturas. Las preferencias se sincronizan entre pestañas abiertas del mismo origen local. |
+
+Importar valida el archivo completo antes de aplicarlo. La preferencia de avisos se transfiere, pero el permiso del navegador no: tendrás que habilitarla en ese navegador. La cola, las capturas y las marcas de revisión permanecen en el proyecto y sobreviven a recargas y reinicios. La bandeja indica si no puede guardar la búsqueda o las preferencias. **Reset to defaults** restaura valores iniciales y limpia la búsqueda guardada.
+
+## Comparar sin perder el contexto
+
+Cada pareja de capturas tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo y leer los pasos sin perder la comparación:
+
+| Modo | Para qué sirve |
+| --- | --- |
+| **Before / After** | Ver cada captura por separado. |
+| **Reveal** | Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos. |
+| **Diff** | Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor. |
+
+Si las dimensiones no coinciden, Diff explica por qué no puede alinear píxeles y Reveal sigue disponible. Reveal permite zoom hasta 400 %, desplazamiento y restablecimiento de vista. El visor ajusta la imagen a sus proporciones e indica si tamaños distintos pueden reducir la precisión del alineado.
+
+> **Una comparación fiel empieza por una línea base fiel.** `add` avisa si las imágenes PNG, JPEG o WebP tienen medidas distintas. Cada lado conserva su captura tal cual: si el elemento cambiado ya aparece en **Before**, forma parte de la línea base. En el lado anterior, los márgenes vacíos se mantienen neutros para que la captura posterior no se transparente.
+>
+> Captura la misma ruta, tamaño, posición de scroll y estado de interfaz antes y después. Revisa la línea base antes de adjuntarla; un recorte centrado ayuda. Puedes incluir hasta cuatro pares con nombre para distintos tamaños de pantalla. Si no tienes una línea base fiable, adjunta solo la captura final.
+
+<details>
+<summary><strong>Ejemplos de captura repetible</strong> · Imágenes, Playwright, autenticación y responsive</summary>
+
+```sh
+npx ai-qa-inbox add --summary "Ajustar la tarjeta de perfil" --url http://localhost:3000/profile/ --before-image ./artifacts/profile-before.png --image ./artifacts/profile-after.png --details "Revisa el espacio de las tarjetas en escritorio y móvil."
+```
+
+Cada captura debe ser PNG, JPEG o WebP y pesar menos de 3 MB. `--before-image` requiere `--image`. Si no hay una línea base fiable, adjunta solo la captura final.
+
+Para repetir capturas, instala Playwright en tu proyecto y usa el comando opcional `capture`. Puede guardar la ventana completa o un elemento CSS, conservando el tamaño de pantalla entre ejecuciones:
+
+```sh
+npm install --save-dev playwright
+npx playwright install chromium
+npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-before.png --selector '[data-qa="profile-card"]' --viewport 1280x900
+# Haz el cambio y repite el comando usando profile-after.png como destino.
+npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-after.png --selector '[data-qa="profile-card"]' --viewport 1280x900
+```
+
+Usa `--storage-state ./playwright/.auth/state.json` para una vista previa autenticada y `--wait-for '[data-qa="profile-ready"]'` si el área necesita terminar de cargar. No incluyas el archivo de sesión en Git.
+
+Si ya tienes Google Chrome instalado, `--browser chrome` lo usa sin descargar un navegador Playwright. `capture` es opcional y no añade dependencias a AI QA Inbox. Después adjunta ambos archivos con `--before-image` y `--image`, o crea pares etiquetados de escritorio y móvil con `--visuals-file`.
+
+Para trabajo responsive, un manifiesto JSON mantiene juntas las capturas. Guarda rutas relativas al archivo de manifiesto:
+
+```json
+{
+  "captures": [
+    { "label": "Escritorio", "before": "artifacts/profile-desktop-before.png", "after": "artifacts/profile-desktop-after.png" },
+    { "label": "Móvil", "before": "artifacts/profile-mobile-before.png", "after": "artifacts/profile-mobile-after.png" }
+  ]
+}
+```
+
+```sh
+npx ai-qa-inbox add --summary "Mejorar el responsive del perfil" --url http://localhost:3000/profile/ --details "Revisa el espaciado en escritorio y móvil." --visuals-file ./qa-captures.json
+```
+
+</details>
+
+## Conecta tu agente
+
+`init` instala la skill integrada en `.agents/skills/ai-qa-inbox/`, compartida por Codex y reconocida por GitHub Copilot, Gemini CLI y Cursor. También puedes usar la carpeta nativa de tu agente:
+
+```sh
+npx ai-qa-inbox init --agent claude  # .claude/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent copilot # .github/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent cursor  # .cursor/skills/ai-qa-inbox/
+npx ai-qa-inbox init --agent cline   # .cline/skills/ai-qa-inbox/
+```
+
+Pídele al agente que use la skill:
+
+```text
+Usa la skill ai-qa-inbox de este proyecto. Al terminar cada cambio, deja una entrega con la URL exacta de la vista previa y pasos claros para probarlo. Si modificas la interfaz, captura la misma zona antes y después cuando sea posible.
+```
+
+La skill incluye una lista concreta para preparar vistas previas, pasos de prueba, capturas antes/después y continuar después de la entrega sin esperar a que acabes de revisar cambios anteriores. Si `init` encuentra una skill en la carpeta elegida, la deja como está. Para actualizarla tras cambiar de versión, repite el comando con `--update-skill`.
+
+Para actualizar el paquete y la skill instalada:
+
+```sh
+npm install --save-dev ai-qa-inbox@latest
+npx ai-qa-inbox init --update-skill
+```
+
+El prompt **Copy agent setup prompt** de la bandeja vacía también copia las instrucciones completas; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente.
+
+## Comandos, requisitos y privacidad
+
+La [referencia de comandos](docs/commands.md) documenta cada opción. El CLI incluye `init`, `doctor`, `feedback`, `add`, `update`, `capture`, `serve` y `clear`. Para ayuda rápida: `npx ai-qa-inbox --help`, `npx ai-qa-inbox doctor`, `npx ai-qa-inbox feedback`, `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, `npx ai-qa-inbox capture --help` y `npx ai-qa-inbox --version`.
+
+`doctor --previews --json` comprueba enlaces locales pendientes sin mostrar sus parámetros de consulta. `add --json`, `update --json` y `doctor --json` devuelven campos y códigos de aviso estables con pasos de recuperación; `add` y `update` también devuelven códigos estructurados si fallan. `clear --dry-run` cuenta las filas revisadas que se borrarían; `clear` las elimina y mantiene las pendientes.
+
+<table>
+  <tr><td><strong>REQUISITOS</strong><br>Node.js <strong>22.13+</strong>, que incluye el módulo <code>node:sqlite</code>.</td><td><strong>DÓNDE EJECUTAR</strong><br>Desde la carpeta del proyecto para encontrar la bandeja correcta.</td><td><strong>RED LOCAL</strong><br>El servidor escucha en <code>127.0.0.1</code> y solo consulta ese servidor.</td></tr>
+  <tr><td colspan="2"><strong>DATOS DEL PROYECTO</strong><br>Entregas, capturas y comentarios quedan en <code>.ai-qa-inbox/queue.sqlite</code>.</td><td><strong>DATOS DEL NAVEGADOR</strong><br>Preferencias locales; la copia JSON no contiene búsqueda ni datos de la cola.</td></tr>
+  <tr><td colspan="3" align="center"><strong>Sin cuenta · sin nube · sin dependencias de ejecución</strong></td></tr>
+</table>
+
+Consulta la [guía de comandos](docs/commands.md) y la [solución de problemas](docs/troubleshooting.md). Las incidencias y pull requests son bienvenidas; el flujo de desarrollo y publicación está en [Contributing](CONTRIBUTING.md). CI ejecuta pruebas en Linux, Windows y macOS con Node.js 22.13 y 24, comprobaciones visuales y una prueba del paquete instalado. CI no publica npm; la publicación se verifica al crear una release.
+
+---
+
+Si esta bandeja te ayuda a revisar con más calma el trabajo de tus agentes, [dale una estrella al proyecto](https://github.com/jjlmoya/ai-qa-inbox) y compártelo con alguien que también programe con agentes.
+
+[Paquete npm](https://www.npmjs.com/package/ai-qa-inbox) · [Repositorio](https://github.com/jjlmoya/ai-qa-inbox) · [Versiones](https://github.com/jjlmoya/ai-qa-inbox/releases)
