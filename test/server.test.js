@@ -188,6 +188,7 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   assert.match(bundledSkill, /## Check the preview link/);
   assert.match(bundledSkill, /## Attach before and after captures/);
   assert.match(bundledSkill, /Do not wait for a checkbox/);
+  assert.match(bundledSkill, /Report automated checks with `--checks-status passed\|mixed\|failed --checks/);
   assert.match(runInit(), /Installed agent skill/);
   assert.match(readFileSync(join(initProject, '.gitignore'), 'utf8'), /\.ai-qa-inbox\//);
   assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
@@ -247,10 +248,14 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
 
 test('CLI subcommand help shows relevant options without parsing them as arguments', () => {
   assert.match(execFileSync(process.execPath, [cli, '--help'], { cwd: project, encoding: 'utf8' }), /ai-qa-inbox doctor/);
-  assert.match(execFileSync(process.execPath, [cli, 'init', '--help'], { cwd: project, encoding: 'utf8' }), /agents\|codex\|gemini\|antigravity\|roo\|devin\|opencode\|claude/);
+  const initHelp = execFileSync(process.execPath, [cli, 'init', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(initHelp, /agents\|codex\|gemini\|antigravity\|roo\|devin\|opencode\|claude/);
+  assert.match(initHelp, /--update-all-skills/);
   const output = execFileSync(process.execPath, [cli, 'add', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(output, /Usage: ai-qa-inbox add/);
   assert.match(output, /--details-file <path>/);
+  assert.match(output, /--checks-status <state>/);
+  assert.match(output, /--checks-file <path>/);
   assert.match(output, /--image <path>/);
   assert.match(output, /--before-image <path>/);
   assert.match(output, /--visuals-file <path>/);
@@ -276,6 +281,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   });
   assert.equal(existsSync(join(emptyFeedbackProject, '.ai-qa-inbox')), false, 'Updating a missing entry must not create an inbox.');
   assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
+  assert.match(execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' }), /--checks-status <state>/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /local-inbox-url/);
   const doctorHelp = execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' });
@@ -289,6 +295,61 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(serveHelp, /Keep this process running[\s\S]*press Ctrl\+C to stop it cleanly/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
+});
+
+test('init can refresh all recognized installed skill copies in one command', () => {
+  const initProject = join(project, 'init-all-skills-fixture');
+  mkdirSync(initProject);
+  const runInit = () => execFileSync(process.execPath, [cli, 'init', '--update-all-skills'], { cwd: initProject, encoding: 'utf8' });
+  const bundledSkill = readFileSync(join(root, 'skills', 'ai-qa-inbox', 'SKILL.md'), 'utf8');
+  const skillPaths = ['.agents/skills', '.claude/skills', '.cursor/skills'].map(directory => {
+    const skillPath = join(initProject, directory, 'ai-qa-inbox', 'SKILL.md');
+    mkdirSync(join(initProject, directory, 'ai-qa-inbox'), { recursive: true });
+    writeFileSync(skillPath, `customized at ${directory}`);
+    return skillPath;
+  });
+
+  const output = runInit();
+  assert.match(output, /Refreshed 3 recognized skill copies/);
+  assert.match(output, /local customizations in these files were replaced/);
+  for (const skillPath of skillPaths) assert.equal(readFileSync(skillPath, 'utf8'), bundledSkill);
+  assert.equal(existsSync(join(initProject, '.cline', 'skills', 'ai-qa-inbox', 'SKILL.md')), false);
+  assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
+});
+
+test('init --update-all-skills installs the default skill when no recognized copy exists', () => {
+  const initProject = join(project, 'init-all-skills-empty-fixture');
+  mkdirSync(initProject);
+  const output = execFileSync(process.execPath, [cli, 'init', '--update-all-skills'], { cwd: initProject, encoding: 'utf8' });
+  assert.match(output, /Refreshed 1 recognized skill copy/);
+  assert.equal(readFileSync(join(initProject, '.agents', 'skills', 'ai-qa-inbox', 'SKILL.md'), 'utf8'), readFileSync(join(root, 'skills', 'ai-qa-inbox', 'SKILL.md'), 'utf8'));
+});
+
+test('add and update persist an explicit automated check outcome and commands', () => {
+  const fixture = join(project, 'checks-result-fixture');
+  mkdirSync(fixture);
+  const run = (args, json = true) => execFileSync(process.execPath, [cli, ...args, ...(json ? ['--json'] : [])], { cwd: fixture, encoding: 'utf8' });
+  const added = JSON.parse(run(['add', '--summary', 'Check the filter', '--url', 'https://example.test/filter/', '--commit', 'checks-status-fixture', '--checks-status', 'passed', '--checks', 'npm test — passed']));
+  assert.equal(added.result, 'added');
+  const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'));
+  try {
+    let saved = database.prepare('SELECT checks_status, checks FROM entries WHERE commit_ref = ?').get('checks-status-fixture');
+    assert.equal(saved.checks_status, 'passed');
+    assert.equal(saved.checks, 'npm test — passed');
+    const updated = JSON.parse(run(['update', '--commit', 'checks-status-fixture', '--checks-status', 'mixed', '--checks', 'npm test — passed; npm run visual — failed']));
+    assert.deepEqual(updated.updated, ['checks_status', 'checks']);
+    saved = database.prepare('SELECT checks_status, checks FROM entries WHERE commit_ref = ?').get('checks-status-fixture');
+    assert.equal(saved.checks_status, 'mixed');
+    assert.equal(saved.checks, 'npm test — passed; npm run visual — failed');
+    run(['update', '--commit', 'checks-status-fixture', '--checks-status', 'not-run']);
+    saved = database.prepare('SELECT checks_status, checks FROM entries WHERE commit_ref = ?').get('checks-status-fixture');
+    assert.equal(saved.checks_status, 'not-run');
+    assert.equal(saved.checks, '');
+  } finally { database.close(); }
+  const commandError = error => `${error.stdout?.toString() || ''}${error.stderr?.toString() || ''}`;
+  assert.throws(() => run(['add', '--summary', 'Bad checks', '--url', 'https://example.test/', '--checks', 'npm test passed']), error => /Provide --checks-status/.test(commandError(error)));
+  assert.throws(() => run(['add', '--summary', 'Bad checks', '--url', 'https://example.test/', '--checks-status', 'passed']), error => /Provide --checks or --checks-file/.test(commandError(error)));
+  assert.throws(() => run(['add', '--summary', 'Bad checks', '--url', 'https://example.test/', '--checks-status', 'invalid']), error => /Choose --checks-status/.test(commandError(error)));
 });
 
 test('doctor checks project setup without creating or changing files', () => {
@@ -1556,7 +1617,7 @@ test('Markdown export matches the filtered order and safely fences test notes', 
     }
   }
   const entries = [
-    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', review_feedback: 'Check the mobile panel and ```popover```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', created_at: 2_000, visuals: [] },
+    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', checks_status: 'mixed', checks: 'npm test — passed; npm run visual — failed', review_feedback: 'Check the mobile panel and ```popover```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', created_at: 2_000, visuals: [] },
     { summary: 'Profile button', details: 'Confirm success.', url: 'http://localhost:3000/profile/old', reviewed: 0, commit_ref: '', commit_url: '', created_at: 1_000, visuals: [] },
     { summary: 'Profile archived', details: '', url: 'http://localhost:3000/profile/archive', reviewed: 1, commit_ref: '', commit_url: '', visuals: [] },
   ];
@@ -1582,6 +1643,8 @@ test('Markdown export matches the filtered order and safely fences test notes', 
   assert.match(report, /^# QA review: example-app/m);
   assert.match(report, /Changes in this view: 2/);
   assert.match(report, /Order: Oldest first/);
+  assert.match(report, /- Automated checks: mixed results/);
+  assert.match(report, /- Check commands: npm test — passed; npm run visual — failed/);
   assert.match(report, /- Added: 1970-01-01T00:00:01\.000Z/);
   assert.match(report, /Filter: To review/);
   assert.match(report, /Search: "profile"/);
@@ -2348,6 +2411,44 @@ test('invalid add data and serve ports do not create an inbox', () => {
   assert.equal(existsSync(join(invalidServeProject, '.ai-qa-inbox')), false);
 });
 
+test('add --git-context stores paths and line counts but never source text', () => {
+  const fixture = join(project, 'git-context-fixture');
+  mkdirSync(fixture, { recursive: true });
+  execFileSync('git', ['init'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.name', 'AI QA Test'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.email', 'qa@example.test'], { cwd: fixture, stdio: 'pipe' });
+  writeFileSync(join(fixture, 'changed.txt'), 'original\n');
+  execFileSync('git', ['add', 'changed.txt'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['commit', '-m', 'baseline'], { cwd: fixture, stdio: 'pipe' });
+  writeFileSync(join(fixture, 'changed.txt'), 'new line one\nnew line two\n');
+  writeFileSync(join(fixture, 'new-file.txt'), 'untracked secret source\n');
+
+  const output = execFileSync(process.execPath, [cli, 'add', '--summary', 'Git context test', '--url', 'https://example.test/', '--details', 'Review the worktree metadata.', '--git-context', '--json'], { cwd: fixture, encoding: 'utf8' });
+  assert.equal(JSON.parse(output).result, 'added');
+  const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+  const stored = database.prepare('SELECT git_context FROM entries').get().git_context;
+  database.close();
+  const context = JSON.parse(stored);
+  assert.equal(typeof context.branch, 'string');
+  assert.ok(context.branch.length > 0);
+  assert.equal(context.files.some(file => file.path === 'changed.txt'), true);
+  assert.equal(context.files.some(file => file.path === 'new-file.txt'), true);
+  assert.equal(context.additions, 2);
+  assert.equal(stored.includes('untracked secret source'), false);
+});
+
+test('add --git-context is optional when the project has no Git repository', () => {
+  const fixture = join(project, 'no-git-context-fixture');
+  mkdirSync(fixture, { recursive: true });
+  const output = execFileSync(process.execPath, [cli, 'add', '--summary', 'No Git repository', '--url', 'https://example.test/', '--details', 'Still hand off the change.', '--git-context', '--json'], { cwd: fixture, encoding: 'utf8' });
+  const result = JSON.parse(output);
+  assert.equal(result.result, 'added');
+  assert.ok(result.warnings.some(warning => warning.code === 'git_context_unavailable'));
+  const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+  assert.equal(database.prepare('SELECT git_context FROM entries').get().git_context, '');
+  database.close();
+});
+
 test('serve shutdown handler closes the listener and database only once', () => {
   const source = readFileSync(cli, 'utf8');
   const start = source.indexOf('function registerGracefulShutdown(');
@@ -2478,7 +2579,7 @@ test('upgrades an existing queue schema without losing entries', () => {
 
   const upgraded = new DatabaseSync(join(queueDirectory, 'queue.sqlite'));
   try {
-    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label, review_feedback, created_at FROM entries ORDER BY rowid').all();
+    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label, review_feedback, created_at, checks_status, checks FROM entries ORDER BY rowid').all();
     const entryColumns = upgraded.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
     const undoColumns = upgraded.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
     const visualTables = upgraded.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('entry_visuals', 'undo_visuals')").all().map(row => row.name);
@@ -2487,6 +2588,8 @@ test('upgrades an existing queue schema without losing entries', () => {
     assert.equal(entries[0].details, 'Keep this note.');
     assert.equal(entries[0].image_label, 'Before / after');
     assert.equal(entries[0].review_feedback, '');
+    assert.equal(entries[0].checks_status, '');
+    assert.equal(entries[0].checks, '');
     assert.equal(entries[0].created_at, 0, 'Legacy entries must keep an honest unknown date instead of receiving a false timestamp.');
     assert.ok(entries[1].created_at > 0, 'New entries must store their arrival time.');
     assert.deepEqual(Buffer.from(entries[1].before_image_data), image);
@@ -2496,6 +2599,10 @@ test('upgrades an existing queue schema without losing entries', () => {
     assert.ok(undoColumns.includes('image_label'));
     assert.ok(entryColumns.includes('review_feedback'));
     assert.ok(undoColumns.includes('review_feedback'));
+    assert.ok(entryColumns.includes('checks_status'));
+    assert.ok(entryColumns.includes('checks'));
+    assert.ok(undoColumns.includes('checks_status'));
+    assert.ok(undoColumns.includes('checks'));
     assert.deepEqual(visualTables.sort(), ['entry_visuals', 'undo_visuals']);
   } finally {
     upgraded.close();
@@ -2505,7 +2612,13 @@ test('upgrades an existing queue schema without losing entries', () => {
 test('review feedback reopens a change for the agent and survives undo', async () => {
   addEntry('Feedback change', 'test-feedback-fixture');
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
-  const entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
+  let entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
+  const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+  database.prepare("UPDATE entries SET checks_status = 'passed', checks = 'npm test — passed' WHERE id = ?").run(entry.id);
+  database.close();
+  entry = (await list()).find(item => item.id === entry.id);
+  assert.equal(entry.checks_status, 'passed');
+  assert.equal(entry.checks, 'npm test — passed');
   assert.ok(entry.created_at > 0);
   const endpoint = `${origin}/entries/${entry.id}/feedback`;
   const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
@@ -2544,6 +2657,8 @@ test('review feedback reopens a change for the agent and survives undo', async (
   saved = (await list()).find(item => item.id === entry.id);
   assert.equal(saved.review_feedback, note, 'Undo must restore reviewer feedback.');
   assert.equal(saved.created_at, entry.created_at, 'Undo must preserve the original arrival time.');
+  assert.equal(saved.checks_status, 'passed', 'Undo must preserve the automated check state.');
+  assert.equal(saved.checks, 'npm test — passed', 'Undo must preserve the exact check result.');
 });
 
 test('batch preview checks only local handoffs and deduplicate requests', async () => {

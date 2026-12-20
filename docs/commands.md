@@ -17,6 +17,7 @@ npx ai-qa-inbox init --agent antigravity
 npx ai-qa-inbox init --agent roo
 npx ai-qa-inbox init --agent devin
 npx ai-qa-inbox init --agent opencode
+npx ai-qa-inbox init --update-all-skills
 ```
 
 Adds `.ai-qa-inbox/` to the project’s `.gitignore` and installs the bundled agent skill. By default it uses `.agents/skills/ai-qa-inbox/SKILL.md`, shared by Codex and recognized by Gemini CLI, Google Antigravity, GitHub Copilot, Cursor, OpenCode, and Devin Desktop. Pass `--agent codex`, `gemini`, or `antigravity` to name the shared target explicitly. Use `--agent roo`, `devin`, `opencode`, `claude`, `copilot`, `cursor`, or `cline` to use the native `.roo/skills/`, `.devin/skills/`, `.opencode/skills/`, `.claude/skills/`, `.github/skills/`, `.cursor/skills/`, or `.cline/skills/` folder. Existing ignore rules and skills are left in place. Safe to run again. To upgrade the package and its skill together, run:
@@ -26,7 +27,7 @@ npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
 
-The explicit flag replaces the existing project copy of the skill in the selected agent folder with the version bundled in the newly installed package. See [Claude Code's skills guide](https://code.claude.com/docs/en/skills), [GitHub Copilot's skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [Gemini CLI's skills guide](https://geminicli.com/docs/cli/skills/), [Google Antigravity's skills guide](https://antigravity.google/docs/skills/), [Roo Code's skills guide](https://docs.roocode.com/features/skills), [Devin Desktop's customization guide](https://docs.devin.ai/desktop/devin-local/customizations), [Cursor's Agent Skills guide](https://cursor.com/docs/context/skills), [Cline's skills guide](https://docs.cline.bot/customization/skills), and [OpenCode's skills guide](https://opencode.ai/docs/skills/) for discovery behavior.
+The explicit flag replaces the existing project copy of the skill in the selected agent folder with the version bundled in the newly installed package. If the project has copies for several agents, use `npx ai-qa-inbox init --update-all-skills` to refresh every recognized copy in one pass. This replaces local edits inside those skill files; review customizations first. If no recognized copy exists yet, it installs the default shared skill. See [Claude Code's skills guide](https://code.claude.com/docs/en/skills), [GitHub Copilot's skills guide](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-cloud-agent/add-skills), [Gemini CLI's skills guide](https://geminicli.com/docs/cli/skills/), [Google Antigravity's skills guide](https://antigravity.google/docs/skills/), [Roo Code's skills guide](https://docs.roocode.com/features/skills), [Devin Desktop's customization guide](https://docs.devin.ai/desktop/devin-local/customizations), [Cursor's Agent Skills guide](https://cursor.com/docs/context/skills), [Cline's skills guide](https://docs.cline.bot/customization/skills), and [OpenCode's skills guide](https://opencode.ai/docs/skills/) for discovery behavior.
 
 If the inbox is empty, use **Copy agent setup prompt** and paste it into your coding agent. It includes the install and initialization steps plus what each QA entry should contain. If clipboard access is blocked, the prompt opens selected for manual copying.
 
@@ -45,7 +46,7 @@ Add `--json` when a script or agent needs to consume the result without parsing 
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>] [--json]
+npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--checks-status passed|mixed|failed|not-run --checks "Command and result" | --checks-file ./qa/checks.txt] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>] [--git-context] [--json]
 ```
 
 | Option | Required | Details |
@@ -54,16 +55,24 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--url` | Yes | Absolute `http:` or `https:` URL for the running change; embedded usernames and passwords are rejected |
 | `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in the entry and the comparison viewer's collapsed notes disclosure; if omitted, the CLI warns but still saves the handoff |
 | `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
+| `--checks-status` | No | Visible automated check result: `passed`, `mixed`, `failed`, or `not-run` |
+| `--checks` | No | Exact automated commands and outcomes (up to 1,000 characters); requires `--checks-status`, except `not-run` must omit it |
+| `--checks-file` | No | Read automated commands and outcomes from a file instead of `--checks` |
 | `--image` | No | PNG, JPEG, or WebP screenshot (up to 3 MB), copied into the local queue and shown in the disclosure |
 | `--before-image` | No | Baseline PNG, JPEG, or WebP screenshot (up to 3 MB each); requires `--image` and is shown side by side with it |
 | `--visuals-file` | No | JSON manifest for 1 to 4 labelled before/after viewport pairs; replaces `--image` and `--before-image`, with paths relative to the manifest |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored. Use `update --commit <sha>` to change that entry's preview URL or test notes |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
+| `--git-context` | No | Snapshot the current worktree's branch, base commit, changed paths, and tracked line counts. Stores no source code or diff text. |
 | `--json` | No | Print exactly one JSON object with `result` (`added` or `duplicate`), entry `id`, `commit`, and any structured `warnings`; useful when another tool consumes the handoff |
 
-If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
+Use `--checks-status` and `--checks` to put the automated result on the row and record exact commands. Use `--checks-status not-run` to make that explicit. Keep the reviewer's manual steps in `--details`. If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
+
+The saved status is reported by the agent; AI QA Inbox does not run or verify the listed commands.
 
 With `--json`, these conditions are returned in `warnings` instead of human-readable log lines. Warning objects have a stable `code` and `message`; local preview warnings also include their `severity` and suggested `remediation`. A duplicate commit returns the existing entry ID and does not replace the saved handoff.
+
+Use `--git-context` when the reviewer needs to see what the worktree contains alongside the preview. It records branch name, short `HEAD`, up to 50 changed file paths, and tracked additions/deletions relative to `HEAD`; it never reads or stores diff contents. If Git context cannot be collected, the handoff still saves and JSON includes `git_context_unavailable`.
 
 Manifest shape:
 
@@ -83,10 +92,10 @@ When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a n
 ## `update`
 
 ```sh
-npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md] [--json]
+npx ai-qa-inbox update --commit <sha> --url http://localhost:4321/new-page/ [--details "What to check" | --details-file ./qa/steps.md] [--checks-status passed|mixed|failed|not-run --checks "Command and result" | --checks-file ./qa/checks.txt] [--json]
 ```
 
-Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--details`, or both. Use an empty `--details ""` to clear the notes; the command then warns that the handoff has no test steps but still saves it. Replacement notes are limited to 1,000 characters, and `--details` and `--details-file` cannot be combined. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, commit details, reviewer feedback, and review state.
+Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--details`, an automated check result, or a combination. Use an empty `--details ""` to clear the notes; the command then warns that the handoff has no test steps but still saves it. Replacement notes and check results are limited to 1,000 characters; `--details` and `--details-file` cannot be combined, and the same is true of `--checks` and `--checks-file`. `--checks-status not-run` clears any saved check commands. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, commit details, reviewer feedback, and review state.
 
 For scripts and agent integrations, add `--json` to print one object with `result: "updated"`, the entry `id`, `commit`, changed field names, and structured `warnings`. Each warning has a stable `code`, `severity`, and `message`; supported warnings also include `remediation`. A successful update with an unavailable local preview, for example, returns `preview_unavailable` and the recovery guidance used by `add --json`.
 
@@ -156,6 +165,8 @@ Serves the dashboard on `127.0.0.1` and stays in the foreground. Leave this term
 By default, entries appear newest-first, all review states are shown, and the inbox refreshes every 30 seconds. Long inboxes render 50 changes at a time; **Show more changes** adds the next batch. Search and Markdown export still cover every matching change.
 
 When visible rows include local preview URLs, **Check previews** checks those handoffs together. The results are attached as temporary status badges: reachable, needs attention, or should be checked manually. Each badge includes its check time and changes to **Recheck** after one minute. The server checks each unique local URL once, skips external links, and does not change the entry.
+
+Select a status badge to recheck only that handoff's local preview. The check is read-only and uses the saved URL; to repair a moved port, use **Edit** and save the exact new URL.
 
 Set the default order, status view, auto-refresh interval, and row deletion behavior on the dedicated **Settings** page. Auto-refresh offers intervals from 5 seconds to 5 minutes, or can be turned off. Desktop alerts are opt-in: enable them in Settings to request this browser's notification permission. When enabled, background refresh follows the selected interval and a new handoff produces a generic alert without its summary or preview URL. Turning auto-refresh off pauses background checks and alerts until you turn it back on.
 

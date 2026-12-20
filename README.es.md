@@ -114,10 +114,11 @@ Para scripts o agentes que necesiten actuar sobre problemas de configuración, u
 Arranca la vista previa de tu app y, desde otro terminal en la raíz del proyecto, registra la página que quieras revisar:
 
 ```sh
-npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localhost:3000/profile/ --details "Abre el perfil y revisa el espacio entre las tarjetas en escritorio y móvil."
+npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localhost:3000/profile/ --details "Filtra por rol y confirma que cada resultado coincide." --checks-status passed --checks "npm test" --git-context
 ```
 
-`add` guarda el enlace y los pasos; no inicia el servidor de vista previa. Déjalo funcionando mientras revisas la entrega. Cambia la URL del ejemplo por la dirección real de tu app.
+`add` guarda el enlace y los pasos; no inicia el servidor de vista previa. Déjalo funcionando mientras revisas la entrega. Cambia la URL del ejemplo por la dirección real de tu app. `--checks-status` muestra en una insignia el resultado informado por el agente; `--checks` guarda los comandos ejecutados. AI QA Inbox no ejecuta ni verifica esos comandos. Pon los pasos manuales en `--details`. Usa `--checks-status not-run` si no ejecutaste pruebas. `--git-context` añade al desplegable de detalles la rama, el commit base, las rutas modificadas y las líneas añadidas o eliminadas. Nunca guarda código fuente ni el contenido del diff.
+La insignia distingue pruebas correctas, resultados mixtos, fallos y pruebas no ejecutadas; al desplegar los detalles aparecen los comandos exactos.
 
 La bandeja vacía también incluye **Try a handoff without an agent**: abre el bloque, copia el comando de ejemplo, cambia la URL y los pasos por los de tu app y pulsa **Refresh** al volver. Así puedes probar la revisión desde la propia interfaz sin instalar ni configurar un agente.
 
@@ -189,6 +190,8 @@ Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs lo
 <p><strong>RESULTADO</strong><br>Cada entrega muestra si responde, necesita atención o requiere comprobación manual, junto con la hora.</p>
 
 <p><strong>FRESCURA</strong><br>Al minuto, el resultado pasa a <strong>Recheck</strong> para que una comprobación antigua no parezca actual.</p>
+
+Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto o la ruta, usa **Edit** para guardar la dirección nueva.
 
 <p><strong>ALCANCE</strong><br>Se omiten enlaces externos, las URLs repetidas se comprueban una sola vez y la comprobación nunca modifica entregas.</p>
 
@@ -353,7 +356,7 @@ Usa la skill ai-qa-inbox de este proyecto. Al terminar cada cambio, deja una ent
 <table>
   <tr><th align="left" width="23%">QUÉ ENSEÑA</th><td>Preparar vistas previas, escribir pasos de prueba, guardar capturas antes/después y continuar después de la entrega sin esperar a que acabes de revisar cambios anteriores.</td></tr>
   <tr><th align="left">SI YA EXISTE</th><td>Si <code>init</code> encuentra una skill en la carpeta elegida, la deja como está.</td></tr>
-  <tr><th align="left">AL ACTUALIZAR</th><td>Para actualizarla tras cambiar de versión, repite el comando con <code>--update-skill</code>.</td></tr>
+  <tr><th align="left">AL ACTUALIZAR</th><td>Usa <code>--update-skill</code> para la carpeta elegida o <code>--update-all-skills</code> para actualizar de una vez todas las copias reconocidas.</td></tr>
 </table>
 
 Para actualizar el paquete y la skill instalada:
@@ -364,6 +367,8 @@ npx ai-qa-inbox init --update-skill
 ```
 
 El prompt **Copy agent setup prompt** de la bandeja vacía también copia las instrucciones completas; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente.
+
+Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init --update-all-skills` para actualizarlas de una vez. Este comando reemplaza las personalizaciones locales dentro de esos archivos; revísalas antes.
 
 ## 06 / Comandos, requisitos y privacidad
 

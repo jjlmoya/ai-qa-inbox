@@ -146,10 +146,10 @@ The empty Inbox also has **Copy agent setup prompt** with the install and handof
 Prefer to try the review flow without an agent? Start your app's preview server, then add an entry from a second terminal. Replace the example URL with the actual page you want to review:
 
 ```sh
-npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role, then confirm every result matches."
+npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role and confirm every result matches." --checks-status passed --checks "npm test" --git-context
 ```
 
-The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. Include short, actionable test steps; if they are missing, the CLI warns but still saves the handoff.
+The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. `--checks-status` puts the agent-reported result on the handoff; `--checks` records the exact commands. AI QA Inbox does not execute or verify those commands. Then give short manual review steps in `--details`. Use `--checks-status not-run` when checks were not run. If review steps are missing, the CLI warns but still saves the handoff. `--git-context` adds the current branch, base commit, changed paths, and tracked line counts to the collapsed details. It never stores source code or diff text.
 
 </details>
 
@@ -187,6 +187,7 @@ The command records a link; it does not start your app's preview server. Keep th
 
 <table>
   <tr><th align="left" width="25%">READY / ATTENTION / MANUAL</th><td>Each result gets a clear badge and the time it was checked.</td></tr>
+  <tr><th align="left">RECHECK ONE</th><td>Select a preview badge to check just that link again; use <strong>Edit</strong> when the port or route has moved.</td></tr>
   <tr><th align="left">ONE-MINUTE CLOCK</th><td>After one minute, the result becomes <strong>Recheck</strong>, so an old check never looks current.</td></tr>
   <tr><th align="left">SAFE BOUNDARY</th><td>External links are skipped; identical local URLs are checked once; the check never edits a handoff.</td></tr>
 </table>
@@ -361,7 +362,7 @@ npx ai-qa-inbox init --agent antigravity # .agents/skills/ai-qa-inbox/
 <table>
   <tr><th align="left" width="23%">WHAT IT TEACHES</th><td>A concise checklist for preview links, test notes, before/after captures, and continuing after handoff without waiting for you to finish reviewing earlier entries.</td></tr>
   <tr><th align="left">IF IT ALREADY EXISTS</th><td>If <code>init</code> finds an existing skill at that path, it leaves it unchanged.</td></tr>
-  <tr><th align="left">WHEN YOU UPGRADE</th><td>To refresh the skill, add <code>--update-skill</code> to the same command.</td></tr>
+  <tr><th align="left">WHEN YOU UPGRADE</th><td>Use <code>--update-skill</code> for the selected folder, or <code>--update-all-skills</code> to refresh every recognized copy across agents in one pass.</td></tr>
 </table>
 
 To upgrade the local package and refresh the installed skill, run both commands from the project root:
@@ -373,6 +374,8 @@ npx ai-qa-inbox init --update-skill
 
 A normal `init` keeps an existing skill unchanged; the explicit flag replaces it with the version shipped in the upgraded package.
 
+For projects with several agent integrations, `npx ai-qa-inbox init --update-all-skills` refreshes every recognized copy in one pass. It replaces local edits inside those skill files, so review customizations first.
+
 </details>
 
 ## 06 / Commands
@@ -383,11 +386,11 @@ A normal `init` keeps an existing skill unchanged; the explicit flag replaces it
 <summary><strong>Full CLI map</strong> · setup, handoff, capture, and maintenance</summary>
 
 <ol>
-  <li><strong><code>init</code></strong> — Install the Agent Skill in the selected agent's project skill folder. It leaves the local database alone.<br><code>--agent</code> <code>agents</code> / <code>codex</code> / <code>gemini</code> / <code>antigravity</code> / <code>roo</code> / <code>devin</code> / <code>opencode</code> / <code>claude</code> / <code>copilot</code> / <code>cursor</code> / <code>cline</code> · <code>--update-skill</code> replaces an existing copy.</li>
+  <li><strong><code>init</code></strong> — Install the Agent Skill in the selected agent's project skill folder. It leaves the local database alone.<br><code>--agent</code> <code>agents</code> / <code>codex</code> / <code>gemini</code> / <code>antigravity</code> / <code>roo</code> / <code>devin</code> / <code>opencode</code> / <code>claude</code> / <code>copilot</code> / <code>cursor</code> / <code>cline</code> · <code>--update-skill</code> replaces one copy · <code>--update-all-skills</code> refreshes every recognized copy.</li>
   <li><strong><code>doctor</code></strong> — Check Node.js, SQLite, Git ignore setup, installed Agent Skills in supported project folders, Playwright and its optional Chromium browser, queue integrity, and pending local preview links.<br><code>--url &lt;local-inbox-url&gt;</code> · <code>--previews</code> · <code>--json</code></li>
   <li><strong><code>feedback</code></strong> — Read reviewer notes on pending changes so an agent can address them in the next authorized iteration.<br><code>--json</code></li>
-  <li><strong><code>add</code></strong> — Add a change with optional test notes, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit. JSON returns the result, entry ID, commit, and structured warnings.<br><code>--summary &lt;text&gt;</code> · <code>--url &lt;http(s)://…&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--before-image &lt;path&gt;</code> + <code>--image &lt;path&gt;</code> or <code>--visuals-file &lt;path&gt;</code> · <code>--commit &lt;sha&gt;</code> + <code>--commit-url &lt;url&gt;</code> · <code>--json</code></li>
-  <li><strong><code>update</code></strong> — Correct an existing entry's preview URL or test notes without replacing screenshots or review state. JSON returns changed fields, structured warnings, and error codes.<br><code>--commit &lt;sha&gt;</code> · <code>--url &lt;url&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--json</code></li>
+  <li><strong><code>add</code></strong> — Add a change with automated check results and manual review steps, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit. JSON returns the result, entry ID, commit, and structured warnings.<br><code>--summary &lt;text&gt;</code> · <code>--url &lt;http(s)://…&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--checks-status passed|mixed|failed|not-run</code> + <code>--checks</code> or <code>--checks-file</code> · <code>--before-image &lt;path&gt;</code> + <code>--image &lt;path&gt;</code> or <code>--visuals-file &lt;path&gt;</code> · <code>--commit &lt;sha&gt;</code> + <code>--commit-url &lt;url&gt;</code> · <code>--git-context</code> · <code>--json</code></li>
+  <li><strong><code>update</code></strong> — Correct an existing entry's preview URL, test notes, or automated check result without replacing screenshots or review state. JSON returns changed fields, structured warnings, and error codes.<br><code>--commit &lt;sha&gt;</code> · <code>--url &lt;url&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--checks-status</code> + <code>--checks</code> or <code>--checks-file</code> · <code>--json</code></li>
   <li><strong><code>capture</code></strong> — Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG.<br><code>--url &lt;http(s)://…&gt;</code> · <code>--output &lt;file.png&gt;</code> · <code>[options]</code></li>
   <li><strong><code>serve</code></strong> — Open the local dashboard; if the default port is busy, use the next available one.<br><code>--port &lt;port&gt;</code></li>
   <li><strong><code>clear --dry-run</code></strong> — Count reviewed rows that would be removed.</li>

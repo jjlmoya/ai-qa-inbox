@@ -12,6 +12,8 @@ const fixture = [{
   summary: 'Check profile colors <img src="x" onerror="window.__qaInboxXss = true">',
   url: 'http://localhost:3000/profile/',
   details: 'Inspect the card after changing its background.',
+  checks_status: 'passed',
+  checks: 'npm test — passed',
   reviewed: 0,
   created_at: Date.UTC(2026, 11, 18, 19, 30),
   image_label: 'Before / after',
@@ -152,11 +154,18 @@ try {
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    assert.equal(await page.locator('.checks-badge').getAttribute('data-state'), 'passed', `${viewport.name}: the automated check result must be visible in the Inbox`);
+    assert.match(await page.locator('.checks-badge').textContent(), /Checks passed/);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'skip-link', `${viewport.name}: the skip link must be the first keyboard stop`);
     assert.equal(await page.locator('#skip-link').textContent(), 'Skip to inbox');
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'inbox-page', `${viewport.name}: the Inbox skip link must focus its destination`);
+    const checksDetails = page.locator('.details').first();
+    assert.match(await checksDetails.locator('summary').textContent(), /Checks & visual comparison/);
+    await checksDetails.locator('summary').click();
+    assert.ok((await checksDetails.innerText()).includes('npm test — passed'), `${viewport.name}: the exact automated command must be available in the expanded details`);
+    await checksDetails.locator('summary').click();
     emptyFixture = true;
     await page.reload();
     await page.locator('.empty-command').waitFor();
