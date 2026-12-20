@@ -61,10 +61,11 @@ try {
   runCli(['doctor']);
 
   const initHelp = runCli(['init', '--help']);
-  if (/--agent agents\|codex\|gemini\|roo\|devin\|opencode\|claude\|copilot\|cursor\|cline/.test(initHelp)) {
+  if (/--agent agents\|codex\|gemini\|antigravity\|roo\|devin\|opencode\|claude\|copilot\|cursor\|cline/.test(initHelp)) {
     const skillTargets = [
       ['codex', '.agents/skills'],
       ['gemini', '.agents/skills'],
+      ['antigravity', '.agents/skills'],
       ['roo', '.roo/skills'],
       ['devin', '.devin/skills'],
       ['opencode', '.opencode/skills'],
