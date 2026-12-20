@@ -174,6 +174,7 @@
     .entry-edit:hover { border-color: #d7e8dc; background: #f3f9f5; }
     .entry-feedback { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--green); font-size: .75rem; font-weight: 680; }
     .entry-feedback:hover { border-color: #d7e8dc; background: #f3f9f5; }
+    .entry-actions { display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
     .review-feedback { margin-top: 12px; padding: 12px 14px; border: 1px solid #d6e8dc; border-radius: 9px; background: #f4faf6; color: #53665b; font-size: .83rem; }
     .review-feedback summary { color: var(--green); font-weight: 700; cursor: pointer; }
     .review-feedback p { margin: 8px 0 0; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -274,6 +275,7 @@
       .comparison-position { min-width: 62px; font-size: .68rem; }
       .comparison-close { width: 44px; height: 44px; }
       .entry-compare { min-width: 44px; min-height: 44px; }
+      .row .entry-actions { justify-content: flex-start; }
       .dialog-actions .button { min-height: 44px; }
       .summary { font-size: .92rem; }
       .meta { font-size: .75rem; }
@@ -1744,23 +1746,24 @@
           commitLink.append(commit); meta.append(commitLink);
         } else meta.append(commit);
       }
+      const actions = document.createElement('div'); actions.className = 'entry-actions';
       const captures = comparisonCaptures(entry);
       if (captures.length) {
         const compare = document.createElement('button'); compare.type = 'button'; compare.className = 'entry-compare'; compare.textContent = 'Compare';
         if (captures.length > 1) compare.textContent = `Compare (${captures.length} views)`;
         compare.setAttribute('aria-label', `Compare before and after for “${entry.summary}”${captures.length > 1 ? ` in ${captures.length} viewports` : ''}`);
-        meta.append(compare);
+        actions.append(compare);
       }
       const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'entry-edit'; edit.textContent = 'Edit';
       edit.setAttribute('aria-label', `Edit “${entry.summary}”`);
-      meta.append(edit);
+      actions.append(edit);
       const feedback = document.createElement('button'); feedback.type = 'button'; feedback.className = 'entry-feedback'; feedback.textContent = entry.review_feedback ? 'Edit feedback' : 'Request changes';
       feedback.setAttribute('aria-label', `${entry.review_feedback ? 'Edit reviewer feedback for' : 'Request changes to'} “${entry.summary}”`);
-      meta.append(feedback);
+      actions.append(feedback);
       const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'entry-delete'; remove.textContent = 'Delete';
       remove.setAttribute('aria-label', `Delete “${entry.summary}”`);
-      meta.append(remove);
-      content.append(summary, meta);
+      actions.append(remove);
+      content.append(summary, meta, actions);
       if (entry.review_feedback?.trim()) {
         const note = document.createElement('details'); note.className = 'review-feedback'; note.open = true;
         const heading = document.createElement('summary'); heading.textContent = 'Reviewer feedback for the agent';
