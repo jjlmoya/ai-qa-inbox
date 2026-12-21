@@ -102,6 +102,12 @@ test('Spanish README uses the dashboard labels shown in Spanish', () => {
   }
 });
 
+test('Agent Skill documents the add and update JSON fields', () => {
+  const skill = readFileSync(join(root, 'skills/ai-qa-inbox/SKILL.md'), 'utf8');
+  assert.match(skill, /Read the stable `result`, `id`, `commit`, and `commitUrl` fields/);
+  assert.match(skill, /For duplicate adds, `commitUrl` is the link already saved on that entry/);
+});
+
 test('package smoke test resolves the install from its current working directory', () => {
   const installDirectory = join(tmpdir(), 'ai-qa-inbox-publish-job');
   assert.equal(
