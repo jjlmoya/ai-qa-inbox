@@ -13,7 +13,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: ai-qa-inbox-${{ github.workflow }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name }}
+  group: ai-qa-inbox-${{ github.workflow }}-${{ github.ref_type }}-${{ github.head_ref || github.ref_name }}-${{ github.event_name == 'workflow_dispatch' && 'manual' || 'auto' }}
   cancel-in-progress: true
 
 jobs:
