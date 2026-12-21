@@ -2620,6 +2620,41 @@ test('add --git-context stores paths and line counts but never source text', () 
   assert.equal(stored.includes('untracked secret source'), false);
 });
 
+test('add infers safe commit links for supported remotes and prefers an explicit URL', () => {
+  const cases = [
+    ['github-https', 'https://github.com/acme/widget.git', 'https://github.com/acme/widget/commit/'],
+    ['gitlab-ssh', 'git@gitlab.com:acme/group/widget.git', 'https://gitlab.com/acme/group/widget/-/commit/'],
+    ['bitbucket-ssh-url', 'ssh://git@bitbucket.org/acme/widget.git', 'https://bitbucket.org/acme/widget/commits/'],
+  ];
+  for (const [name, remote, expectedPrefix] of cases) {
+    const fixture = join(project, `commit-link-${name}`);
+    mkdirSync(fixture, { recursive: true });
+    execFileSync('git', ['init'], { cwd: fixture, stdio: 'pipe' });
+    execFileSync('git', ['config', 'user.name', 'AI QA Test'], { cwd: fixture, stdio: 'pipe' });
+    execFileSync('git', ['config', 'user.email', 'qa@example.test'], { cwd: fixture, stdio: 'pipe' });
+    execFileSync('git', ['config', 'remote.origin.url', remote], { cwd: fixture, stdio: 'pipe' });
+    writeFileSync(join(fixture, 'change.txt'), 'review me\n');
+    execFileSync('git', ['add', 'change.txt'], { cwd: fixture, stdio: 'pipe' });
+    execFileSync('git', ['commit', '-m', 'change'], { cwd: fixture, stdio: 'pipe' });
+    const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fixture, encoding: 'utf8' }).trim();
+    const output = execFileSync(process.execPath, [cli, 'add', '--summary', 'Commit link', '--url', 'https://example.test/', '--commit', commit, '--json'], { cwd: fixture, encoding: 'utf8' });
+    assert.equal(JSON.parse(output).result, 'added');
+    const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+    assert.equal(database.prepare('SELECT commit_url FROM entries').get().commit_url, `${expectedPrefix}${commit}`);
+    database.close();
+  }
+
+  const explicitFixture = join(project, 'commit-link-explicit');
+  mkdirSync(explicitFixture, { recursive: true });
+  execFileSync('git', ['init'], { cwd: explicitFixture, stdio: 'pipe' });
+  execFileSync('git', ['config', 'remote.origin.url', 'https://github.com/acme/widget.git'], { cwd: explicitFixture, stdio: 'pipe' });
+  const output = execFileSync(process.execPath, [cli, 'add', '--summary', 'Explicit commit link', '--url', 'https://example.test/', '--commit', 'abcdef0123456789', '--commit-url', 'https://review.example/change/123', '--json'], { cwd: explicitFixture, encoding: 'utf8' });
+  assert.equal(JSON.parse(output).result, 'added');
+  const database = new DatabaseSync(join(explicitFixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+  assert.equal(database.prepare('SELECT commit_url FROM entries').get().commit_url, 'https://review.example/change/123');
+  database.close();
+});
+
 test('add --git-context includes committed branch changes from the default branch base', () => {
   const fixture = join(project, 'git-committed-context-fixture');
   mkdirSync(fixture, { recursive: true });

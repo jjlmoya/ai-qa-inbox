@@ -13,7 +13,7 @@ Include:
 - The exact, reachable preview URL for the changed page. Never invent a URL.
 - Clear, actionable steps in `--details` or `--details-file` (up to 1,000 characters). Say what to click, change, or confirm; do not repeat the summary.
 - Report automated checks with `--checks-status passed|mixed|failed --checks "exact commands and outcomes"`. Use `--checks-status not-run` when none ran. Keep the results separate from the short manual review steps in `--details`; never claim an unrun check passed.
-- `--commit` and, when available, `--commit-url` so a retry for the same commit is ignored instead of creating a duplicate.
+- `--commit` so a retry for the same commit is ignored instead of creating a duplicate. Add `--commit-url` for an exact commit link when known; otherwise `add` can infer one from a GitHub, GitLab, or Bitbucket `origin` remote for a hexadecimal SHA.
 - `--git-context` when the current project is a Git worktree, so the reviewer can see the branch, common base and `HEAD` commits, changed paths, and line counts beside the preview. It includes committed branch changes and local edits, and stores metadata and paths, never source code or diff text.
 
 Keep the app's preview server running while the entry waits for review. If the reviewer must start it, include the exact command in the test notes.

@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Make commit references clickable automatically when `add` receives a hexadecimal SHA and a recognized GitHub, GitLab, or Bitbucket `origin` remote. An explicit `--commit-url` still takes priority.
 - Scale Before and After captures to the comparison area while preserving their aspect ratio, so small screenshots remain easy to inspect.
 
 ### Reliability

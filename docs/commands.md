@@ -62,7 +62,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--before-image` | No | Baseline PNG, JPEG, or WebP screenshot (up to 3 MB each); requires `--image` and is shown side by side with it |
 | `--visuals-file` | No | JSON manifest for 1 to 4 labelled before/after viewport pairs; replaces `--image` and `--before-image`, with paths relative to the manifest |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored. Use `update --commit <sha>` to change that entry's preview URL or test notes |
-| `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
+| `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password. When omitted, `add` infers the link from `origin` for GitHub, GitLab, and Bitbucket if `--commit` is a full or short hexadecimal SHA. |
 | `--git-context` | No | Snapshot the branch, common base commit, changed paths, and tracked line counts, including committed branch changes and local edits. Stores no source code or diff text. |
 | `--json` | No | Print exactly one JSON object with `result` (`added` or `duplicate`), entry `id`, `commit`, and any structured `warnings`; useful when another tool consumes the handoff |
 
@@ -73,6 +73,8 @@ The saved status is reported by the agent; AI QA Inbox does not run or verify th
 With `--json`, these conditions are returned in `warnings` instead of human-readable log lines. Warning objects have a stable `code` and `message`; local preview warnings also include their `severity` and suggested `remediation`. A duplicate commit returns the existing entry ID and does not replace the saved handoff.
 
 Use `--git-context` when the reviewer needs to see what the change contains alongside the preview. It records the branch, short common base and `HEAD` commits, up to 50 changed paths, and tracked additions/deletions from that base through the committed branch changes and current worktree edits. The base is Git's merge base with the configured origin default branch when available, then a recognized local default branch or upstream. If none is available, Git context explicitly shows worktree edits from `HEAD`. The private `.ai-qa-inbox` queue is excluded. It never reads or stores diff contents. If Git context cannot be collected, the handoff still saves and JSON includes `git_context_unavailable`.
+
+When `--commit` is a full or short hexadecimal SHA and `--commit-url` is omitted, `add` makes the commit clickable by deriving a link from the `origin` remote for `github.com`, `gitlab.com`, or `bitbucket.org`. An explicit `--commit-url` always wins. Unknown or self-hosted remote formats are left unlinked so the CLI does not invent a destination.
 
 Manifest shape:
 
