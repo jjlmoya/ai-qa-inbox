@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.20.1] - 2026-12-21
+
+### Fixed
+
+- Clear a saved local preview result when the handoff's URL changes, so a previous port or route is never shown as the current preview's health.
+
 ## [0.20.0] - 2026-12-20
 
 ### Improved

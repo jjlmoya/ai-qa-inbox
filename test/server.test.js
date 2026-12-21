@@ -2174,6 +2174,10 @@ test('update repairs a preview by commit while preserving screenshots, review st
     method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' },
   })).status, 204);
 
+  const previewDatabase = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+  previewDatabase.prepare("UPDATE entries SET preview_status = 'FAIL', preview_checked_at = 123 WHERE id = ?").run(entry.id);
+  previewDatabase.close();
+
   const updatedUrl = 'http://127.0.0.1:1/current/';
   const output = execFileSync(process.execPath, [
     cli, 'update', '--commit', 'test-update-preview', '--url', updatedUrl, '--details', 'Check the current page.',
@@ -2188,6 +2192,8 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.equal(updated.details, 'Check the current page.');
   assert.equal(updated.reviewed, 1, 'Updating handoff details must preserve the review mark.');
   assert.equal(updated.review_feedback, 'Keep the focused capture.');
+  assert.equal(updated.preview_status, '');
+  assert.equal(updated.preview_checked_at, 0);
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.image_url}`)).arrayBuffer()), afterImage);
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.before_image_url}`)).arrayBuffer()), beforeImage);
 
@@ -2797,6 +2803,8 @@ test('editing validates fields, protects the route, and preserves review state',
   assert.equal(saved.details, payload.details);
   assert.equal(saved.commit_ref, payload.commit_ref);
   assert.equal(saved.commit_url, payload.commit_url);
+  assert.equal(saved.preview_status, '');
+  assert.equal(saved.preview_checked_at, 0);
   assert.equal(saved.reviewed, 1);
   assert.equal(saved.image_url, `/entries/${editable.id}/image`);
   assert.equal(saved.before_image_url, `/entries/${editable.id}/before-image`);
