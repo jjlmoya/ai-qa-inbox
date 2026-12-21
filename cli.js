@@ -269,6 +269,9 @@ async function main() {
         fields.push('url = ?');
         params.push(update.url);
         updatedFields.push('url');
+        if (update.url !== entry.url) {
+          fields.push("preview_status = ''", 'preview_checked_at = 0');
+        }
       }
       if (update.details !== undefined) {
         fields.push('details = ?');
@@ -1212,12 +1215,17 @@ function serve(db, port, { fallback = false } = {}) {
         } catch (error) {
           return response.writeHead(error.status || 400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.message }));
         }
-        if (!db.prepare('SELECT 1 FROM entries WHERE id = ?').get(remove[1])) return response.writeHead(404).end();
+        const existingEntry = db.prepare('SELECT url, preview_status, preview_checked_at FROM entries WHERE id = ?').get(remove[1]);
+        if (!existingEntry) return response.writeHead(404).end();
         if (commitRef && db.prepare('SELECT 1 FROM entries WHERE commit_ref = ? AND id != ?').get(commitRef, remove[1])) {
           return response.writeHead(409, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: 'That commit already belongs to another inbox change.' }));
         }
-        db.prepare('UPDATE entries SET summary = ?, url = ?, details = ?, commit_ref = ?, commit_url = ? WHERE id = ?')
-          .run(summary, url, details, commitRef || null, commitUrl, remove[1]);
+        db.prepare(`UPDATE entries SET summary = ?, url = ?, details = ?, commit_ref = ?, commit_url = ?,
+          preview_status = ?, preview_checked_at = ? WHERE id = ?`)
+          .run(summary, url, details, commitRef || null, commitUrl,
+            url === existingEntry.url ? existingEntry.preview_status : '',
+            url === existingEntry.url ? existingEntry.preview_checked_at : 0,
+            remove[1]);
         return response.writeHead(204).end();
       }
       const feedback = /^\/entries\/([a-f0-9-]{36})\/feedback$/.exec(request.url);

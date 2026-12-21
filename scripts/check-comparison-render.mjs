@@ -513,9 +513,10 @@ try {
     assert.equal(await page.locator('#settings-order').inputValue(), 'oldest', 'An oversized backup must not change preferences.');
 
     await page.evaluate(() => {
-      const originalGetItem = Storage.prototype.getItem;
-      Storage.prototype.getItem = () => { throw new Error('Storage disabled'); };
-      window.restoreStorageRead = () => { Storage.prototype.getItem = originalGetItem; };
+      Object.defineProperty(localStorage, 'getItem', {
+        configurable: true,
+        value: () => { throw new Error('Storage disabled'); },
+      });
     });
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#export-settings').click();
@@ -525,7 +526,7 @@ try {
     const exported = JSON.parse(await readFile(downloadPath, 'utf8'));
     assert.deepEqual(exported.preferences, backup.preferences);
     assert.equal('search' in exported.preferences, false, 'Export must exclude the saved search.');
-    await page.evaluate(() => window.restoreStorageRead());
+    await page.evaluate(() => { delete localStorage.getItem; });
 
     await page.evaluate(() => localStorage.setItem('ai-qa-inbox.language', 'es'));
     await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
