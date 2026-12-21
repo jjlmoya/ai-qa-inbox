@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7f5">
+  <meta name="ai-qa-inbox-dashboard-revision" content="@@DASHBOARD_REVISION@@">
   <title>QA Inbox · @@PROJECT_NAME@@ · AI QA Inbox v@@VERSION@@</title>
   <style>
     :root {
@@ -211,7 +212,11 @@
     .row.reviewed .summary { color: var(--muted); text-decoration: line-through; text-decoration-color: #bac6be; }
     .check-target { width: 24px; min-height: 24px; display: grid; place-items: start center; cursor: pointer; }
     .check { width: 19px; height: 19px; margin: 3px 0 0; accent-color: var(--green); cursor: pointer; }
+    .entry-heading { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .entry-heading > .entry-actions { flex: 0 0 auto; flex-wrap: nowrap; }
+    .entry-heading.has-secondary-actions > .entry-actions { flex-basis: 100%; justify-content: flex-start; flex-wrap: wrap; }
     .summary { display: block; margin: 0; color: var(--ink); font-size: .98rem; line-height: 1.4; font-weight: 640; overflow-wrap: anywhere; }
+    .entry-heading .summary { flex: 1 1 auto; min-width: 0; }
     .meta { display: flex; min-width: 0; max-width: 100%; align-items: center; flex-wrap: wrap; gap: 8px 13px; margin-top: 10px; color: var(--muted); font-size: .78rem; }
     .meta a { display: inline-flex; align-items: center; gap: 5px; font-weight: 680; text-decoration: none; }
     .meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -317,6 +322,8 @@
       .topbar-status { gap: 6px; }
       .topbar .brand { min-width: 0; }
       .topbar .project-name { max-width: 88px; }
+      .entry-heading { flex-wrap: wrap; }
+      .entry-heading .summary { flex-basis: 100%; }
       .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .actions .button { width: 100%; }
     }
@@ -2378,14 +2385,18 @@
       more.addEventListener('click', () => {
         secondaryActions.hidden = !secondaryActions.hidden;
         more.setAttribute('aria-expanded', String(!secondaryActions.hidden));
+        heading.classList.toggle('has-secondary-actions', !secondaryActions.hidden);
       });
       secondaryActions.addEventListener('click', event => {
         if (!event.target.closest('button')) return;
         secondaryActions.hidden = true;
         more.setAttribute('aria-expanded', 'false');
+        heading.classList.remove('has-secondary-actions');
       });
       actions.append(more, secondaryActions);
-      content.append(summary, meta, actions);
+      const heading = document.createElement('div'); heading.className = 'entry-heading';
+      heading.append(summary, actions);
+      content.append(heading, meta);
       if (entry.review_feedback?.trim()) {
         const note = document.createElement('details'); note.className = 'review-feedback'; note.open = true;
         const heading = document.createElement('summary'); heading.textContent = 'Reviewer feedback for the agent';
@@ -2853,6 +2864,23 @@
       focusAfterClose?.focus({ preventScroll: true });
       focusAfterClose = null;
     });
+    const initialDashboardRevision = document.querySelector('meta[name="ai-qa-inbox-dashboard-revision"]')?.content || '';
+    let checkingDashboardRevision = false;
+    async function checkDashboardRevision() {
+      if (checkingDashboardRevision || !initialDashboardRevision || document.visibilityState !== 'visible') return;
+      checkingDashboardRevision = true;
+      try {
+        const response = await fetch('/dashboard-revision', { cache: 'no-store' });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (typeof result.revision === 'string' && result.revision !== initialDashboardRevision) window.location.reload();
+      } catch {
+        // Keep the current preview open if the local server is temporarily unavailable.
+      } finally {
+        checkingDashboardRevision = false;
+      }
+    }
+    window.setInterval(() => { void checkDashboardRevision(); }, 2_000);
     refresh.addEventListener('click', load);
     loadMoreButton.addEventListener('click', () => {
       visibleLimit += PAGE_SIZE;

@@ -169,6 +169,19 @@ before(async () => {
   origin = await startServer();
 });
 
+test('serve exposes the current dashboard revision for live preview refresh', async () => {
+  const [dashboard, revisionResponse] = await Promise.all([
+    fetch(`${origin}/`),
+    fetch(`${origin}/dashboard-revision`, { cache: 'no-store' }),
+  ]);
+  assert.equal(dashboard.status, 200);
+  assert.equal(revisionResponse.status, 200);
+  const revision = (await revisionResponse.json()).revision;
+  assert.match(revision, /^[a-f0-9]{64}$/);
+  assert.equal(dashboard.headers.get('x-ai-qa-inbox-dashboard-revision'), revision);
+  assert.match(await dashboard.text(), new RegExp(`<meta name="ai-qa-inbox-dashboard-revision" content="${revision}">`));
+});
+
 afterEach(() => {
   if (!origin) return;
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
@@ -1479,12 +1492,12 @@ test('Inbox pages visible changes in batches without limiting search or export d
   assert.deepEqual(Array.from(result), [50, 100, 123]);
 });
 
-test('Inbox keeps row actions grouped separately from metadata on mobile', () => {
+test('Inbox keeps row actions beside the summary above its metadata', () => {
   const dashboard = readDashboard();
   assert.match(dashboard, /const actions = document\.createElement\('div'\); actions\.className = 'entry-actions'/);
   assert.match(dashboard, /actions\.append\(compare\)[\s\S]*secondaryActions\.append\(edit\)[\s\S]*secondaryActions\.append\(feedback\)[\s\S]*secondaryActions\.append\(remove\)[\s\S]*actions\.append\(more, secondaryActions\)/);
   assert.match(dashboard, /secondaryActions\.hidden = true/);
-  assert.match(dashboard, /content\.append\(summary, meta, actions\)/);
+  assert.match(dashboard, /heading\.append\(summary, actions\)[\s\S]*content\.append\(heading, meta\)/);
   assert.match(dashboard, /\.entry-actions \{ display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px; \}/);
   assert.match(dashboard, /\.settings-icon-link \{ width: 44px; flex: 0 0 44px; padding: 0; \}/);
   assert.match(dashboard, /\.row \.entry-actions \{ justify-content: flex-start; \}/);

@@ -8,6 +8,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 - Auto refresh checks visible local previews and rechecks them when their saved health result expires, so a stopped preview is surfaced while a handoff waits for review. Turning auto refresh off keeps checks manual.
 - The Inbox server now answers `HEAD` on its dashboard routes, so its own local preview passes the health check used by agent handoffs.
+- The local dashboard reloads itself when `dashboard.html` changes, so an open QA preview picks up UI edits without a manual refresh.
+- Inbox actions now sit beside each change summary, with supporting metadata directly below them.
 - Keep each row focused on Compare and an accessible More actions control; move Settings to a compact, labelled icon in the header.
 
 ## [0.20.1] - 2026-12-21

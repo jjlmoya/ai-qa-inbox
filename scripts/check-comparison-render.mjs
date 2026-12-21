@@ -231,20 +231,28 @@ try {
     await moreActions.click();
     const actionLayout = await rowActions.evaluate(element => {
       const bounds = element.getBoundingClientRect();
-      const metadata = element.parentElement.querySelector('.meta').getBoundingClientRect();
+      const heading = element.parentElement.getBoundingClientRect();
+      const metadata = element.parentElement.parentElement.querySelector('.meta').getBoundingClientRect();
       return {
         left: bounds.left,
         right: bounds.right,
         top: bounds.top,
-        metadataBottom: metadata.bottom,
+        headingTop: heading.top,
+        headingBottom: heading.bottom,
+        metadataTop: metadata.top,
         overflow: element.scrollWidth > element.clientWidth,
         buttonHeights: Array.from(element.querySelectorAll(':scope > button'), button => button.getBoundingClientRect().height),
       };
     });
     assert.ok(!actionLayout.overflow, `${viewport.name}: row actions must not overflow their group`);
     assert.ok(actionLayout.left >= 0 && actionLayout.right <= viewport.width, `${viewport.name}: row actions must stay inside the viewport`);
+    if (viewport.width > 360) {
+      assert.ok(Math.abs(actionLayout.top - actionLayout.headingTop) <= 1, `${viewport.name}: keep Compare and More actions beside the summary`);
+    } else {
+      assert.ok(actionLayout.top >= actionLayout.headingTop && actionLayout.top < actionLayout.metadataTop, `${viewport.name}: keep row actions before metadata when the heading wraps`);
+    }
+    assert.ok(actionLayout.metadataTop >= actionLayout.headingBottom, `${viewport.name}: place metadata below the summary and actions`);
     if (viewport.isMobile) {
-      assert.ok(actionLayout.top >= actionLayout.metadataBottom - 1, `${viewport.name}: row actions should sit below the metadata`);
       assert.ok(actionLayout.buttonHeights.every(height => height >= 44), `${viewport.name}: row actions must keep touch targets at least 44px tall`);
     }
     const checkPreviews = page.locator('#check-previews');
@@ -395,6 +403,7 @@ try {
 
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    await page.locator('.preview-health[data-state="pass"]').waitFor();
     await page.locator('.entry-more-trigger').first().click();
     await page.locator('.entry-edit').click();
     await page.locator('#edit-dialog[open]').waitFor();

@@ -151,6 +151,8 @@ npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhos
 
 The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. `--checks-status` puts the agent-reported result on the handoff; `--checks` records the exact commands. AI QA Inbox does not execute or verify those commands. Then give short manual review steps in `--details`. Use `--checks-status not-run` when checks were not run. If review steps are missing, the CLI warns but still saves the handoff. `--git-context` adds the current branch, base commit, changed paths, and tracked line counts to the collapsed details. It never stores source code or diff text.
 
+While developing AI QA Inbox itself, keep `serve` open: the dashboard reloads automatically when `dashboard.html` changes.
+
 </details>
 
 ## 02 / Your review loop
