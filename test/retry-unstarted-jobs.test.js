@@ -93,3 +93,15 @@ test('all unstarted macOS jobs are rerun in one request after confirming no othe
   assert.match(calls[1].url, /\/actions\/runs\/508\/rerun-failed-jobs$/);
   assert.equal(calls[1].options.headers.Authorization, 'Bearer test-token');
 });
+
+test('a GitHub permission denial is reported without failing the recovery workflow', async () => {
+  const fetchImpl = async url => url.includes('/jobs?')
+    ? response({ jobs: [failedJobs[0]] })
+    : { ok: false, status: 403, json: async () => ({}) };
+  const result = await retryUnstartedMacJobs({ runId: '508', runAttempt: 1, conclusion: 'failure', repository: 'owner/repo', token: 'test-token' }, fetchImpl);
+  assert.deepEqual(result, {
+    retried: false,
+    reason: 'rerun_not_authorized',
+    jobs: ['test (macos-latest, 22.13.0)'],
+  });
+});
