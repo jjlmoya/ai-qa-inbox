@@ -5,7 +5,7 @@ const MAX_ATTEMPTS = 3;
 
 export function unstartedMacRunnerJobs(jobs) {
   return jobs.filter(job => typeof job?.name === 'string'
-    && job.name.startsWith('test (macos-latest,')
+    && /^test \(macos-[^,]+,/.test(job.name)
     && job.conclusion === 'cancelled'
     && Array.isArray(job.steps)
     && job.steps.length === 0
