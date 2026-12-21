@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.21.0] - 2026-12-21
+
+### Improved
+
+- New handoffs now reach connected Inbox tabs immediately through a local server event stream instead of waiting for the selected refresh interval. The interval stays available as a fallback and still controls preview health checks and desktop alerts.
+
 ## [0.20.2] - 2026-12-21
 
 ### Improved

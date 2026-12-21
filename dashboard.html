@@ -1870,6 +1870,12 @@
     document.addEventListener('visibilitychange', () => {
       if (!isSettingsPage && document.visibilityState === 'visible' && Number(autoRefreshControl.value) > 0) load({ silent: true });
     });
+    if (!isSettingsPage && typeof EventSource === 'function') {
+      const inboxEvents = new EventSource('/events');
+      inboxEvents.addEventListener('inbox-change', () => {
+        if (Number(autoRefreshControl.value) > 0) void load({ silent: true });
+      });
+    }
     scheduleRefresh();
 
     function renderEmpty(filtered = false) {

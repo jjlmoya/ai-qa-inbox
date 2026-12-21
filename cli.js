@@ -368,7 +368,7 @@ async function main() {
 
   if (command === 'serve') {
     const portWasProvided = tokens.some(token => token.kind === 'option' && token.name === 'port');
-    serve(db, port, { fallback: !portWasProvided });
+    serve(db, port, { fallback: !portWasProvided, DatabaseSync });
   } else {
     db.close();
   }
@@ -1043,12 +1043,13 @@ function transaction(db, action) {
   }
 }
 
-function registerGracefulShutdown(server, db, timer, runtime = process) {
+function registerGracefulShutdown(server, db, timers, runtime = process, closeResources = () => {}) {
   let shuttingDown = false;
   const shutdown = () => {
     if (shuttingDown) return;
     shuttingDown = true;
-    clearInterval(timer);
+    for (const timer of Array.isArray(timers) ? timers : [timers]) clearInterval(timer);
+    closeResources();
     server.close(error => {
       db.close();
       if (error) {
@@ -1062,7 +1063,7 @@ function registerGracefulShutdown(server, db, timer, runtime = process) {
   runtime.once('SIGTERM', shutdown);
 }
 
-function serve(db, port, { fallback = false } = {}) {
+function serve(db, port, { fallback = false, DatabaseSync } = {}) {
   let host = '';
   let origin = '';
   let activePort = port;
@@ -1071,6 +1072,16 @@ function serve(db, port, { fallback = false } = {}) {
   const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   let dashboardMtime = -1;
   let dashboardState;
+  const inboxEventClients = new Set();
+  const eventDb = new DatabaseSync(resolve('.ai-qa-inbox/queue.sqlite'), { readOnly: true });
+  eventDb.exec('PRAGMA busy_timeout = 5000');
+  let observedDataVersion = eventDb.prepare('PRAGMA data_version').get().data_version;
+  const broadcastInboxChange = () => {
+    for (const client of inboxEventClients) {
+      if (client.destroyed) inboxEventClients.delete(client);
+      else client.write('event: inbox-change\ndata: {}\n\n');
+    }
+  };
   const getDashboardState = () => {
     const mtime = statSync(dashboardPath).mtimeMs;
     if (dashboardState && mtime === dashboardMtime) return dashboardState;
@@ -1092,6 +1103,26 @@ function serve(db, port, { fallback = false } = {}) {
   purgeExpiredUndo();
   const undoCleanupTimer = setInterval(purgeExpiredUndo, 5_000);
   undoCleanupTimer.unref();
+  const inboxChangeTimer = setInterval(() => {
+    if (!inboxEventClients.size) return;
+    try {
+      const currentDataVersion = eventDb.prepare('PRAGMA data_version').get().data_version;
+      if (currentDataVersion !== observedDataVersion) {
+        observedDataVersion = currentDataVersion;
+        broadcastInboxChange();
+      }
+    } catch (error) {
+      console.error(terminalText(`Could not check for inbox changes: ${error.message}`));
+    }
+  }, 250);
+  inboxChangeTimer.unref();
+  const inboxEventHeartbeat = setInterval(() => {
+    for (const client of inboxEventClients) {
+      if (client.destroyed) inboxEventClients.delete(client);
+      else client.write(': keep-alive\n\n');
+    }
+  }, 15_000);
+  inboxEventHeartbeat.unref();
   const server = createServer(async (request, response) => {
     response.setHeader('Cache-Control', 'no-store');
     response.setHeader('X-AI-QA-Inbox-Version', version);
@@ -1100,6 +1131,17 @@ function serve(db, port, { fallback = false } = {}) {
     if (request.headers.host !== host) return response.writeHead(403).end();
 
     try {
+      if (request.method === 'GET' && request.url === '/events') {
+        response.writeHead(200, {
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'Connection': 'keep-alive',
+          'X-Accel-Buffering': 'no',
+        });
+        response.write('retry: 2000\n\n');
+        inboxEventClients.add(response);
+        response.on('close', () => inboxEventClients.delete(response));
+        return;
+      }
       if (request.method === 'GET' && request.url === '/dashboard-revision') {
         const { revision } = getDashboardState();
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ revision }));
@@ -1348,7 +1390,11 @@ function serve(db, port, { fallback = false } = {}) {
       response.writeHead(error.status || 500, { 'Content-Type': 'application/json' }).end(JSON.stringify({ error: error.status ? error.message : 'The request could not be completed.' }));
     }
   });
-  registerGracefulShutdown(server, db, undoCleanupTimer);
+  registerGracefulShutdown(server, db, [undoCleanupTimer, inboxChangeTimer, inboxEventHeartbeat], process, () => {
+    for (const client of inboxEventClients) client.end();
+    inboxEventClients.clear();
+    eventDb.close();
+  });
   server.on('error', error => {
     if (fallback && error.code === 'EADDRINUSE' && activePort < 65535) {
       console.warn(`Port ${activePort} is already in use; trying ${activePort + 1}.`);
@@ -1357,6 +1403,10 @@ function serve(db, port, { fallback = false } = {}) {
       return;
     }
     console.error(terminalText(error.message));
+    clearInterval(undoCleanupTimer);
+    clearInterval(inboxChangeTimer);
+    clearInterval(inboxEventHeartbeat);
+    eventDb.close();
     db.close();
     process.exitCode = 1;
   });

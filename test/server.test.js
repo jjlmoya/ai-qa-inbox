@@ -200,6 +200,29 @@ test('serve exposes the current dashboard revision for live preview refresh', as
   assert.match(await dashboard.text(), new RegExp(`<meta name="ai-qa-inbox-dashboard-revision" content="${revision}">`));
 });
 
+test('serve pushes inbox changes from the CLI to connected dashboards', async () => {
+  const controller = new AbortController();
+  const response = await fetch(`${origin}/events`, { signal: controller.signal });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/event-stream/);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    const connected = await reader.read();
+    assert.match(decoder.decode(connected.value), /retry: 2000/);
+    addEntry('Live inbox event', 'live-inbox-event');
+    let timeout;
+    const change = await Promise.race([
+      reader.read(),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Inbox change event was not delivered.')), 3_000); }),
+    ]).finally(() => clearTimeout(timeout));
+    assert.match(decoder.decode(change.value), /event: inbox-change/);
+  } finally {
+    controller.abort();
+    await reader.cancel().catch(() => {});
+  }
+});
+
 afterEach(() => {
   if (!origin) return;
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
@@ -2736,7 +2759,7 @@ test('upgrades an existing queue schema without losing entries', () => {
 
 test('review feedback reopens a change for the agent and survives undo', async () => {
   addEntry('Feedback change', 'test-feedback-fixture');
-  const list = async () => fetch(`${origin}/entries`).then(response => response.json());
+  const list = async () => fetchWithContext(`${origin}/entries`).then(response => response.json());
   let entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
   database.prepare("UPDATE entries SET checks_status = 'passed', checks = 'npm test — passed', preview_status = 'FAIL', preview_checked_at = 123 WHERE id = ?").run(entry.id);
@@ -2749,11 +2772,11 @@ test('review feedback reopens a change for the agent and survives undo', async (
   const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
   const note = 'Keep the preview open and fix the mobile card spacing.\u001b[31m\u0007';
 
-  assert.equal((await fetch(endpoint, { method: 'POST', headers: { ...headers, Origin: 'http://example.test' }, body: JSON.stringify({ feedback: note }) })).status, 403);
-  assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 42 }) })).status, 400);
-  assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 'x'.repeat(1001) }) })).status, 400);
+  assert.equal((await fetchWithContext(endpoint, { method: 'POST', headers: { ...headers, Origin: 'http://example.test' }, body: JSON.stringify({ feedback: note }) })).status, 403);
+  assert.equal((await fetchWithContext(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 42 }) })).status, 400);
+  assert.equal((await fetchWithContext(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: 'x'.repeat(1001) }) })).status, 400);
 
-  const sent = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
+  const sent = await fetchWithContext(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
   assert.equal(sent.status, 204);
   let saved = (await list()).find(item => item.id === entry.id);
   assert.equal(saved.review_feedback, note);
@@ -2766,18 +2789,18 @@ test('review feedback reopens a change for the agent and survives undo', async (
     { summary: 'Feedback change', commit_ref: 'test-feedback-fixture', feedback: note },
   ]);
 
-  const reviewed = await fetch(`${origin}/entries/${entry.id}/1`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' } });
+  const reviewed = await fetchWithContext(`${origin}/entries/${entry.id}/1`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' } });
   assert.equal(reviewed.status, 204);
   assert.match(execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' }), /No reviewer feedback is waiting/);
-  const reopened = await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
+  const reopened = await fetchWithContext(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
   assert.equal(reopened.status, 204);
   saved = (await list()).find(item => item.id === entry.id);
   assert.equal(saved.reviewed, 0, 'New feedback must return a reviewed entry to the pending queue.');
 
-  const deleted = await fetch(`${origin}/entries/${entry.id}`, { method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' } });
+  const deleted = await fetchWithContext(`${origin}/entries/${entry.id}`, { method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' } });
   assert.equal(deleted.status, 200);
   const { token } = await deleted.json();
-  const restored = await fetch(`${origin}/undo-delete/${token}`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' } });
+  const restored = await fetchWithContext(`${origin}/undo-delete/${token}`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' } });
   assert.equal(restored.status, 204);
   saved = (await list()).find(item => item.id === entry.id);
   assert.equal(saved.review_feedback, note, 'Undo must restore reviewer feedback.');
