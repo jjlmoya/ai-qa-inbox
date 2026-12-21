@@ -69,7 +69,7 @@ Options:
 --before-image <path>  Baseline of the same changed area (pair with --image; up to 3 MB)
 --visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
 --commit <sha>         Commit identifier
---commit-url <url>     HTTP or HTTPS link for that commit
+--commit-url <url>     HTTP or HTTPS link for that commit; inferred from supported origin remotes when omitted
 --git-context          Snapshot the branch, base-to-HEAD paths, and line counts (never source code)
 --json                 Print the result and structured warnings with recovery steps
 
@@ -519,13 +519,14 @@ function parseAdd(values) {
   }
   if (url.username || url.password) throw new Error('Remove embedded username or password from the test URL.');
   const commit = values.commit?.trim() || null;
-  const commitUrl = values['commit-url']?.trim() || '';
-  if (commitUrl && !commit) throw new Error('Provide --commit when using --commit-url.');
-  const parsedCommitUrl = URL.parse(commitUrl);
-  if (commitUrl && (!parsedCommitUrl || !['http:', 'https:'].includes(parsedCommitUrl.protocol))) {
+  const providedCommitUrl = values['commit-url']?.trim() || '';
+  if (providedCommitUrl && !commit) throw new Error('Provide --commit when using --commit-url.');
+  const parsedProvidedCommitUrl = URL.parse(providedCommitUrl);
+  if (providedCommitUrl && (!parsedProvidedCommitUrl || !['http:', 'https:'].includes(parsedProvidedCommitUrl.protocol))) {
     throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url.');
   }
-  if (parsedCommitUrl?.username || parsedCommitUrl?.password) throw new Error('Remove embedded username or password from the commit URL.');
+  if (parsedProvidedCommitUrl?.username || parsedProvidedCommitUrl?.password) throw new Error('Remove embedded username or password from the commit URL.');
+  const commitUrl = parsedProvidedCommitUrl?.href || inferCommitUrl(commit);
   if (values['visuals-file'] && (values.image || values['before-image'])) throw new Error('Use either --visuals-file or --image/--before-image, not both.');
   if (values['visuals-file']) {
     const manifestPath = resolve(values['visuals-file']);
@@ -553,7 +554,7 @@ function parseAdd(values) {
       return { label, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data, imageMime: afterImage.mime, imageData: afterImage.data };
     });
     return {
-      id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '',
+      id: randomUUID(), summary, url: url.href, details, commit, commitUrl,
       imageLabel: visuals[0].label, imageMime: visuals[0].imageMime, imageData: visuals[0].imageData,
       beforeImageMime: visuals[0].beforeImageMime, beforeImageData: visuals[0].beforeImageData,
       additionalVisuals: visuals.slice(1), visualWarnings, gitContext: null, checksStatus: checkResult.status || '', checks: checkResult.checks,
@@ -564,10 +565,36 @@ function parseAdd(values) {
   const beforeImage = readImage(values['before-image']);
   const dimensionWarning = screenshotDimensionWarning('Before / after', beforeImage.dimensions, image.dimensions);
   return {
-    id: randomUUID(), summary, url: url.href, details, commit, commitUrl: parsedCommitUrl?.href || '', imageLabel: 'Before / after',
+    id: randomUUID(), summary, url: url.href, details, commit, commitUrl, imageLabel: 'Before / after',
     imageMime: image.mime, imageData: image.data, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data,
     additionalVisuals: [], visualWarnings: dimensionWarning ? [dimensionWarning] : [], gitContext: null, checksStatus: checkResult.status || '', checks: checkResult.checks,
   };
+}
+
+function inferCommitUrl(commit) {
+  if (!commit || !/^[\da-f]{7,40}$/i.test(commit)) return '';
+  const result = spawnSync('git', ['config', '--get', 'remote.origin.url'], {
+    cwd: process.cwd(), encoding: 'utf8', windowsHide: true, timeout: 3000,
+  });
+  if (result.error || result.status !== 0) return '';
+  const remote = result.stdout.trim();
+  let remoteUrl;
+  if (/^[^/@:\s]+@[^/:\s]+:.+/.test(remote)) {
+    const [, host, path] = remote.match(/^[^/@:\s]+@([^/:\s]+):(.+)$/) || [];
+    if (!host || !path) return '';
+    remoteUrl = URL.parse(`https://${host}/${path}`);
+  } else {
+    remoteUrl = URL.parse(remote);
+  }
+  if (!remoteUrl || !['https:', 'http:', 'ssh:'].includes(remoteUrl.protocol)) return '';
+  const host = remoteUrl.hostname.toLowerCase();
+  const provider = host === 'github.com' ? 'github' : host === 'gitlab.com' ? 'gitlab' : host === 'bitbucket.org' ? 'bitbucket' : '';
+  if (!provider) return '';
+  const repositoryPath = remoteUrl.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+  if (repositoryPath.split('/').filter(Boolean).length < 2) return '';
+  const base = `https://${host}/${repositoryPath}`;
+  const route = provider === 'github' ? 'commit' : provider === 'gitlab' ? '-/commit' : 'commits';
+  return `${base}/${route}/${encodeURIComponent(commit)}`;
 }
 
 function collectGitContext() {
