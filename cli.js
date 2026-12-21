@@ -11,7 +11,7 @@ const help = `AI QA Inbox
   ai-qa-inbox init [--agent agents|codex|gemini|antigravity|roo|devin|opencode|claude|copilot|cursor|cline] [--update-skill | --update-all-skills]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file steps.md] [--checks-status passed|mixed|failed|not-run --checks "Command and result"] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--git-context] [--json]
-  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--details <text> | --details-file <path>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
+  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--commit-url <http(s)://…>] [--details <text> | --details-file <path>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
   ai-qa-inbox feedback [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
@@ -82,6 +82,7 @@ Required:
 
 Options:
 --url <url>            Replace its HTTP or HTTPS preview URL
+--commit-url <url>     Replace its HTTP or HTTPS commit link (empty clears it)
 --details <text>       Replace its test notes (an empty string clears them)
 --details-file <path>  Read replacement test notes from a file instead
 --checks-status <state> Outcome of automated checks: passed, mixed, failed, or not-run
@@ -158,7 +159,7 @@ async function main() {
     init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' }, 'update-all-skills': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' }, json: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
-    update: { commit: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
+    update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
     feedback: { json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
@@ -256,7 +257,7 @@ async function main() {
 
   if (command === 'update') {
     try {
-      const entry = db.prepare('SELECT id, url, details, checks_status, checks FROM entries WHERE commit_ref = ?').get(update.commit);
+      const entry = db.prepare('SELECT id, url, commit_url, details, checks_status, checks FROM entries WHERE commit_ref = ?').get(update.commit);
       if (!entry) throw new CliError(
         'No inbox entry matches that commit reference.',
         'entry.not_found',
@@ -273,6 +274,7 @@ async function main() {
           fields.push("preview_status = ''", 'preview_checked_at = 0');
         }
       }
+      if (update.commitUrl !== undefined) { fields.push('commit_url = ?'); params.push(update.commitUrl); updatedFields.push('commit_url'); }
       if (update.details !== undefined) {
         fields.push('details = ?');
         params.push(update.details);
@@ -385,14 +387,20 @@ function parseUpdate(values) {
   if (!commit) throw new Error('Provide the existing commit reference with --commit.');
   if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
   const checkResult = parseCheckResult(values);
-  if (values.url === undefined && values.details === undefined && values['details-file'] === undefined && checkResult.status === undefined) throw new Error('Provide --url, --details, or --checks-status to update.');
+  if (values.url === undefined && values['commit-url'] === undefined && values.details === undefined && values['details-file'] === undefined && checkResult.status === undefined) throw new Error('Provide --url, --commit-url, --details, or --checks-status to update.');
   const url = values.url === undefined ? undefined : parseHttpUrl(values.url.trim(), 'Preview URL');
+  const commitUrl = values['commit-url'] === undefined ? undefined : values['commit-url'].trim();
+  if (commitUrl) {
+    const parsedCommitUrl = URL.parse(commitUrl);
+    if (!parsedCommitUrl || !['http:', 'https:'].includes(parsedCommitUrl.protocol)) throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url, or pass an empty value to clear it.');
+    if (parsedCommitUrl.username || parsedCommitUrl.password) throw new Error('Remove embedded username or password from the commit URL.');
+  }
   const details = values['details-file'] !== undefined
     ? readFileSync(values['details-file'], 'utf8').trim()
     : values.details?.trim();
   if (values['details-file'] !== undefined && !details) throw new Error('The details file is empty.');
   if (details !== undefined && details.length > 1000) throw new Error('Keep details under 1,000 characters.');
-  return { commit, url, details, checksStatus: checkResult.status, checks: checkResult.status === undefined ? undefined : checkResult.checks };
+  return { commit, url, commitUrl, details, checksStatus: checkResult.status, checks: checkResult.status === undefined ? undefined : checkResult.checks };
 }
 
 function parseCheckResult(values) {
