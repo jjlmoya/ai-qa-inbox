@@ -44,6 +44,9 @@ export async function retryUnstartedMacJobs({ runId, runAttempt, conclusion, tri
 
   const rerunUrl = `https://api.github.com/repos/${repository}/actions/runs/${runId}/rerun-failed-jobs`;
   const rerunResponse = await fetchImpl(rerunUrl, { method: 'POST', headers });
+  if (rerunResponse.status === 403) {
+    return { retried: false, reason: 'rerun_not_authorized', jobs: runnerFailures.map(job => job.name) };
+  }
   if (!rerunResponse.ok) throw new Error(`Could not rerun unstarted macOS jobs (HTTP ${rerunResponse.status}).`);
   return { retried: true, jobs: runnerFailures.map(job => job.name) };
 }
@@ -60,6 +63,15 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     });
     if (result.retried) console.log(`Rerunning unstarted macOS jobs: ${result.jobs.join(', ')}.`);
     else if (result.reason === 'other_failed_jobs') console.log(`Skipping retry because other jobs failed: ${result.jobs.join(', ')}.`);
+    else if (result.reason === 'rerun_not_authorized') {
+      const message = `GitHub did not authorize rerunning unstarted macOS jobs: ${result.jobs.join(', ')}. The original CI run remains authoritative; rerun it manually if needed.`;
+      console.warn(`::warning title=macOS retry not authorized::${message}`);
+      console.log(message);
+      if (process.env.GITHUB_STEP_SUMMARY) {
+        const { appendFile } = await import('node:fs/promises');
+        await appendFile(process.env.GITHUB_STEP_SUMMARY, `### macOS retry not authorized\n\n${message}\n`);
+      }
+    }
     else console.log(`No workflow retry needed (${result.reason}).`);
   } catch (error) {
     console.error(error.message);
