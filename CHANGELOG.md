@@ -4,6 +4,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.23.0] - 2026-12-21
+
 ### Improved
 
 - Make commit references clickable automatically when `add` receives a hexadecimal SHA and a recognized GitHub, GitLab, or Bitbucket `origin` remote. An explicit `--commit-url` still takes priority.
