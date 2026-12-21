@@ -163,7 +163,8 @@ La bandeja vacía también incluye **Probar una entrega sin agente**: abre el bl
   <p><strong>Deja funcionando el servidor de vista previa mientras esperas la revisión.</strong> AI QA Inbox guarda el enlace, pero no gestiona el servidor de tu app.</p>
 
   <table>
-    <tr><th align="left" width="30%">Ha cambiado el puerto</th><td>Usa <strong>Editar</strong> y <strong>Comprobar vista previa</strong> para verificar la URL local antes de guardarla, o ejecuta <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;nueva-url&gt;</code>. Para corregir el enlace al commit, añade <code>--commit-url &lt;url&gt;</code>.</td></tr>
+    <tr><th align="left" width="30%">La vista previa local requiere atención</th><td>Despliega los <strong>Detalles</strong> de la entrega para ver cómo recuperarla. Inicia el servidor de la app y vuelve a comprobarla; si cambió el puerto o la ruta, pulsa <strong>Actualizar URL de vista previa</strong> y después <strong>Comprobar vista previa</strong> en el formulario.</td></tr>
+    <tr><th align="left">Ha cambiado el puerto</th><td>También puedes ejecutar <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;nueva-url&gt;</code>. Para corregir el enlace al commit, añade <code>--commit-url &lt;url&gt;</code>.</td></tr>
     <tr><th align="left">El host es externo</th><td>Las vistas previas externas no se pueden comprobar automáticamente. Si no puedes mantener el servidor encendido, incluye en las instrucciones el comando exacto para arrancarlo.</td></tr>
   </table>
 </details>

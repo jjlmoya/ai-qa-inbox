@@ -14,6 +14,8 @@ const fixture = [{
   details: 'Inspect the card after changing its background.',
   checks_status: 'passed',
   checks: 'npm test — passed',
+  preview_status: 'FAIL',
+  preview_checked_at: Date.now(),
   git_context: {
     branch: 'feat/profile-colors',
     base: 'a1b2c3d4e5f6',
@@ -102,6 +104,8 @@ try {
   ]) {
     fixture[0].review_feedback = '';
     fixture[0].reviewed = 0;
+    fixture[0].preview_status = 'FAIL';
+    fixture[0].preview_checked_at = Date.now();
     const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
       deviceScaleFactor: 1,
@@ -130,6 +134,13 @@ try {
       if (request.method() === 'POST' && pathname === '/previews/check') {
         const { ids } = request.postDataJSON();
         await new Promise(resolve => setTimeout(resolve, 40));
+        for (const id of ids) {
+          const entry = fixture.find(item => item.id === id);
+          if (entry) {
+            entry.preview_status = 'PASS';
+            entry.preview_checked_at = Date.now();
+          }
+        }
         return route.fulfill({
           contentType: 'application/json',
           body: JSON.stringify({
@@ -187,8 +198,15 @@ try {
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    await page.evaluate(id => {
+      const check = previewHealth.get(id);
+      previewHealth.set(id, { ...check, expired: true });
+      renderedSignature = null;
+      renderEntries(currentEntries);
+    }, entryId);
     assert.equal(await page.locator('.checks-badge').getAttribute('data-state'), 'passed', `${viewport.name}: the automated check result must be visible in the Inbox`);
     assert.match(await page.locator('.checks-badge').textContent(), /Checks passed/);
+    assert.match(await page.locator('.preview-health').textContent(), /Recheck/, `${viewport.name}: a stale failed preview must still be marked for recheck`);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'skip-link', `${viewport.name}: the skip link must be the first keyboard stop`);
     assert.equal(await page.locator('#skip-link').textContent(), 'Skip to inbox');
@@ -200,6 +218,13 @@ try {
     assert.ok((await checksDetails.innerText()).includes('npm test — passed'), `${viewport.name}: the exact automated command must be available in the expanded details`);
     assert.ok((await checksDetails.innerText()).includes('a1b2c3d4e5f6 → f6e5d4c3b2a1'), `${viewport.name}: committed Git changes must show their base-to-HEAD range`);
     assert.ok((await checksDetails.innerText()).includes('src/profile-card.css'), `${viewport.name}: committed changed paths must be available with the handoff`);
+    const recovery = checksDetails.locator('.preview-recovery');
+    assert.ok(await recovery.isVisible(), `${viewport.name}: a failed preview should show recovery guidance inside expanded details`);
+    assert.match(await recovery.innerText(), /Start its app server and recheck/);
+    await recovery.locator('.preview-recovery-edit').click();
+    assert.equal(await page.locator('#edit-dialog').evaluate(dialog => dialog.open), true, `${viewport.name}: the recovery action should open the existing edit dialog`);
+    assert.equal(await page.locator('#edit-form [name="url"]').inputValue(), 'http://localhost:3000/profile/');
+    await page.locator('#edit-cancel').click();
     await checksDetails.locator('summary').click();
     emptyFixture = true;
     await page.reload();

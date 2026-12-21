@@ -168,7 +168,7 @@ By default, entries appear newest-first and all review states are shown. With th
 
 When visible rows include local preview URLs, **Check previews** checks those handoffs together. Results are saved with each local handoff and restored when the Inbox reloads: reachable, needs attention, or should be checked manually. Each badge includes its check time and changes to **Recheck** after one minute, so an old result is never presented as current. The server checks each unique local URL once and skips external links.
 
-Select a status badge to recheck only that handoff's local preview. The check is read-only and uses the saved URL; to repair a moved port, use **Edit** and save the exact new URL.
+Select a status badge to recheck only that handoff's local preview. The check is read-only and uses the saved URL. When a local preview needs attention, expand that handoff's **Details** for recovery guidance; **Update preview URL** opens its existing edit form if the port or route moved.
 
 Set the default order, status view, auto-refresh interval, and row deletion behavior on the dedicated **Settings** page. Auto-refresh offers intervals from 5 seconds to 5 minutes, or can be turned off. Desktop alerts are opt-in: enable them in Settings to request this browser's notification permission. When enabled, background refresh follows the selected interval and a new handoff produces a generic alert without its summary or preview URL. Turning auto-refresh off pauses background checks and alerts until you turn it back on.
 

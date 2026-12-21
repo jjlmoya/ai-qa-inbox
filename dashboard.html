@@ -226,6 +226,9 @@
     .details summary:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
     .details[open] summary { margin-bottom: 7px; }
     .details p { max-width: 62ch; margin: 0; color: #53665b; font-size: .86rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .preview-recovery { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid #f0d4d1; border-radius: 9px; background: #fff7f6; }
+    .preview-recovery p { max-width: 62ch; margin: 0; color: #7f302b; font-size: .82rem; line-height: 1.5; }
+    .preview-recovery .button { flex: 0 0 auto; min-height: 36px; }
     .git-context-heading { margin-top: 12px !important; font-weight: 700; }
     .git-context-paths { display: grid; gap: 5px; max-height: 180px; overflow: auto; margin: 8px 0; padding: 0; list-style: none; }
     .git-context-paths li { display: flex; gap: 9px; align-items: baseline; font-size: .78rem; }
@@ -317,6 +320,8 @@
       .settings-backup-actions .button { flex: 1 1 100%; }
       .visual-comparison { grid-template-columns: 1fr; gap: 9px; }
       .details-image { max-height: 240px; }
+      .preview-recovery { align-items: stretch; flex-direction: column; }
+      .preview-recovery .button { align-self: flex-start; min-height: 44px; }
     }
     @media (max-width: 360px) {
       .topbar-status { gap: 6px; }
@@ -621,6 +626,8 @@
       'Skip to settings': 'Saltar a ajustes', 'Skip to inbox': 'Saltar a la bandeja',
       'Pending changes': 'Cambios pendientes', 'Inbox': 'Bandeja', 'Inbox changes': 'Cambios de la bandeja',
       'Search': 'Buscar', 'Summary, notes, paths, commit or URL': 'Resumen, notas, rutas, commit o URL',
+      'Preview recovery': 'Recuperar vista previa', 'This local preview did not respond. Start its app server and recheck; if the port or route changed, update the URL.': 'La vista previa local no respondió. Inicia el servidor de la app y vuelve a comprobarla; si cambió el puerto o la ruta, actualiza la URL.',
+      'Update preview URL': 'Actualizar URL de vista previa',
       'Search inbox changes': 'Buscar cambios', 'Export view': 'Exportar vista', 'Download report with screenshot evidence': 'Descargar informe con capturas',
       'Export bundle': 'Exportar paquete', 'Clear reviewed': 'Borrar revisados', 'Undo delete': 'Deshacer borrado',
       'Settings': 'Ajustes', 'Check previews': 'Comprobar vistas previas', 'Refresh': 'Actualizar',
@@ -2353,6 +2360,7 @@
         previewBadge.setAttribute('aria-label', `Recheck local preview for “${entry.summary}”`);
         meta.append(previewBadge);
       }
+      const previewNeedsAttention = preview?.url === entry.url && preview.severity === 'FAIL';
       if (entry.checks_status) {
         const checks = document.createElement('span'); checks.className = 'checks-badge'; checks.dataset.state = entry.checks_status;
         checks.textContent = ({ passed: 'Checks passed', mixed: 'Some checks failed', failed: 'Checks failed', 'not-run': 'Checks not run' })[entry.checks_status] || 'Checks not reported';
@@ -2414,13 +2422,13 @@
       const hasImage = Boolean(entry.image_url || entry.before_image_url || entry.visuals?.length);
       const hasGitContext = Boolean(entry.git_context);
       const hasChecks = Boolean(entry.checks_status);
-      if (entry.details?.trim() || entry.checks?.trim() || hasImage || hasGitContext || hasChecks) {
+      if (entry.details?.trim() || entry.checks?.trim() || hasImage || hasGitContext || hasChecks || previewNeedsAttention) {
         const details = document.createElement('details'); details.className = 'details';
         const hasComparison = captures.length > 0;
         const toggle = document.createElement('summary'); toggle.textContent = hasChecks
           ? hasComparison ? 'Checks & visual comparison' : hasImage ? 'Checks & screenshot' : hasGitContext ? 'Checks & code changes' : 'Checks & details'
           : entry.details?.trim() ? hasComparison ? 'Details & visual comparison' : hasImage ? 'Details & screenshot' : hasGitContext ? 'Details & code changes' : 'Details'
-            : hasComparison ? captures.length > 1 ? `${captures.length} visual comparisons` : 'Before / after' : hasImage ? 'Screenshot' : hasGitContext ? 'Code changes' : 'Details';
+          : hasComparison ? captures.length > 1 ? `${captures.length} visual comparisons` : 'Before / after' : hasImage ? 'Screenshot' : hasGitContext ? 'Code changes' : previewNeedsAttention ? 'Preview recovery' : 'Details';
         details.append(toggle);
         if (hasChecks) {
           const heading = document.createElement('p'); heading.className = 'git-context-heading'; heading.textContent = 'Automated checks';
@@ -2431,6 +2439,14 @@
         if (entry.details?.trim()) {
           const description = document.createElement('p'); description.dataset.userContent = ''; description.textContent = entry.details;
           details.append(description);
+        }
+        if (previewNeedsAttention) {
+          const recovery = document.createElement('div'); recovery.className = 'preview-recovery';
+          const guidance = document.createElement('p');
+          guidance.textContent = 'This local preview did not respond. Start its app server and recheck; if the port or route changed, update the URL.';
+          const updatePreview = document.createElement('button'); updatePreview.type = 'button'; updatePreview.className = 'button preview-recovery-edit'; updatePreview.textContent = 'Update preview URL';
+          recovery.append(guidance, updatePreview);
+          details.append(recovery);
         }
         if (hasGitContext) {
           const git = entry.git_context;
@@ -2543,7 +2559,7 @@
         if (entry) openComparison(entry, compareButton.dataset.comparisonSide || 'before', compareButton.dataset.comparisonCaptureId || 'primary');
         return;
       }
-      const editButton = event.target.closest('.entry-edit');
+      const editButton = event.target.closest('.entry-edit, .preview-recovery-edit');
       if (editButton instanceof HTMLButtonElement) {
         const entry = currentEntries.find(item => item.id === editButton.closest('.row')?.dataset.id);
         if (!entry) return;
