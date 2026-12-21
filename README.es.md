@@ -16,6 +16,7 @@
 [![descargas npm](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
 [![estrellas en GitHub](https://img.shields.io/github/stars/jjlmoya/ai-qa-inbox?style=social)](https://github.com/jjlmoya/ai-qa-inbox/stargazers)
 [![licencia](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
+[![comprobaciones de CI](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=CI)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
 </div>
 

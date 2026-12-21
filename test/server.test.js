@@ -63,6 +63,13 @@ test('reader-facing Markdown keeps its local links valid', () => {
   }
 });
 
+test('English and Spanish READMEs label the workflow badge as CI', () => {
+  for (const [relativePath, label] of [['README.md', 'CI%20checks'], ['README.es.md', 'CI']]) {
+    const markdown = readFileSync(join(root, relativePath), 'utf8');
+    assert.ok(markdown.includes(`label=${label})](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)`), `Missing CI status badge in ${relativePath}`);
+  }
+});
+
 test('README navigation anchors resolve to an actual section', () => {
   for (const relativePath of ['README.md', 'README.es.md']) {
     const markdown = readFileSync(join(root, relativePath), 'utf8');

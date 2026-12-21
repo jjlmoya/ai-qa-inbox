@@ -18,7 +18,7 @@ For developers using Codex, Claude Code, Cursor, Gemini CLI, Google Antigravity,
 [![npm downloads](https://img.shields.io/npm/dm/ai-qa-inbox)](https://www.npmjs.com/package/ai-qa-inbox)
 [![GitHub stars](https://img.shields.io/github/stars/jjlmoya/ai-qa-inbox?style=social)](https://github.com/jjlmoya/ai-qa-inbox/stargazers)
 [![license](https://img.shields.io/github/license/jjlmoya/ai-qa-inbox)](LICENSE)
-[![publish](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=publish)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
+[![CI checks](https://img.shields.io/github/actions/workflow/status/jjlmoya/ai-qa-inbox/publish.yml?branch=main&label=CI%20checks)](https://github.com/jjlmoya/ai-qa-inbox/actions/workflows/publish.yml)
 
 </div>
 

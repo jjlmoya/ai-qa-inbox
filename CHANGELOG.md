@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Label the GitHub Actions badge as CI in both READMEs so it reports workflow checks without implying that each passing run publishes an npm release.
 - Search Git branch names and changed file paths directly from the Inbox, alongside summaries, notes, commits, and preview URLs.
 - Show desktop and mobile dashboard examples in the English and Spanish README so first-time users can see the review flow at phone sizes.
 - Keep recovery guidance available for failed local previews after the health result expires, with a shortcut to update the saved preview URL.
