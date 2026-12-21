@@ -281,7 +281,7 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 AI QA Inbox stores both screenshots locally and places them under **Before / after**. Every paired entry gets a **Compare** action, even while its details are collapsed. Move to the previous or next visible visual handoff, mark it reviewed, or reopen it for review inside the viewer.
 
 <table>
-  <tr><td><strong>BEFORE / AFTER</strong><br>Check either saved capture on its own, then mark or reopen the handoff for review without leaving the viewer.</td></tr>
+  <tr><td><strong>BEFORE / AFTER</strong><br>Check either saved capture on its own, scaled to the viewer while keeping its proportions, then mark or reopen the handoff without leaving.</td></tr>
   <tr><td><strong>REVEAL</strong><br>Sweep the divider across the images with a mouse or finger, or use the arrow keys for precise movement.</td></tr>
   <tr><td><strong>DIFF</strong><br>Highlight changed pixels in magenta. Diff is calculated locally for same-size captures; tiny color changes are ignored, and large screenshots are downscaled to keep the viewer responsive.</td></tr>
 </table>
@@ -295,7 +295,7 @@ AI QA Inbox stores both screenshots locally and places them under **Before / aft
 <details>
 <summary><strong>The Before / After contract</strong> · What makes a comparison faithful</summary>
 
-> **A faithful comparison starts with a faithful baseline.** The `add` command warns about mismatched PNG, JPEG, or WebP sizes before the reviewer opens the entry. Each side shows its saved capture as-is; if a changed element is visible in **Before**, it is already in the baseline image. When sizes differ, empty margins on the before side stay neutral so the after image does not show through.
+> **A faithful comparison starts with a faithful baseline.** The `add` command warns about mismatched PNG, JPEG, or WebP sizes before the reviewer opens the entry. Each side shows only its saved capture, fitted to the viewer without stretching; if a changed element is visible in **Before**, it is already in the baseline image. When sizes differ, empty margins on the before side stay neutral so the after image does not show through.
 >
 > Capture the same route, viewport, scroll position, and UI state before and after; inspect the saved baseline before attaching it. A focused crop keeps attention on the changed area. For responsive work, compare up to four labelled viewports in one entry. If a trustworthy baseline is unavailable, send the finished screenshot alone.
 

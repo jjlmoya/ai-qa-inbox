@@ -4,6 +4,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+### Improved
+
+- Scale Before and After captures to the comparison area while preserving their aspect ratio, so small screenshots remain easy to inspect.
+
 ### Reliability
 
 - Recover a CI retry when GitHub cancels an unstarted macOS job without assigning a runner. Retry at most twice only for bot-triggered retry runs where every failed or cancelled job is an unstarted macOS check; preserve manual cancellations and never retry a test that actually ran and failed. Run both supported Node versions in one macOS job on the Intel runner pool to avoid the documented arm64 capacity constraint.
