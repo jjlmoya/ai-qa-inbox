@@ -268,27 +268,30 @@ try {
     await moreActions.click();
     const actionLayout = await rowActions.evaluate(element => {
       const bounds = element.getBoundingClientRect();
-      const heading = element.parentElement.getBoundingClientRect();
+      const summary = element.parentElement.querySelector('.summary').getBoundingClientRect();
       const metadata = element.parentElement.parentElement.querySelector('.meta').getBoundingClientRect();
       return {
         left: bounds.left,
         right: bounds.right,
         top: bounds.top,
-        headingTop: heading.top,
-        headingBottom: heading.bottom,
+        bottom: bounds.bottom,
+        summaryTop: summary.top,
+        summaryBottom: summary.bottom,
+        summaryRight: summary.right,
         metadataTop: metadata.top,
+        metadataBottom: metadata.bottom,
+        metadataRight: metadata.right,
         overflow: element.scrollWidth > element.clientWidth,
         buttonHeights: Array.from(element.querySelectorAll(':scope > button'), button => button.getBoundingClientRect().height),
       };
     });
     assert.ok(!actionLayout.overflow, `${viewport.name}: row actions must not overflow their group`);
     assert.ok(actionLayout.left >= 0 && actionLayout.right <= viewport.width, `${viewport.name}: row actions must stay inside the viewport`);
-    if (viewport.width > 360) {
-      assert.ok(Math.abs(actionLayout.top - actionLayout.headingTop) <= 1, `${viewport.name}: keep Compare and More actions beside the summary`);
-    } else {
-      assert.ok(actionLayout.top >= actionLayout.headingTop && actionLayout.top < actionLayout.metadataTop, `${viewport.name}: keep row actions before metadata when the heading wraps`);
-    }
-    assert.ok(actionLayout.metadataTop >= actionLayout.headingBottom, `${viewport.name}: place metadata below the summary and actions`);
+    assert.ok(actionLayout.summaryRight < actionLayout.left && actionLayout.metadataRight < actionLayout.left, `${viewport.name}: keep row text clear of the actions column`);
+    assert.ok(actionLayout.metadataTop >= actionLayout.summaryBottom, `${viewport.name}: place metadata below the summary`);
+    const textCenter = (actionLayout.summaryTop + actionLayout.metadataBottom) / 2;
+    const actionsCenter = (actionLayout.top + actionLayout.bottom) / 2;
+    assert.ok(Math.abs(actionsCenter - textCenter) <= 2, `${viewport.name}: center Compare and More beside the summary and metadata`);
     if (viewport.isMobile) {
       assert.ok(actionLayout.buttonHeights.every(height => height >= 44), `${viewport.name}: row actions must keep touch targets at least 44px tall`);
     }
