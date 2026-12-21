@@ -63,6 +63,29 @@ test('reader-facing Markdown keeps its local links valid', () => {
   }
 });
 
+test('Spanish README uses the dashboard labels shown in Spanish', () => {
+  const markdown = readFileSync(join(root, 'README.es.md'), 'utf8');
+  const labels = [
+    ['Try a handoff without an agent', 'Probar una entrega sin agente'],
+    ['Refresh', 'Actualizar'],
+    ['Settings', 'Ajustes'],
+    ['Show more changes', 'Mostrar más cambios'],
+    ['Check previews', 'Comprobar vistas previas'],
+    ['Check preview', 'Comprobar vista previa'],
+    ['Compare', 'Comparar'],
+    ['Export bundle', 'Exportar paquete'],
+    ['Change notes & test steps', 'Notas del cambio y pasos de prueba'],
+    ['Before', 'Antes'],
+    ['Reveal', 'Deslizar'],
+    ['Diff', 'Diferencias'],
+    ['Reset to defaults', 'Restaurar valores iniciales'],
+  ];
+  for (const [english, spanish] of labels) {
+    assert.ok(markdown.includes(spanish), `Missing Spanish dashboard label: ${spanish}`);
+    assert.ok(!markdown.includes(`**${english}**`), `Stale English dashboard label: ${english}`);
+  }
+});
+
 test('package smoke test resolves the install from its current working directory', () => {
   const installDirectory = join(tmpdir(), 'ai-qa-inbox-publish-job');
   assert.equal(

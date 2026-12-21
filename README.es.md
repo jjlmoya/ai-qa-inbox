@@ -41,7 +41,7 @@ npx ai-qa-inbox serve
 
 <table>
   <tr>
-    <td width="50%" valign="top"><strong>01 → 04 / LA MESA DE REVISIÓN</strong><br><a href="#01--empezar">Empezar</a> · <a href="#02--el-ciclo-de-revisión">Seguir una entrega</a> · <a href="#03--configura-la-bandeja-a-tu-gusto">Ajustar Settings</a> · <a href="#04--comparar-sin-perder-el-contexto">Comparar píxeles</a></td>
+    <td width="50%" valign="top"><strong>01 → 04 / LA MESA DE REVISIÓN</strong><br><a href="#01--empezar">Empezar</a> · <a href="#02--el-ciclo-de-revisión">Seguir una entrega</a> · <a href="#03--configura-la-bandeja-a-tu-gusto">Configurar la bandeja</a> · <a href="#04--comparar-sin-perder-el-contexto">Comparar píxeles</a></td>
     <td width="50%" valign="top"><strong>05 → 06 / LA GUÍA DE CAMPO</strong><br><a href="#05--conecta-tu-agente">Enseñar al agente</a> · <a href="#06--comandos-requisitos-y-privacidad">Usar el CLI</a> · <a href="docs/commands.md">Ver todos los comandos</a> · <a href="docs/troubleshooting.md">Resolver problemas</a></td>
   </tr>
 </table>
@@ -66,7 +66,7 @@ npx ai-qa-inbox serve
 
 <p><strong>LO QUE VIAJA / Contexto completo</strong><br>URL exacta, instrucciones, commit, capturas y comentarios vuelven a estar juntos.</p>
 
-<p><strong>LO QUE SE VE / Evidencia visual</strong><br>Revisa cada lado por separado, arrastra Reveal o inspecciona el diff. Guarda pares de escritorio y móvil.</p>
+<p><strong>LO QUE SE VE / Evidencia visual</strong><br>Revisa cada lado por separado, desliza la línea divisoria o inspecciona las diferencias de píxeles. Guarda pares de escritorio y móvil.</p>
 
 <p><strong>LO QUE SE QUEDA AQUÍ / Tu proyecto sigue siendo tuyo</strong><br>Cola, capturas y navegador locales. Sin cuenta, bandeja alojada ni sincronización en la nube.</p>
 
@@ -89,7 +89,7 @@ npx ai-qa-inbox serve
     <tr><td><strong>Una cola para el trabajo terminado</strong></td><td>Cada entrega conserva el resumen, la vista previa y los pasos para probarla.</td></tr>
     <tr><td><strong>Comparativas visuales útiles</strong></td><td>Capturas antes y después de la zona modificada. Revisa cada lado por separado, arrastra el comparador o consulta los píxeles cambiados.</td></tr>
     <tr><td><strong>Un ciclo de revisión claro</strong></td><td>Marca el cambio como revisado o deja comentarios para la siguiente iteración autorizada.</td></tr>
-    <tr><td><strong>A tu ritmo</strong></td><td>Busca, exporta y ajusta orden, actualización automática y borrado en Settings. Activa avisos de escritorio genéricos: no muestran el resumen ni la URL, y solo piden permiso cuando los activas. Siguen el intervalo de actualización y se pausan si se desactiva.</td></tr>
+    <tr><td><strong>A tu ritmo</strong></td><td>Busca, exporta y ajusta orden, actualización automática y borrado en Ajustes. Activa avisos de escritorio genéricos: no muestran el resumen ni la URL, y solo piden permiso cuando los activas. Siguen el intervalo de actualización y se pausan si se desactiva.</td></tr>
     <tr><td><strong>Local y privado</strong></td><td>La cola y las capturas quedan en el proyecto; sin cuenta, servicio alojado ni sincronización en la nube.</td></tr>
   </table>
 </details>
@@ -122,7 +122,7 @@ npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localh
 `add` guarda el enlace y los pasos; no inicia el servidor de vista previa. Déjalo funcionando mientras revisas la entrega. Cambia la URL del ejemplo por la dirección real de tu app. `--checks-status` muestra en una insignia el resultado informado por el agente; `--checks` guarda los comandos ejecutados. AI QA Inbox no ejecuta ni verifica esos comandos. Pon los pasos manuales en `--details`. Usa `--checks-status not-run` si no ejecutaste pruebas. `--git-context` añade al desplegable la rama, el commit base común, las rutas modificadas y las líneas añadidas o eliminadas; incluye cambios confirmados en la rama y cambios locales. Si Git no puede identificar una base, muestra los cambios del árbol de trabajo desde `HEAD`. Excluye la cola privada `.ai-qa-inbox` y nunca guarda código fuente ni el contenido del diff.
 La insignia distingue pruebas correctas, resultados mixtos, fallos y pruebas no ejecutadas; al desplegar los detalles aparecen los comandos exactos.
 
-La bandeja vacía también incluye **Try a handoff without an agent**: abre el bloque, copia el comando de ejemplo, cambia la URL y los pasos por los de tu app y pulsa **Refresh** al volver. Así puedes probar la revisión desde la propia interfaz sin instalar ni configurar un agente.
+La bandeja vacía también incluye **Probar una entrega sin agente**: abre el bloque, copia el comando de ejemplo, cambia la URL y los pasos por los de tu app y pulsa **Actualizar** al volver. Así puedes probar la revisión desde la propia interfaz sin instalar ni configurar un agente.
 
 </details>
 
@@ -148,7 +148,7 @@ La bandeja vacía también incluye **Try a handoff without an agent**: abre el b
   <tr><th align="left" width="50%">01 / EL CAMBIO</th><th align="left" width="50%">02 / LA PRUEBA</th></tr>
   <tr><td>Resumen breve y enlace exacto a la vista previa.</td><td>Pasos que puedes seguir. En los cambios visuales, capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.</td></tr>
   <tr><th align="left">03 / EL RASTRO</th><th align="left">04 / LA PRIMERA COMPROBACIÓN</th></tr>
-  <tr><td>Capturas opcionales, referencia al commit y hora de llegada. Elige el orden más nuevo o más antiguo en Settings.</td><td><code>add</code> comprueba las vistas previas locales y avisa si el servidor está parado, redirige o devuelve un error. Guarda la entrega de todas formas.</td></tr>
+  <tr><td>Capturas opcionales, referencia al commit y hora de llegada. Elige el orden más nuevo o más antiguo en Ajustes.</td><td><code>add</code> comprueba las vistas previas locales y avisa si el servidor está parado, redirige o devuelve un error. Guarda la entrega de todas formas.</td></tr>
 </table>
 
 <details>
@@ -157,12 +157,12 @@ La bandeja vacía también incluye **Try a handoff without an agent**: abre el b
   <p><strong>Deja funcionando el servidor de vista previa mientras esperas la revisión.</strong> AI QA Inbox guarda el enlace, pero no gestiona el servidor de tu app.</p>
 
   <table>
-    <tr><th align="left" width="30%">Ha cambiado el puerto</th><td>Usa <strong>Edit</strong> y <strong>Check preview</strong> para verificar la URL local antes de guardarla, o ejecuta <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;nueva-url&gt;</code>.</td></tr>
+    <tr><th align="left" width="30%">Ha cambiado el puerto</th><td>Usa <strong>Editar</strong> y <strong>Comprobar vista previa</strong> para verificar la URL local antes de guardarla, o ejecuta <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;nueva-url&gt;</code>.</td></tr>
     <tr><th align="left">El host es externo</th><td>Las vistas previas externas no se pueden comprobar automáticamente. Si no puedes mantener el servidor encendido, incluye en las instrucciones el comando exacto para arrancarlo.</td></tr>
   </table>
 </details>
 
-<blockquote><strong>ANTES DE REVISAR /</strong> Comprueba de una vez las vistas previas de la bandeja con <code>Check previews</code>.</blockquote>
+<blockquote><strong>ANTES DE REVISAR /</strong> Comprueba de una vez las vistas previas de la bandeja con <strong>Comprobar vistas previas</strong>.</blockquote>
 
 <table>
   <tr><th align="left" width="25%">RESPONDE / ATENCIÓN / MANUAL</th><td>Cada resultado muestra una etiqueta clara y la hora de comprobación.</td></tr>
@@ -183,43 +183,43 @@ La bandeja vacía también incluye **Try a handoff without an agent**: abre el b
 
 La búsqueda recorre resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada palabra puede coincidir en cualquier parte; los acentos no cambian el resultado. Pulsa **/**, **Ctrl+K** o **⌘K** para buscar y **Escape** para limpiar.
 
-La bandeja carga 50 cambios cada vez. **Show more changes** trae el siguiente grupo; la búsqueda y la exportación siguen cubriendo todos los resultados. Si no aparece nada, limpia la búsqueda desde el estado vacío o cambia el filtro de estado en **Settings**.
+La bandeja carga 50 cambios cada vez. **Mostrar más cambios** trae el siguiente grupo; la búsqueda y la exportación siguen cubriendo todos los resultados. Si no aparece nada, limpia la búsqueda desde el estado vacío o cambia el filtro de estado en **Ajustes**.
 
 #### Comprueba la vista previa
 
-Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs locales visibles.
+Antes de una sesión, pulsa **Comprobar vistas previas** para comprobar juntas las URLs locales visibles.
 
 <p><strong>RESULTADO</strong><br>El último resultado local y su hora se guardan con la entrega y reaparecen al recargar la bandeja.</p>
 
 <p><strong>FRESCURA</strong><br>Al minuto, el resultado pasa a <strong>Recheck</strong> para que una comprobación antigua no parezca actual.</p>
 
-Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto o la ruta, usa **Edit** para guardar la dirección nueva.
+Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto o la ruta, usa **Editar** para guardar la dirección nueva.
 
 <p><strong>ALCANCE</strong><br>Se omiten enlaces externos, las URLs repetidas se comprueban una sola vez y la comprobación nunca modifica entregas.</p>
 
 #### Compara sin perderte
 
-**Compare** abre el visor y conserva tu sitio en la bandeja. Amplía **Change notes & test steps** para leer el contexto, alterna entre pares de escritorio y móvil y marca o reabre la entrega como pendiente de revisión desde ahí mismo.
+**Comparar** abre el visor y conserva tu sitio en la bandeja. Amplía **Notas del cambio y pasos de prueba** para leer el contexto, alterna entre pares de escritorio y móvil y marca o reabre la entrega como pendiente de revisión desde ahí mismo.
 
 <table>
   <tr><th align="left" width="25%">CAMBIA DE VISTA</th><td>Alterna entre parejas de escritorio y móvil en el mismo visor.</td></tr>
-  <tr><th align="left">SIGUE EL HILO</th><td><strong>Previous visual change</strong> y <strong>Next visual change</strong> recorren las entregas visibles según la búsqueda, estado y orden actuales.</td></tr>
-  <tr><th align="left">MUEVE LA LÍNEA</th><td>En Reveal, arrastra la divisoria con ratón o dedo. Las flechas mueven la línea o cambian de imagen.</td></tr>
+  <tr><th align="left">SIGUE EL HILO</th><td><strong>Cambio visual anterior</strong> y <strong>Siguiente cambio visual</strong> recorren las entregas visibles según la búsqueda, estado y orden actuales.</td></tr>
+  <tr><th align="left">MUEVE LA LÍNEA</th><td>En Deslizar, arrastra la divisoria con ratón o dedo. Las flechas mueven la línea o cambian de imagen.</td></tr>
   <tr><th align="left">ABRE UN LADO</th><td>Pulsa una captura para abrir directamente ese lado y su vista.</td></tr>
 </table>
 
 #### Cierra el ciclo
 
 <table>
-  <tr><th align="left" width="25%">TU DECISIÓN</th><td>Marca la entrega como revisada. Abre <strong>More actions</strong> para editar, pedir cambios o borrar. El agente lee los comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
-  <tr><th align="left">TU INFORME</th><td>Exporta la vista a Markdown. Si hay capturas, <strong>Export bundle</strong> descarga el informe y las imágenes juntas en un ZIP portátil. Los enlaces relativos siguen funcionando fuera de la bandeja original.</td></tr>
+  <tr><th align="left" width="25%">TU DECISIÓN</th><td>Marca la entrega como revisada. Abre <strong>Más acciones</strong> para editar, pedir cambios o borrar. El agente lee los comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
+  <tr><th align="left">TU INFORME</th><td>Exporta la vista a Markdown. Si hay capturas, <strong>Exportar paquete</strong> descarga el informe y las imágenes juntas en un ZIP portátil. Los enlaces relativos siguen funcionando fuera de la bandeja original.</td></tr>
   <tr><th align="left">PRIVACIDAD AL COMPARTIR</th><td>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</td></tr>
-  <tr><th align="left">DESHACER / LIMPIAR</th><td><strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. También restaura las filas autoeliminadas al marcar como revisadas. <strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</td></tr>
+  <tr><th align="left">DESHACER / LIMPIAR</th><td><strong>Deshacer borrado</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. También restaura las filas autoeliminadas al marcar como revisadas. <strong>Borrar revisados</strong> elimina en bloque de forma permanente y siempre pide confirmación.</td></tr>
 </table>
 
 ## 03 / Configura la bandeja a tu gusto
 
-<p><strong>Settings es el panel de mandos.</strong> Vive en su propia página para que la bandeja siga limpia. Aquí eliges cómo llega el trabajo, cuánto te interrumpe y qué hace cada acción.</p>
+<p><strong>La página Ajustes es el panel de mandos.</strong> Vive aparte para que la bandeja siga limpia. Aquí eliges cómo llega el trabajo, cuánto te interrumpe y qué hace cada acción.</p>
 
 <p align="center"><code>COLA</code> · <code>RITMO</code> · <code>AVISOS</code> · <code>BORRADO</code> · <code>RESPALDO</code></p>
 
@@ -256,7 +256,7 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
 <table>
   <tr><th align="left" width="23%">IMPORTA CON CONFIANZA</th><td>Importar valida el archivo completo antes de aplicarlo. La preferencia de avisos se transfiere, pero el permiso del navegador no: tendrás que habilitarla en ese navegador.</td></tr>
   <tr><th align="left">LOS DATOS PERSISTEN</th><td>La cola, las capturas y las marcas de revisión permanecen en el proyecto y sobreviven a recargas y reinicios. La bandeja indica si no puede guardar la búsqueda o las preferencias.</td></tr>
-  <tr><th align="left">VUELVE AL INICIO</th><td><strong>Reset to defaults</strong> restaura valores iniciales, vuelve al idioma automático y limpia la búsqueda guardada.</td></tr>
+  <tr><th align="left">VUELVE AL INICIO</th><td>El botón <strong>Restaurar valores iniciales</strong> recupera los valores iniciales, vuelve al idioma automático y limpia la búsqueda guardada.</td></tr>
 </table>
 
 ## 04 / Comparar sin perder el contexto
@@ -269,24 +269,24 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
   <li><strong>03 · DESPUÉS</strong> — Captura de nuevo esa misma zona.</li>
 </ol>
 
-Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos, marcar o reabrir la entrega como pendiente de revisión y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
+Cada pareja tiene una acción **Comparar**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos, marcar o reabrir la entrega como pendiente de revisión y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
 
 <table>
-  <tr><td><strong>BEFORE / AFTER</strong><br>Ver cada captura por separado, ajustada al visor sin deformarla, y marcar o reabrir la entrega desde el mismo visor.</td></tr>
-  <tr><td><strong>REVEAL</strong><br>Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos.</td></tr>
-  <tr><td><strong>DIFF</strong><br>Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor.</td></tr>
+  <tr><td><strong>ANTES / DESPUÉS</strong><br>Ver cada captura por separado, ajustada al visor sin deformarla, y marcar o reabrir la entrega desde el mismo visor.</td></tr>
+  <tr><td><strong>DESLIZAR</strong><br>Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos.</td></tr>
+  <tr><td><strong>DIFERENCIAS</strong><br>Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor.</td></tr>
 </table>
 
 <table>
-  <tr><th align="left" width="23%">SI CAMBIAN LAS MEDIDAS</th><td>Diff explica por qué no puede alinear píxeles y Reveal sigue disponible.</td></tr>
-  <tr><th align="left">ACÉRCATE</th><td>Reveal permite zoom hasta 400 %, desplazamiento y restablecimiento de vista.</td></tr>
+  <tr><th align="left" width="23%">SI CAMBIAN LAS MEDIDAS</th><td>Diferencias explica por qué no puede alinear píxeles y Deslizar sigue disponible.</td></tr>
+  <tr><th align="left">ACÉRCATE</th><td>Deslizar permite zoom hasta 400 %, desplazamiento y restablecimiento de vista.</td></tr>
   <tr><th align="left">COMPRUEBA LA ALINEACIÓN</th><td>El visor ajusta la imagen a sus proporciones e indica si tamaños distintos pueden reducir la precisión del alineado.</td></tr>
 </table>
 
 <details>
-<summary><strong>La regla de oro de Before / After</strong> · Qué hace que una comparación sea fiel</summary>
+<summary><strong>La regla de oro de Antes y después</strong> · Qué hace que una comparación sea fiel</summary>
 
-> **Una comparación fiel empieza por una línea base fiel.** `add` avisa si las imágenes PNG, JPEG o WebP tienen medidas distintas. Cada lado muestra solo su captura, ajustada al visor sin deformarla: si el elemento cambiado ya aparece en **Before**, forma parte de la línea base. En el lado anterior, los márgenes vacíos se mantienen neutros para que la captura posterior no se transparente.
+> **Una comparación fiel empieza por una línea base fiel.** `add` avisa si las imágenes PNG, JPEG o WebP tienen medidas distintas. Cada lado muestra solo su captura, ajustada al visor sin deformarla: si el elemento cambiado ya aparece en **Antes**, forma parte de la línea base. En el lado anterior, los márgenes vacíos se mantienen neutros para que la captura posterior no se transparente.
 >
 > Captura la misma ruta, tamaño, posición de scroll y estado de interfaz antes y después. Revisa la línea base antes de adjuntarla; un recorte centrado ayuda. Puedes incluir hasta cuatro pares con nombre para distintos tamaños de pantalla. Si no tienes una línea base fiable, adjunta solo la captura final.
 
