@@ -580,6 +580,24 @@ try {
     console.log(`Inbox, Settings, comparison, and empty-Inbox onboarding passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
     await context.close();
   }
+
+  const liveReloadPage = await browser.newPage();
+  let liveRevision = 'revision-one';
+  let liveHtml = html.replace('@@DASHBOARD_REVISION@@', liveRevision);
+  await liveReloadPage.route('http://qa-inbox.test/dashboard-revision', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ revision: liveRevision }),
+  }));
+  await liveReloadPage.route('http://qa-inbox.test/', route => route.fulfill({ status: 200, contentType: 'text/html', body: liveHtml }));
+  await liveReloadPage.route('http://qa-inbox.test/entries', route => route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await liveReloadPage.route('http://qa-inbox.test/undo-delete', route => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
+  await liveReloadPage.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  liveRevision = 'revision-two';
+  liveHtml = html.replace('@@DASHBOARD_REVISION@@', liveRevision);
+  await liveReloadPage.waitForFunction(() => document.querySelector('meta[name="ai-qa-inbox-dashboard-revision"]')?.content === 'revision-two');
+  console.log('Live dashboard edit triggered an automatic browser reload.');
+  await liveReloadPage.close();
 } finally {
   await browser.close();
 }
