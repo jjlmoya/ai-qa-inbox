@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.22.0] - 2026-12-21
+
+### Improved
+
+- Git context now includes committed branch changes relative to the common base, alongside local edits, so a clean worktree after a commit still tells the reviewer which paths changed. Reports show the base-to-HEAD range and exclude the private `.ai-qa-inbox` queue; they store no source code or diff text.
+
 ## [0.21.0] - 2026-12-21
 
 ### Improved

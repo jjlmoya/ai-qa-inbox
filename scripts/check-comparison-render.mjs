@@ -14,6 +14,15 @@ const fixture = [{
   details: 'Inspect the card after changing its background.',
   checks_status: 'passed',
   checks: 'npm test — passed',
+  git_context: {
+    branch: 'feat/profile-colors',
+    base: 'a1b2c3d4e5f6',
+    head: 'f6e5d4c3b2a1',
+    files: [{ path: 'src/profile-card.css', status: 'M' }],
+    additions: 12,
+    deletions: 4,
+    truncated: false,
+  },
   reviewed: 0,
   created_at: Date.UTC(2026, 11, 18, 19, 30),
   image_label: 'Before / after',
@@ -61,6 +70,24 @@ async function waitForImage(page, selector) {
     const element = document.querySelector(imageSelector);
     return element?.complete && element.naturalWidth > 0 && element.naturalHeight > 0;
   }, selector);
+}
+
+function readStoredZipFile(bytes, expectedName) {
+  for (let offset = 0; offset + 30 <= bytes.length && bytes.readUInt32LE(offset) === 0x04034b50;) {
+    const method = bytes.readUInt16LE(offset + 8);
+    const size = bytes.readUInt32LE(offset + 18);
+    const nameLength = bytes.readUInt16LE(offset + 26);
+    const extraLength = bytes.readUInt16LE(offset + 28);
+    const nameStart = offset + 30;
+    const name = bytes.toString('utf8', nameStart, nameStart + nameLength);
+    const dataStart = nameStart + nameLength + extraLength;
+    if (name === expectedName) {
+      assert.equal(method, 0, `${expectedName}: report bundle should store the Markdown entry without compression`);
+      return bytes.subarray(dataStart, dataStart + size).toString('utf8');
+    }
+    offset = dataStart + size;
+  }
+  throw new Error(`Could not find ${expectedName} in the review bundle`);
 }
 
 const html = await readFile(dashboardPath, 'utf8');
@@ -165,6 +192,8 @@ try {
     assert.match(await checksDetails.locator('summary').textContent(), /Checks & visual comparison/);
     await checksDetails.locator('summary').click();
     assert.ok((await checksDetails.innerText()).includes('npm test — passed'), `${viewport.name}: the exact automated command must be available in the expanded details`);
+    assert.ok((await checksDetails.innerText()).includes('a1b2c3d4e5f6 → f6e5d4c3b2a1'), `${viewport.name}: committed Git changes must show their base-to-HEAD range`);
+    assert.ok((await checksDetails.innerText()).includes('src/profile-card.css'), `${viewport.name}: committed changed paths must be available with the handoff`);
     await checksDetails.locator('summary').click();
     emptyFixture = true;
     await page.reload();
@@ -217,6 +246,8 @@ try {
     assert.equal(bundleBytes.readUInt32LE(0), 0x04034b50, `${viewport.name}: the portable report must have a ZIP local-file header`);
     assert.ok(bundleBytes.includes(Buffer.from('review.md')), `${viewport.name}: include the Markdown report in the bundle`);
     assert.ok(bundleBytes.includes(Buffer.from('evidence/change-001-check-profile-colors-')), `${viewport.name}: include the before capture in the bundle`);
+    const reviewMarkdown = readStoredZipFile(bundleBytes, 'review.md');
+    assert.ok(reviewMarkdown.includes('a1b2c3d4e5f6') && reviewMarkdown.includes('f6e5d4c3b2a1') && reviewMarkdown.includes('src/profile-card\\.css'), `${viewport.name}: include Git base, HEAD, and changed paths in exported reports`);
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Downloaded a report bundle with 1 change and 2 screenshots'));
     const settingsLink = page.locator('#settings-link');
     assert.equal(await settingsLink.getAttribute('aria-label'), 'Settings', `${viewport.name}: icon-only Settings link must stay named`);

@@ -70,7 +70,7 @@ Options:
 --visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
 --commit <sha>         Commit identifier
 --commit-url <url>     HTTP or HTTPS link for that commit
---git-context          Snapshot branch, base commit, changed paths, and line counts (never source code)
+--git-context          Snapshot the branch, base-to-HEAD paths, and line counts (never source code)
 --json                 Print the result and structured warnings with recovery steps
 
 Local preview URLs get a brief reachability check; warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
@@ -579,24 +579,64 @@ function collectGitContext() {
   const head = root ? run(['rev-parse', '--short=12', 'HEAD'], root) : null;
   if (!root || !head) return null;
   const branch = run(['branch', '--show-current'], root)?.trim() || '(detached HEAD)';
+  const defaultRemoteHead = run(['symbolic-ref', '--quiet', 'refs/remotes/origin/HEAD'], root);
+  const upstream = run(['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'], root);
+  const baseCandidates = [
+    defaultRemoteHead,
+    'refs/remotes/origin/main', 'refs/remotes/origin/master', 'refs/remotes/origin/trunk', 'refs/remotes/origin/develop',
+    'main', 'master', 'trunk', 'develop',
+    upstream,
+  ].filter(Boolean);
+  const seenBases = new Set();
+  let baseCommit = null;
+  for (const candidate of baseCandidates) {
+    if (seenBases.has(candidate)) continue;
+    seenBases.add(candidate);
+    baseCommit = run(['merge-base', 'HEAD', candidate], root);
+    if (baseCommit) break;
+  }
+  // Without a known branch base, retain the previous worktree-only behavior and say so in the details.
+  const comparisonBase = baseCommit || run(['rev-parse', 'HEAD'], root);
+  if (!comparisonBase) return null;
   const rawStatus = run(['status', '--porcelain=v1', '--untracked-files=all'], root) || '';
-  const rawStats = run(['diff', '--numstat', 'HEAD', '--'], root) || '';
+  const rawStats = run(['diff', '--numstat', comparisonBase, '--'], root) || '';
   const statusByPath = new Map();
+  const isInboxPath = path => path === '.ai-qa-inbox' || path.startsWith('.ai-qa-inbox/');
+  const committedChanges = run(['diff', '--name-status', '-z', '--find-renames', comparisonBase, '--'], root) || '';
+  const changeTokens = committedChanges.split('\0');
+  for (let index = 0; index < changeTokens.length;) {
+    const status = changeTokens[index++];
+    if (!status) continue;
+    const path = changeTokens[index++];
+    if (!path) continue;
+    if (/^[RC]/.test(status)) index++;
+    const changedPath = /^[RC]/.test(status) ? changeTokens[index - 1] : path;
+    if (!isInboxPath(changedPath)) statusByPath.set(changedPath, status[0]);
+  }
   for (const line of rawStatus.split('\n').map(value => value.trimEnd()).filter(Boolean)) {
     const code = line.slice(0, 2).trim() || '??';
     let path = line.slice(3);
     if (path.includes(' -> ')) path = path.slice(path.lastIndexOf(' -> ') + 4);
-    statusByPath.set(path, code);
+    if (!isInboxPath(path)) statusByPath.set(path, code);
   }
   let additions = 0;
   let deletions = 0;
   for (const line of rawStats.split('\n').map(value => value.trimEnd()).filter(Boolean)) {
-    const [added, removed] = line.split('\t');
+    const [added, removed, path] = line.split('\t');
+    if (isInboxPath(path || '')) continue;
     if (/^\d+$/.test(added)) additions += Number(added);
     if (/^\d+$/.test(removed)) deletions += Number(removed);
   }
   const files = [...statusByPath].slice(0, 50).map(([path, status]) => ({ path: path.slice(0, 240), status }));
-  return { branch: branch.slice(0, 240), head, files, additions, deletions, truncated: statusByPath.size > files.length };
+  return {
+    branch: branch.slice(0, 240),
+    base: baseCommit ? run(['rev-parse', '--short=12', baseCommit], root) : '',
+    head,
+    files,
+    additions,
+    deletions,
+    truncated: statusByPath.size > files.length,
+  };
 }
 
 function parseGitContext(value) {

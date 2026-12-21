@@ -2581,6 +2581,42 @@ test('add --git-context stores paths and line counts but never source text', () 
   assert.equal(stored.includes('untracked secret source'), false);
 });
 
+test('add --git-context includes committed branch changes from the default branch base', () => {
+  const fixture = join(project, 'git-committed-context-fixture');
+  mkdirSync(fixture, { recursive: true });
+  execFileSync('git', ['init', '-b', 'main'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.name', 'AI QA Test'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['config', 'user.email', 'qa@example.test'], { cwd: fixture, stdio: 'pipe' });
+  writeFileSync(join(fixture, 'changed.txt'), 'original line\n');
+  mkdirSync(join(fixture, '.ai-qa-inbox'), { recursive: true });
+  writeFileSync(join(fixture, '.ai-qa-inbox', 'internal.txt'), 'private original line\n');
+  execFileSync('git', ['add', 'changed.txt', '.ai-qa-inbox/internal.txt'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['commit', '-m', 'baseline'], { cwd: fixture, stdio: 'pipe' });
+  const base = execFileSync('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: fixture, encoding: 'utf8' }).trim();
+  execFileSync('git', ['update-ref', 'refs/remotes/origin/main', 'HEAD'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/main'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['checkout', '-b', 'feature/committed-change'], { cwd: fixture, stdio: 'pipe' });
+  writeFileSync(join(fixture, 'changed.txt'), 'committed line one\ncommitted line two\n');
+  writeFileSync(join(fixture, '.ai-qa-inbox', 'internal.txt'), 'private changed line one\nprivate changed line two\n');
+  execFileSync('git', ['add', 'changed.txt', '.ai-qa-inbox/internal.txt'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['commit', '-m', 'implement change'], { cwd: fixture, stdio: 'pipe' });
+
+  const output = execFileSync(process.execPath, [cli, 'add', '--summary', 'Committed Git context test', '--url', 'https://example.test/', '--details', 'Review the committed change.', '--git-context', '--json'], { cwd: fixture, encoding: 'utf8' });
+  assert.equal(JSON.parse(output).result, 'added');
+  const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+  const stored = database.prepare('SELECT git_context FROM entries').get().git_context;
+  database.close();
+  const context = JSON.parse(stored);
+  assert.equal(context.branch, 'feature/committed-change');
+  assert.equal(context.base, base);
+  assert.notEqual(context.head, context.base);
+  assert.deepEqual(context.files, [{ path: 'changed.txt', status: 'M' }]);
+  assert.equal(context.additions, 2);
+  assert.equal(context.deletions, 1);
+  assert.equal(stored.includes('committed line one'), false);
+  assert.equal(stored.includes('private changed line one'), false);
+});
+
 test('add --git-context is optional when the project has no Git repository', () => {
   const fixture = join(project, 'no-git-context-fixture');
   mkdirSync(fixture, { recursive: true });
