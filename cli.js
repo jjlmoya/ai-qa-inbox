@@ -1086,8 +1086,8 @@ function serve(db, port, { fallback = false } = {}) {
     if (request.headers.host !== host) return response.writeHead(403).end();
 
     try {
-      if (request.method === 'GET' && (request.url === '/' || request.url === '/settings')) {
-        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+      if (['GET', 'HEAD'].includes(request.method) && (request.url === '/' || request.url === '/settings')) {
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(request.method === 'HEAD' ? undefined : html);
       }
       if (request.method === 'GET' && request.url === '/entries') {
         purgeExpiredUndo();

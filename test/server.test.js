@@ -1897,6 +1897,12 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   const settingsPage = await fetch(`${origin}/settings`);
   assert.equal(settingsPage.headers.get('x-ai-qa-inbox-version'), page.headers.get('x-ai-qa-inbox-version'));
   assert.equal(settingsPage.status, 200);
+  for (const route of ['/', '/settings']) {
+    const previewCheck = await fetch(`${origin}${route}`, { method: 'HEAD' });
+    assert.equal(previewCheck.status, 200);
+    assert.equal(previewCheck.headers.get('content-type'), 'text/html; charset=utf-8');
+    assert.equal(await previewCheck.text(), '');
+  }
   const settingsHtml = await settingsPage.text();
   const appVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
   assert.ok(html.includes(`<span class="app-version" id="app-version" title="AI QA Inbox v${appVersion}">v${appVersion}</span>`));
