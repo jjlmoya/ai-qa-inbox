@@ -272,7 +272,7 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
 Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. En el visor puedes cambiar de modo, leer los pasos, marcar o reabrir la entrega como pendiente de revisión y pasar al cambio visual anterior o siguiente sin cerrar la comparación:
 
 <table>
-  <tr><td><strong>BEFORE / AFTER</strong><br>Ver cada captura por separado y marcar o reabrir la entrega para revisión desde el mismo visor.</td></tr>
+  <tr><td><strong>BEFORE / AFTER</strong><br>Ver cada captura por separado, ajustada al visor sin deformarla, y marcar o reabrir la entrega desde el mismo visor.</td></tr>
   <tr><td><strong>REVEAL</strong><br>Arrastrar la línea divisoria con ratón o dedo; usa las flechas para ajustes precisos.</td></tr>
   <tr><td><strong>DIFF</strong><br>Resaltar en magenta los píxeles que cambiaron. Es local, ignora variaciones minúsculas y requiere capturas del mismo tamaño. Las imágenes grandes se reducen para mantener ágil el visor.</td></tr>
 </table>
@@ -286,7 +286,7 @@ Cada pareja tiene una acción **Compare**, aunque los detalles estén cerrados. 
 <details>
 <summary><strong>La regla de oro de Before / After</strong> · Qué hace que una comparación sea fiel</summary>
 
-> **Una comparación fiel empieza por una línea base fiel.** `add` avisa si las imágenes PNG, JPEG o WebP tienen medidas distintas. Cada lado conserva su captura tal cual: si el elemento cambiado ya aparece en **Before**, forma parte de la línea base. En el lado anterior, los márgenes vacíos se mantienen neutros para que la captura posterior no se transparente.
+> **Una comparación fiel empieza por una línea base fiel.** `add` avisa si las imágenes PNG, JPEG o WebP tienen medidas distintas. Cada lado muestra solo su captura, ajustada al visor sin deformarla: si el elemento cambiado ya aparece en **Before**, forma parte de la línea base. En el lado anterior, los márgenes vacíos se mantienen neutros para que la captura posterior no se transparente.
 >
 > Captura la misma ruta, tamaño, posición de scroll y estado de interfaz antes y después. Revisa la línea base antes de adjuntarla; un recorte centrado ayuda. Puedes incluir hasta cuatro pares con nombre para distintos tamaños de pantalla. Si no tienes una línea base fiable, adjunta solo la captura final.
 

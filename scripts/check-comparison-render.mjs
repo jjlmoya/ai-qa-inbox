@@ -177,6 +177,12 @@ try {
       if (pathname === `/entries/${entryId}/after-mismatch`) {
         return route.fulfill({ contentType: 'image/svg+xml', body: image('#00cc00', 321, 200) });
       }
+      if (pathname === `/entries/${entryId}/before-small`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#ff0000', 40, 24) });
+      }
+      if (pathname === `/entries/${entryId}/after-small`) {
+        return route.fulfill({ contentType: 'image/svg+xml', body: image('#00cc00', 48, 24) });
+      }
       return route.fulfill({ status: 404, body: 'Not found' });
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
@@ -365,6 +371,28 @@ try {
     pixel = await sample(page.locator('#comparison-image'), 0.5, 0.5);
     assert.ok(colorIs(pixel, 'green'), `${viewport.name}: After must render only the after image; got ${pixel}`);
 
+    fixture[0].before_image_url = `/entries/${entryId}/before-small`;
+    fixture[0].image_url = `/entries/${entryId}/after-small`;
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.locator('.entry-compare').click();
+    for (const [view, width, height] of [['Before', 40, 24], ['After', 48, 24]]) {
+      if (view === 'After') await page.locator('#comparison-after').click();
+      await waitForImage(page, '#comparison-image');
+      const displayedImage = await page.locator('#comparison-image').evaluate(element => {
+        const bounds = element.getBoundingClientRect();
+        return { width: bounds.width, height: bounds.height, naturalWidth: element.naturalWidth, naturalHeight: element.naturalHeight, objectFit: getComputedStyle(element).objectFit };
+      });
+      assert.equal(displayedImage.naturalWidth, width, `${viewport.name}: ${view} keeps the saved screenshot width`);
+      assert.equal(displayedImage.naturalHeight, height, `${viewport.name}: ${view} keeps the saved screenshot height`);
+      assert.ok(displayedImage.width > displayedImage.naturalWidth * 2, `${viewport.name}: ${view} should enlarge small screenshots to the comparison area`);
+      assert.equal(displayedImage.objectFit, 'contain', `${viewport.name}: ${view} preserves the saved aspect ratio inside the comparison area`);
+    }
+    await page.locator('#comparison-close').click();
+
+    fixture[0].before_image_url = `/entries/${entryId}/before-image`;
+    fixture[0].image_url = `/entries/${entryId}/image`;
+    await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+    await page.locator('.entry-compare').click();
     await page.locator('#comparison-diff').click();
     await page.waitForFunction(() => /% of pixels differ/.test(document.querySelector('#comparison-image-info').textContent));
     assert.equal(await page.locator('#comparison-diff').getAttribute('aria-pressed'), 'true');
