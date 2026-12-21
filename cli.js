@@ -131,9 +131,13 @@ async function printReviewerFeedback(asJson) {
   const db = new DatabaseSync(queuePath, { readOnly: true });
   try {
     const columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
+    const selectColumn = (column, alias = column) => columns.includes(column) ? `${column} AS ${alias}` : `'' AS ${alias}`;
     const feedback = columns.includes('review_feedback')
-      ? db.prepare(`SELECT id, summary, commit_ref, review_feedback AS feedback
-        FROM entries WHERE reviewed = 0 AND trim(review_feedback) <> '' ORDER BY rowid DESC`).all()
+      ? db.prepare(`SELECT ${[
+        'id', 'summary', selectColumn('commit_ref'), selectColumn('review_feedback', 'feedback'),
+        selectColumn('details'), selectColumn('checks_status'), selectColumn('checks'),
+      ].join(', ')} FROM entries
+        WHERE reviewed = 0 AND trim(review_feedback) <> '' ORDER BY rowid DESC`).all()
       : [];
     if (asJson) console.log(JSON.stringify(feedback, null, 2));
     else if (!feedback.length) console.log('No reviewer feedback is waiting for the agent.');
