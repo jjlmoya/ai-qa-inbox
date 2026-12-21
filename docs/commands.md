@@ -164,7 +164,7 @@ Serves the dashboard on `127.0.0.1` and stays in the foreground. Leave this term
 
 By default, entries appear newest-first, all review states are shown, and the inbox refreshes every 30 seconds. Long inboxes render 50 changes at a time; **Show more changes** adds the next batch. Search and Markdown export still cover every matching change.
 
-When visible rows include local preview URLs, **Check previews** checks those handoffs together. The results are attached as temporary status badges: reachable, needs attention, or should be checked manually. Each badge includes its check time and changes to **Recheck** after one minute. The server checks each unique local URL once, skips external links, and does not change the entry.
+When visible rows include local preview URLs, **Check previews** checks those handoffs together. Results are saved with each local handoff and restored when the Inbox reloads: reachable, needs attention, or should be checked manually. Each badge includes its check time and changes to **Recheck** after one minute, so an old result is never presented as current. The server checks each unique local URL once and skips external links.
 
 Select a status badge to recheck only that handoff's local preview. The check is read-only and uses the saved URL; to repair a moved port, use **Edit** and save the exact new URL.
 

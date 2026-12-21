@@ -2603,6 +2603,10 @@ test('upgrades an existing queue schema without losing entries', () => {
     assert.ok(entryColumns.includes('checks'));
     assert.ok(undoColumns.includes('checks_status'));
     assert.ok(undoColumns.includes('checks'));
+    assert.ok(entryColumns.includes('preview_status'));
+    assert.ok(entryColumns.includes('preview_checked_at'));
+    assert.ok(undoColumns.includes('preview_status'));
+    assert.ok(undoColumns.includes('preview_checked_at'));
     assert.deepEqual(visualTables.sort(), ['entry_visuals', 'undo_visuals']);
   } finally {
     upgraded.close();
@@ -2614,7 +2618,7 @@ test('review feedback reopens a change for the agent and survives undo', async (
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
   let entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
-  database.prepare("UPDATE entries SET checks_status = 'passed', checks = 'npm test — passed' WHERE id = ?").run(entry.id);
+  database.prepare("UPDATE entries SET checks_status = 'passed', checks = 'npm test — passed', preview_status = 'FAIL', preview_checked_at = 123 WHERE id = ?").run(entry.id);
   database.close();
   entry = (await list()).find(item => item.id === entry.id);
   assert.equal(entry.checks_status, 'passed');
@@ -2659,6 +2663,8 @@ test('review feedback reopens a change for the agent and survives undo', async (
   assert.equal(saved.created_at, entry.created_at, 'Undo must preserve the original arrival time.');
   assert.equal(saved.checks_status, 'passed', 'Undo must preserve the automated check state.');
   assert.equal(saved.checks, 'npm test — passed', 'Undo must preserve the exact check result.');
+  assert.equal(saved.preview_status, 'FAIL', 'Undo must preserve the last preview result.');
+  assert.equal(saved.preview_checked_at, 123, 'Undo must preserve when the preview was checked.');
 });
 
 test('batch preview checks only local handoffs and deduplicate requests', async () => {
@@ -2699,6 +2705,13 @@ test('batch preview checks only local handoffs and deduplicate requests', async 
     assert.equal(result.skipped, 1);
     assert.equal(result.missing, 1);
     assert.equal(requests, 1, 'Rows with the same local URL must share one preview request.');
+    const saved = await fetch(`${origin}/entries`).then(response => response.json());
+    for (const id of [first.id, second.id]) {
+      const entry = saved.find(item => item.id === id);
+      assert.equal(entry.preview_status, 'PASS');
+      assert.ok(entry.preview_checked_at > 0);
+    }
+    assert.equal(saved.find(item => item.id === external.id).preview_status, '');
   } finally {
     await new Promise(resolve => preview.close(resolve));
   }
@@ -2752,10 +2765,16 @@ test('editing validates fields, protects the route, and preserves review state',
   assert.deepEqual(await uncheckedExternalPreview.json(), { checked: false });
   assert.equal((await list()).find(entry => entry.id === editable.id).url, editable.url, 'Checking a preview must not save the candidate URL.');
   await new Promise(resolve => preview.close(resolve));
+  const previewDatabase = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+  previewDatabase.prepare('UPDATE entries SET url = ? WHERE id = ?').run(livePreviewUrl, editable.id);
+  previewDatabase.close();
   const unavailableLocalPreview = await fetch(`${origin}/entries/${editable.id}/preview-check`, {
     method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: livePreviewUrl }),
   });
   assert.deepEqual(await unavailableLocalPreview.json(), { checked: true, severity: 'FAIL' });
+  const persistedPreview = (await list()).find(entry => entry.id === editable.id);
+  assert.equal(persistedPreview.preview_status, 'FAIL');
+  assert.ok(persistedPreview.preview_checked_at > 0);
 
   assert.equal((await fetch(`${origin}/entries/${editable.id}`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'edit' }, body: JSON.stringify(payload),

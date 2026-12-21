@@ -186,7 +186,7 @@ The command records a link; it does not start your app's preview server. Keep th
 <blockquote><strong>BEFORE YOU REVIEW /</strong> Run one queue-wide health check with <code>Check previews</code>.</blockquote>
 
 <table>
-  <tr><th align="left" width="25%">READY / ATTENTION / MANUAL</th><td>Each result gets a clear badge and the time it was checked.</td></tr>
+  <tr><th align="left" width="25%">READY / ATTENTION / MANUAL</th><td>Each saved result returns after reload with its check time; after one minute it becomes <strong>Recheck</strong>.</td></tr>
   <tr><th align="left">RECHECK ONE</th><td>Select a preview badge to check just that link again; use <strong>Edit</strong> when the port or route has moved.</td></tr>
   <tr><th align="left">ONE-MINUTE CLOCK</th><td>After one minute, the result becomes <strong>Recheck</strong>, so an old check never looks current.</td></tr>
   <tr><th align="left">SAFE BOUNDARY</th><td>External links are skipped; identical local URLs are checked once; the check never edits a handoff.</td></tr>

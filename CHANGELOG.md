@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [0.20.0] - 2026-12-20
+
+### Improved
+
+- Keep the latest local preview check and its timestamp with each handoff, restore it after reload, and clearly mark it stale after one minute. Queue-wide checks still deduplicate identical URLs, and Undo preserves the result.
+
 ## [0.19.0] - 2026-12-20
 
 ### Added

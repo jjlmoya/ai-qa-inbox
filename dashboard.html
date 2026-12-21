@@ -1497,6 +1497,18 @@
     }
 
     function renderEntries(entries) {
+      for (const entry of entries) {
+        if (!entry.preview_status || !entry.preview_checked_at || !isLocalPreviewUrl(entry.url)) continue;
+        const existing = previewHealth.get(entry.id);
+        if (existing?.url === entry.url && existing.checkedAt >= entry.preview_checked_at) continue;
+        previewHealth.set(entry.id, {
+          url: entry.url,
+          severity: entry.preview_status,
+          checkedAt: entry.preview_checked_at,
+          expired: Date.now() - entry.preview_checked_at >= PREVIEW_HEALTH_MAX_AGE_MS,
+        });
+      }
+      schedulePreviewHealthExpiry();
       const nextSignature = signature(entries);
       if (nextSignature !== renderedSignature) {
         const expanded = new Set([...list.querySelectorAll('.row details[open]')].map(details => details.closest('.row')?.dataset.id));

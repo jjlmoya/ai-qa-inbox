@@ -187,7 +187,7 @@ La bandeja carga 50 cambios cada vez. **Show more changes** trae el siguiente gr
 
 Antes de una sesión, pulsa **Check previews** para comprobar juntas las URLs locales visibles.
 
-<p><strong>RESULTADO</strong><br>Cada entrega muestra si responde, necesita atención o requiere comprobación manual, junto con la hora.</p>
+<p><strong>RESULTADO</strong><br>El último resultado local y su hora se guardan con la entrega y reaparecen al recargar la bandeja.</p>
 
 <p><strong>FRESCURA</strong><br>Al minuto, el resultado pasa a <strong>Recheck</strong> para que una comprobación antigua no parezca actual.</p>
 
