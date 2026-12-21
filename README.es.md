@@ -179,7 +179,7 @@ La bandeja vacía también incluye **Probar una entrega sin agente**: abre el bl
 ### B — Tú revisas a tu ritmo
 
 <table>
-  <tr><th align="left" width="25%">ENCUENTRA EL CAMBIO</th><td>Busca resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada palabra puede coincidir en cualquier parte; los acentos no cambian el resultado.</td></tr>
+  <tr><th align="left" width="25%">ENCUENTRA EL CAMBIO</th><td>Busca resumen, instrucciones, nombre de rama, rutas modificadas, etiquetas de escritorio o móvil, commit y URL. Cada palabra puede coincidir en cualquier parte; los acentos no cambian el resultado.</td></tr>
   <tr><th align="left">ATAJO DE TECLADO</th><td>Pulsa <code>/</code>, <code>Ctrl+K</code> o <code>⌘K</code> para buscar; <code>Escape</code> limpia la búsqueda.</td></tr>
 </table>
 
@@ -187,7 +187,7 @@ La bandeja vacía también incluye **Probar una entrega sin agente**: abre el bl
 
 #### Encuentra la entrega
 
-La búsqueda recorre resumen, instrucciones, etiquetas de escritorio o móvil, commit y URL. Cada palabra puede coincidir en cualquier parte; los acentos no cambian el resultado. Pulsa **/**, **Ctrl+K** o **⌘K** para buscar y **Escape** para limpiar.
+La búsqueda recorre resumen, instrucciones, rama, rutas modificadas, etiquetas de escritorio o móvil, commit y URL. Cada palabra puede coincidir en cualquier parte; los acentos no cambian el resultado. Pulsa **/**, **Ctrl+K** o **⌘K** para buscar y **Escape** para limpiar.
 
 La bandeja carga 50 cambios cada vez. **Mostrar más cambios** trae el siguiente grupo; la búsqueda y la exportación siguen cubriendo todos los resultados. Si no aparece nada, limpia la búsqueda desde el estado vacío o cambia el filtro de estado en **Ajustes**.
 
