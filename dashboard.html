@@ -1258,6 +1258,7 @@
           entry.url,
           entry.commit_url,
           entry.git_context?.branch,
+          entry.git_context?.base,
           entry.git_context?.head,
           ...(entry.git_context?.files || []).map(file => file.path),
         ].filter(Boolean).join('\n'));
@@ -1335,7 +1336,8 @@
         }
         if (entry.git_context) {
           const git = entry.git_context;
-          lines.push(`- Worktree: \`${markdownText(git.branch)}\` at \`${markdownText(git.head)}\` (${git.files.length}${git.truncated ? '+' : ''} changed paths; +${git.additions}/−${git.deletions} tracked lines)`);
+          const revisionRange = git.base ? `from \`${markdownText(git.base)}\` to \`${markdownText(git.head)}\`` : `worktree at \`${markdownText(git.head)}\``;
+          lines.push(`- Code changes: \`${markdownText(git.branch)}\`, ${revisionRange} (${git.files.length}${git.truncated ? '+' : ''} changed paths; +${git.additions}/−${git.deletions} tracked lines)`);
           for (const file of git.files) lines.push(`  - \`${markdownText(file.status)}\` \`${markdownText(file.path)}\``);
         }
         if (entry.checks_status) {
@@ -2433,7 +2435,8 @@
         if (hasGitContext) {
           const git = entry.git_context;
           const heading = document.createElement('p'); heading.className = 'git-context-heading';
-          heading.textContent = `Code changes · ${git.branch} · ${git.head} · +${git.additions}/−${git.deletions}`;
+          const revisionRange = git.base ? `${git.base} → ${git.head}` : `worktree from ${git.head}`;
+          heading.textContent = `Code changes · ${git.branch} · ${revisionRange} · +${git.additions}/−${git.deletions}`;
           details.append(heading);
           const paths = document.createElement('ul'); paths.className = 'git-context-paths';
           for (const file of git.files) {

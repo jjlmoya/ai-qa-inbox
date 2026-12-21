@@ -63,7 +63,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--visuals-file` | No | JSON manifest for 1 to 4 labelled before/after viewport pairs; replaces `--image` and `--before-image`, with paths relative to the manifest |
 | `--commit` | No | Commit identifier; duplicate identifiers are ignored. Use `update --commit <sha>` to change that entry's preview URL or test notes |
 | `--commit-url` | No | Absolute HTTP or HTTPS link to the commit page; requires `--commit`, makes the ID clickable, and cannot contain an embedded username or password |
-| `--git-context` | No | Snapshot the current worktree's branch, base commit, changed paths, and tracked line counts. Stores no source code or diff text. |
+| `--git-context` | No | Snapshot the branch, common base commit, changed paths, and tracked line counts, including committed branch changes and local edits. Stores no source code or diff text. |
 | `--json` | No | Print exactly one JSON object with `result` (`added` or `duplicate`), entry `id`, `commit`, and any structured `warnings`; useful when another tool consumes the handoff |
 
 Use `--checks-status` and `--checks` to put the automated result on the row and record exact commands. Use `--checks-status not-run` to make that explicit. Keep the reviewer's manual steps in `--details`. If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
@@ -72,7 +72,7 @@ The saved status is reported by the agent; AI QA Inbox does not run or verify th
 
 With `--json`, these conditions are returned in `warnings` instead of human-readable log lines. Warning objects have a stable `code` and `message`; local preview warnings also include their `severity` and suggested `remediation`. A duplicate commit returns the existing entry ID and does not replace the saved handoff.
 
-Use `--git-context` when the reviewer needs to see what the worktree contains alongside the preview. It records branch name, short `HEAD`, up to 50 changed file paths, and tracked additions/deletions relative to `HEAD`; it never reads or stores diff contents. If Git context cannot be collected, the handoff still saves and JSON includes `git_context_unavailable`.
+Use `--git-context` when the reviewer needs to see what the change contains alongside the preview. It records the branch, short common base and `HEAD` commits, up to 50 changed paths, and tracked additions/deletions from that base through the committed branch changes and current worktree edits. The base is Git's merge base with the configured origin default branch when available, then a recognized local default branch or upstream. If none is available, Git context explicitly shows worktree edits from `HEAD`. The private `.ai-qa-inbox` queue is excluded. It never reads or stores diff contents. If Git context cannot be collected, the handoff still saves and JSON includes `git_context_unavailable`.
 
 Manifest shape:
 
