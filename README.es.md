@@ -39,6 +39,12 @@ npx ai-qa-inbox serve
   <tr><td colspan="2" align="center"><a href="docs/images/first-run-es.png"><img src="docs/images/first-run-es.png" alt="Bandeja vacía en español con la guía desplegada para crear una entrega de prueba sin conectar un agente" width="80%"></a><br><strong>Prueba el ciclo antes de conectar un agente</strong> · Copia un comando para tu vista previa y vuelve a la bandeja para revisar el cambio.</td></tr>
 </table>
 
+<details>
+  <summary><strong>Así se ve la bandeja en el móvil</strong> · Revisión adaptable, sin marco de escritorio</summary>
+  <p align="center"><a href="docs/images/dashboard-mobile-es.png"><img src="docs/images/dashboard-mobile-es.png" alt="AI QA Inbox en una pantalla móvil estrecha, con las acciones junto a cada cambio y sin desplazamiento horizontal" width="34%"></a></p>
+  <p align="center"><em>Pulsa la imagen para verla a tamaño completo.</em></p>
+</details>
+
 <table>
   <tr>
     <td width="50%" valign="top"><strong>01 → 04 / LA MESA DE REVISIÓN</strong><br><a href="#01--empezar">Empezar</a> · <a href="#02--el-ciclo-de-revisión">Seguir una entrega</a> · <a href="#03--configura-la-bandeja-a-tu-gusto">Configurar la bandeja</a> · <a href="#04--comparar-sin-perder-el-contexto">Comparar píxeles</a></td>
