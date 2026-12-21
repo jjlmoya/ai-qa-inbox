@@ -166,15 +166,21 @@ function startServer() {
 }
 
 async function fetchWithContext(...args) {
-  try {
-    const [input, init] = args;
-    const headers = new Headers(init?.headers);
-    headers.set('connection', 'close');
-    return await fetch(input, { ...init, headers });
-  } catch (error) {
-    error.message = `${error.message} [${String(args[0])}]`;
-    throw error;
+  const [input, init] = args;
+  const headers = new Headers(init?.headers);
+  headers.set('connection', 'close');
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await fetch(input, { ...init, headers });
+    } catch (error) {
+      lastError = error;
+      if (attempt === 2 || server?.exitCode !== null) break;
+      await new Promise(resolveRetry => setTimeout(resolveRetry, 25));
+    }
   }
+  lastError.message = `${lastError.message} [${String(input)}]`;
+  throw lastError;
 }
 
 before(async () => {
