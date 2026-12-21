@@ -2,7 +2,7 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
-## [Unreleased]
+## [0.20.2] - 2026-12-21
 
 ### Improved
 
