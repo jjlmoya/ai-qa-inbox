@@ -1536,14 +1536,14 @@ test('single-row delete modes stay separate from confirmed bulk cleanup', () => 
   assert.equal(clearContext.currentEntries.length, 2);
 });
 
-test('Inbox search matches accentless terms across viewport labels and entry fields', () => {
+test('Inbox search matches accentless terms across viewport labels, Git branches, changed paths, and entry fields', () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('function normalizeSearch(');
   const end = dashboard.indexOf('function orderedVisibleEntries(', start);
   assert.ok(start >= 0 && end > start);
   const searchFunctions = dashboard.slice(start, end);
   const entries = [
-    { id: 'profile', summary: 'Perfil móvil', details: 'Cambio del encabezado', review_feedback: 'Tighten spacing on narrow screens', image_label: 'Desktop', visuals: [{ label: 'Phone' }], url: 'http://localhost:3000/profile/', reviewed: 0 },
+    { id: 'profile', summary: 'Perfil móvil', details: 'Cambio del encabezado', review_feedback: 'Tighten spacing on narrow screens', image_label: 'Desktop', visuals: [{ label: 'Phone' }], url: 'http://localhost:3000/profile/', git_context: { branch: 'feat/profile-card', files: [{ path: 'src/profile-card.css', status: 'M' }] }, reviewed: 0 },
     { id: 'mobile-dialog', summary: 'Dialog layout', details: '', image_label: '', visuals: [{ label: 'Mobile' }], url: 'http://localhost:3000/dialog/', reviewed: 0 },
     { id: 'reviewed-profile', summary: 'Perfil móvil', details: '', image_label: 'Desktop', visuals: [], url: 'http://localhost:3000/profile/', reviewed: 1 },
   ];
@@ -1553,6 +1553,9 @@ test('Inbox search matches accentless terms across viewport labels and entry fie
   ));
 
   assert.deepEqual(findIds('desktop perfil', 'pending'), ['profile']);
+  assert.deepEqual(findIds('feat/profile-card'), ['profile']);
+  assert.deepEqual(findIds('profile-card'), ['profile']);
+  assert.deepEqual(findIds('src/profile-card.css'), ['profile']);
   assert.deepEqual(findIds('narrow screen'), ['profile']);
   assert.deepEqual(findIds('mobile dialog'), ['mobile-dialog']);
   assert.deepEqual(findIds('desktop perfil'), ['profile', 'reviewed-profile']);
@@ -1995,7 +1998,8 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="confirm-dialog"/);
   assert.match(html, /id="undo-delete"/);
   assert.match(html, /id="export-view"/);
-  assert.match(html, /placeholder="Summary, notes, labels, commit or URL"/);
+  assert.match(html, /placeholder="Summary, notes, paths, commit or URL"/);
+  assert.match(html, /'Summary, notes, paths, commit or URL': 'Resumen, notas, rutas, commit o URL'/);
   assert.match(html, /entry\.image_label,[\s\S]*\.\.\.\(entry\.visuals \|\| \[\]\)\.map\(capture => capture\.label\)/);
   assert.match(html, /normalizeSearch\(searchControl\.value\)\.split\(\/\\s\+\/\)\.filter\(Boolean\)/);
   assert.match(html, /terms\.every\(term => searchable\.includes\(term\)\)/);

@@ -205,7 +205,7 @@ Keep `serve` open while you review: new handoffs appear in the Inbox as soon as 
 #### Find the handoff
 
 <table>
-  <tr><th align="left" width="28%">SEARCH THE RECEIPTS</th><td>Search summaries, test notes, viewport labels like <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs. Every word can match anywhere in an entry; accents are ignored.</td></tr>
+  <tr><th align="left" width="28%">SEARCH THE RECEIPTS</th><td>Search summaries, test notes, branch names, changed file paths, viewport labels like <strong>Desktop</strong> or <strong>Mobile</strong>, commits, and preview URLs. Every word can match anywhere in an entry; accents are ignored.</td></tr>
   <tr><th align="left">JUMP IN / RESET</th><td>Press <strong>/</strong>, <strong>Ctrl+K</strong>, or <strong>⌘K</strong> to focus search. Press <strong>Escape</strong> to clear it.</td></tr>
   <tr><th align="left">NOTHING ON THE DESK?</th><td>Clear a search from the empty state. Change a status view in <strong>Settings</strong>. Then open the preview, expand <strong>Details</strong> or <strong>Before / after</strong>, and follow the test notes.</td></tr>
 </table>

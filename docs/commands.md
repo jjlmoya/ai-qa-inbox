@@ -174,7 +174,7 @@ Set the default order, status view, auto-refresh interval, and row deletion beha
 
 Export settings to carry those preferences to another browser or local Inbox address; import accepts only a validated settings file and does not include search text or queue data. Alert permission is browser-specific and is never transferred in a backup. Preferences sync across open Inbox tabs in the same browser when they use the same local address.
 
-Search matches summaries, test notes, labelled screenshot viewports, commits, and preview or commit URLs without requiring accent marks. Each word can match a different field, and search applies within the saved status view. Press `/`, `Ctrl+K`, or `⌘K` to focus search, and `Escape` to clear it. When a reviewed row leaves the current status view, keyboard focus moves to the next visible row or back to Search. The dashboard shows the last successful refresh time and keeps existing entries visible when a later refresh fails. These preferences are saved in the current browser.
+Search matches summaries, test notes, Git branch names, changed file paths, labelled screenshot viewports, commits, and preview or commit URLs without requiring accent marks. Each word can match a different field, and search applies within the saved status view. Press `/`, `Ctrl+K`, or `⌘K` to focus search, and `Escape` to clear it. When a reviewed row leaves the current status view, keyboard focus moves to the next visible row or back to Search. The dashboard shows the last successful refresh time and keeps existing entries visible when a later refresh fails. These preferences are saved in the current browser.
 
 ## Dashboard actions
 
