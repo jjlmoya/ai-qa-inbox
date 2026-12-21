@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import { retryUnstartedMacJobs, unstartedMacRunnerJobs } from '../scripts/retry-unstarted-jobs.mjs';
 
 const failedJobs = [
-  { name: 'test (macos-latest, 22.13.0)', conclusion: 'cancelled', runner_id: 0, steps: [] },
-  { name: 'test (macos-latest, 24)', conclusion: 'failure', runner_id: 42, steps: [{ name: 'Run test suite', conclusion: 'failure' }] },
-  { name: 'test (windows-latest, 22.13.0)', conclusion: 'cancelled', runner_id: 0, steps: [] },
-  { name: 'test (macos-latest, 24)', conclusion: 'cancelled', runner_id: 44, steps: [{ name: 'Set up job', conclusion: 'success' }] },
+  { id: 501, name: 'test (macos-latest, 22.13.0)', conclusion: 'cancelled', runner_id: 0, steps: [] },
+  { id: 502, name: 'test (macos-latest, 24)', conclusion: 'failure', runner_id: 42, steps: [{ name: 'Run test suite', conclusion: 'failure' }] },
+  { id: 503, name: 'test (windows-latest, 22.13.0)', conclusion: 'cancelled', runner_id: 0, steps: [] },
+  { id: 504, name: 'test (macos-latest, 24)', conclusion: 'cancelled', runner_id: 44, steps: [{ name: 'Set up job', conclusion: 'success' }] },
+  { id: 505, name: 'test (macos-latest, 24)', conclusion: 'cancelled', runner_id: 0, steps: [] },
 ];
 
 function response(payload = {}) {
@@ -14,7 +15,7 @@ function response(payload = {}) {
 }
 
 test('only cancelled macOS jobs with no runner and no steps qualify for retry', () => {
-  assert.deepEqual(unstartedMacRunnerJobs(failedJobs), [failedJobs[0]]);
+  assert.deepEqual(unstartedMacRunnerJobs(failedJobs), [failedJobs[0], failedJobs[4]]);
 });
 
 test('successful or manually cancelled workflows do not request GitHub job data', async () => {
@@ -29,7 +30,7 @@ test('successful or manually cancelled workflows do not request GitHub job data'
 
 test('real test failures and the retry limit never trigger another workflow attempt', async () => {
   const calls = [];
-  const fetchImpl = async (...args) => { calls.push(args); return response({ jobs: failedJobs.slice(1) }); };
+  const fetchImpl = async (...args) => { calls.push(args); return response({ jobs: failedJobs.slice(1, 4) }); };
   const actualTestFailure = await retryUnstartedMacJobs({ runId: '123', runAttempt: 1, conclusion: 'failure', repository: 'owner/repo', token: 'test-token' }, fetchImpl);
   assert.deepEqual(actualTestFailure, { retried: false, reason: 'no_unstarted_mac_jobs' });
   const retryLimit = await retryUnstartedMacJobs({ runId: '123', runAttempt: 3, conclusion: 'failure', repository: 'owner/repo', token: 'test-token' }, fetchImpl);
@@ -37,17 +38,19 @@ test('real test failures and the retry limit never trigger another workflow atte
   assert.equal(calls.length, 1);
 });
 
-test('failed jobs are rerun only when macOS was cancelled before runner startup', async () => {
+test('only the unstarted macOS job IDs are rerun', async () => {
   const calls = [];
   const fetchImpl = async (url, options) => {
     calls.push({ url, options });
     return url.includes('/jobs?') ? response({ jobs: failedJobs }) : response();
   };
   const result = await retryUnstartedMacJobs({ runId: '508', runAttempt: 1, conclusion: 'failure', repository: 'owner/repo', token: 'test-token' }, fetchImpl);
-  assert.deepEqual(result, { retried: true, jobs: ['test (macos-latest, 22.13.0)'] });
-  assert.equal(calls.length, 2);
+  assert.deepEqual(result, { retried: true, jobs: ['test (macos-latest, 22.13.0)', 'test (macos-latest, 24)'] });
+  assert.equal(calls.length, 3);
   assert.equal(calls[0].options.method, undefined);
   assert.equal(calls[1].options.method, 'POST');
-  assert.match(calls[1].url, /\/actions\/runs\/508\/rerun-failed-jobs$/);
+  assert.match(calls[1].url, /\/actions\/jobs\/501\/rerun$/);
   assert.equal(calls[1].options.headers.Authorization, 'Bearer test-token');
+  assert.equal(calls[2].options.method, 'POST');
+  assert.match(calls[2].url, /\/actions\/jobs\/505\/rerun$/);
 });

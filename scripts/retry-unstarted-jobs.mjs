@@ -29,12 +29,15 @@ export async function retryUnstartedMacJobs({ runId, runAttempt, conclusion, rep
   const jobsResponse = await fetchImpl(jobsUrl, { headers });
   if (!jobsResponse.ok) throw new Error(`Could not inspect workflow jobs (HTTP ${jobsResponse.status}).`);
   const jobsPayload = await jobsResponse.json();
-  const runnerFailures = unstartedMacRunnerJobs(Array.isArray(jobsPayload.jobs) ? jobsPayload.jobs : []);
+  const runnerFailures = unstartedMacRunnerJobs(Array.isArray(jobsPayload.jobs) ? jobsPayload.jobs : [])
+    .filter(job => Number.isInteger(Number(job.id)) && Number(job.id) > 0);
   if (!runnerFailures.length) return { retried: false, reason: 'no_unstarted_mac_jobs' };
 
-  const rerunUrl = `https://api.github.com/repos/${repository}/actions/runs/${runId}/rerun-failed-jobs`;
-  const rerunResponse = await fetchImpl(rerunUrl, { method: 'POST', headers });
-  if (!rerunResponse.ok) throw new Error(`Could not rerun unstarted macOS jobs (HTTP ${rerunResponse.status}).`);
+  for (const job of runnerFailures) {
+    const rerunUrl = `https://api.github.com/repos/${repository}/actions/jobs/${job.id}/rerun`;
+    const rerunResponse = await fetchImpl(rerunUrl, { method: 'POST', headers });
+    if (!rerunResponse.ok) throw new Error(`Could not rerun unstarted macOS job ${job.id} (HTTP ${rerunResponse.status}).`);
+  }
   return { retried: true, jobs: runnerFailures.map(job => job.name) };
 }
 
