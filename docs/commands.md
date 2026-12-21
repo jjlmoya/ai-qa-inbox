@@ -192,10 +192,12 @@ Search matches summaries, test notes, Git branch names, changed file paths, labe
 
 ```sh
 npx ai-qa-inbox feedback
+npx ai-qa-inbox feedback --commit <sha>
 npx ai-qa-inbox feedback --json
+npx ai-qa-inbox feedback --commit <sha> --json
 ```
 
-Reads reviewer notes attached to pending changes in the current project. Use the plain text output in an agent session; `--json` returns an array with each entry's ID, summary, optional commit, feedback, test notes (`details`), and reported check status and commands (`checks_status`, `checks`). Preview URLs are omitted so query-string credentials and tokens are not passed into agent logs. Saving a note reopens a reviewed entry as pending. The command is read-only; the reviewer clears the note or marks the entry reviewed in the Inbox.
+Reads reviewer notes attached to pending changes in the current project. Use `--commit <sha>` to show notes for one exact commit reference when a project has several active handoffs. Use the plain text output in an agent session; `--json` returns an array with each entry's ID, summary, optional commit, feedback, test notes (`details`), and reported check status and commands (`checks_status`, `checks`). Preview URLs are omitted so query-string credentials and tokens are not passed into agent logs. Saving a note reopens a reviewed entry as pending. The command is read-only; the reviewer clears the note or marks the entry reviewed in the Inbox.
 
 ## `clear`
 
