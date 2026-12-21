@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## Unreleased
+
+### Reliability
+
+- Recover a release or CI run when GitHub cancels an unstarted macOS job without assigning a runner. Retry at most twice, and never retry a test that actually ran and failed.
+
 ## [0.22.0] - 2026-12-21
 
 ### Improved
