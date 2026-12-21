@@ -165,6 +165,15 @@ function startServer() {
   });
 }
 
+async function fetchWithContext(...args) {
+  try {
+    return await fetch(...args);
+  } catch (error) {
+    error.message = `${error.message} [${String(args[0])}]`;
+    throw error;
+  }
+}
+
 before(async () => {
   origin = await startServer();
 });
@@ -1897,7 +1906,7 @@ after(async () => {
 
 test('delete and reviewed cleanup require same-origin action headers', async () => {
   addEntry('Individual delete fixture', 'test-delete-fixture');
-  const page = await fetch(origin);
+  const page = await fetchWithContext(origin);
   assert.equal(page.status, 200);
   assert.equal(page.headers.get('x-ai-qa-inbox-version'), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
   const html = await page.text();
@@ -1920,11 +1929,11 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="comparison-dialog"/);
   assert.match(html, /<details class="comparison-notes" id="comparison-notes" hidden>[\s\S]*Change notes &amp; test steps/);
   assert.match(html, /renderComparisonNotes\(entry\.details\)/);
-  const settingsPage = await fetch(`${origin}/settings`);
+  const settingsPage = await fetchWithContext(`${origin}/settings`);
   assert.equal(settingsPage.headers.get('x-ai-qa-inbox-version'), page.headers.get('x-ai-qa-inbox-version'));
   assert.equal(settingsPage.status, 200);
   for (const route of ['/', '/settings']) {
-    const previewCheck = await fetch(`${origin}${route}`, { method: 'HEAD' });
+    const previewCheck = await fetchWithContext(`${origin}${route}`, { method: 'HEAD' });
     assert.equal(previewCheck.status, 200);
     assert.equal(previewCheck.headers.get('content-type'), 'text/html; charset=utf-8');
     assert.equal(await previewCheck.text(), '');
@@ -1968,22 +1977,22 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(settingsHtml, /id="import-settings"/);
   assert.match(settingsHtml, /Search, queue entries, and screenshots are not included/);
 
-  const list = async () => fetch(`${origin}/entries`).then(response => response.json());
+  const list = async () => fetchWithContext(`${origin}/entries`).then(response => response.json());
   let [entry] = await list();
   assert.equal(entry.summary, 'Individual delete fixture');
 
-  const forbiddenDelete = await fetch(`${origin}/entries/${entry.id}`, { method: 'DELETE' });
+  const forbiddenDelete = await fetchWithContext(`${origin}/entries/${entry.id}`, { method: 'DELETE' });
   assert.equal(forbiddenDelete.status, 403);
   assert.equal((await list()).length, 1);
 
-  const wrongOrigin = await fetch(`${origin}/entries/${entry.id}`, {
+  const wrongOrigin = await fetchWithContext(`${origin}/entries/${entry.id}`, {
     method: 'DELETE',
     headers: { Origin: 'http://example.test', 'X-QA-Action': 'delete' },
   });
   assert.equal(wrongOrigin.status, 403);
   assert.equal((await list()).length, 1);
 
-  const deleted = await fetch(`${origin}/entries/${entry.id}`, {
+  const deleted = await fetchWithContext(`${origin}/entries/${entry.id}`, {
     method: 'DELETE',
     headers: { Origin: origin, 'X-QA-Action': 'delete' },
   });
@@ -1991,22 +2000,22 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   const { token } = await deleted.json();
   assert.match(token, /^[a-f0-9-]{36}$/);
   assert.deepEqual(await list(), []);
-  const undoAvailability = await fetch(`${origin}/undo-delete`);
+  const undoAvailability = await fetchWithContext(`${origin}/undo-delete`);
   assert.equal(undoAvailability.status, 200);
   assert.equal((await undoAvailability.json()).token, token);
-  const forbiddenUndo = await fetch(`${origin}/undo-delete/${token}`, { method: 'POST' });
+  const forbiddenUndo = await fetchWithContext(`${origin}/undo-delete/${token}`, { method: 'POST' });
   assert.equal(forbiddenUndo.status, 403);
-  const restored = await fetch(`${origin}/undo-delete/${token}`, {
+  const restored = await fetchWithContext(`${origin}/undo-delete/${token}`, {
     method: 'POST',
     headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
   });
   assert.equal(restored.status, 204);
   assert.equal((await list())[0].summary, 'Individual delete fixture');
-  assert.equal((await fetch(`${origin}/undo-delete`)).status, 404);
-  assert.equal((await fetch(`${origin}/undo-delete/${token}`, {
+  assert.equal((await fetchWithContext(`${origin}/undo-delete`)).status, 404);
+  assert.equal((await fetchWithContext(`${origin}/undo-delete/${token}`, {
     method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
   })).status, 404);
-  const removedAgain = await fetch(`${origin}/entries/${entry.id}`, {
+  const removedAgain = await fetchWithContext(`${origin}/entries/${entry.id}`, {
     method: 'DELETE', headers: { Origin: origin, 'X-QA-Action': 'delete' },
   });
   assert.equal(removedAgain.status, 200);
@@ -2014,12 +2023,12 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   const db = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
   db.prepare('UPDATE undo_entry SET deleted_at = ? WHERE slot = 1').run(Date.now() - 31_000);
   db.close();
-  const expired = await fetch(`${origin}/undo-delete/${expiringUndo.token}`, {
+  const expired = await fetchWithContext(`${origin}/undo-delete/${expiringUndo.token}`, {
     method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
   });
   assert.equal(expired.status, 404);
-  assert.equal((await fetch(`${origin}/undo-delete`)).status, 404);
-  const missing = await fetch(`${origin}/entries/${entry.id}`, {
+  assert.equal((await fetchWithContext(`${origin}/undo-delete`)).status, 404);
+  const missing = await fetchWithContext(`${origin}/entries/${entry.id}`, {
     method: 'DELETE',
     headers: { Origin: origin, 'X-QA-Action': 'delete' },
   });
@@ -2027,17 +2036,17 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
 
   addEntry('Reviewed cleanup fixture', 'test-clear-fixture');
   [entry] = await list();
-  const review = await fetch(`${origin}/entries/${entry.id}/1`, {
+  const review = await fetchWithContext(`${origin}/entries/${entry.id}/1`, {
     method: 'POST',
     headers: { Origin: origin, 'X-QA-Action': 'review' },
   });
   assert.equal(review.status, 204);
 
-  const forbiddenClear = await fetch(`${origin}/clear-reviewed`, { method: 'POST' });
+  const forbiddenClear = await fetchWithContext(`${origin}/clear-reviewed`, { method: 'POST' });
   assert.equal(forbiddenClear.status, 403);
   assert.equal((await list()).length, 1);
 
-  const cleared = await fetch(`${origin}/clear-reviewed`, {
+  const cleared = await fetchWithContext(`${origin}/clear-reviewed`, {
     method: 'POST',
     headers: { Origin: origin, 'X-QA-Action': 'clear-reviewed' },
   });
