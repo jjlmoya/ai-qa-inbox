@@ -18,14 +18,40 @@ test('only cancelled macOS jobs with no runner and no steps qualify for retry', 
   assert.deepEqual(unstartedMacRunnerJobs(failedJobs), [failedJobs[0], failedJobs[4]]);
 });
 
-test('successful or manually cancelled workflows do not request GitHub job data', async () => {
+test('successful workflows do not request GitHub job data', async () => {
   let requests = 0;
   const fetchImpl = async () => { requests++; return response({ jobs: failedJobs }); };
-  for (const conclusion of ['success', 'cancelled']) {
+  for (const conclusion of ['success']) {
     const result = await retryUnstartedMacJobs({ runId: '123', runAttempt: 1, conclusion, repository: 'owner/repo', token: 'test-token' }, fetchImpl);
     assert.deepEqual(result, { retried: false, reason: 'workflow_not_failed' });
   }
   assert.equal(requests, 0);
+});
+
+test('only bot-triggered cancelled retries proceed when every other job succeeded', async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    return url.includes('/jobs?')
+      ? response({ jobs: [failedJobs[0], failedJobs[2], failedJobs[4]] })
+      : response();
+  };
+  const result = await retryUnstartedMacJobs({ runId: '123', runAttempt: 2, conclusion: 'cancelled', triggeringActor: 'github-actions[bot]', repository: 'owner/repo', token: 'test-token' }, fetchImpl);
+  assert.deepEqual(result, { retried: true, jobs: ['test (macos-latest, 22.13.0)', 'test (macos-latest, 24)'] });
+  assert.equal(calls.length, 2);
+
+  const manualCancel = await retryUnstartedMacJobs({ runId: '123', runAttempt: 2, conclusion: 'cancelled', triggeringActor: 'github-actions[bot]', repository: 'owner/repo', token: 'test-token' }, async () => response({
+    jobs: [failedJobs[0], { ...failedJobs[2], conclusion: 'cancelled' }, failedJobs[4]],
+  }));
+  assert.deepEqual(manualCancel, { retried: false, reason: 'other_failed_jobs', jobs: ['test (windows-latest, 22.13.0)'] });
+
+  let humanCancellationRequests = 0;
+  const humanCancel = await retryUnstartedMacJobs({ runId: '123', runAttempt: 2, conclusion: 'cancelled', triggeringActor: 'jjlmoya', repository: 'owner/repo', token: 'test-token' }, async () => {
+    humanCancellationRequests++;
+    return response({ jobs: failedJobs });
+  });
+  assert.deepEqual(humanCancel, { retried: false, reason: 'cancelled_by_human_or_unknown_actor' });
+  assert.equal(humanCancellationRequests, 0);
 });
 
 test('real test failures block workflow reruns, and the retry limit never triggers another attempt', async () => {

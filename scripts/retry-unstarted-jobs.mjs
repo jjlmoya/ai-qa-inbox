@@ -12,8 +12,11 @@ export function unstartedMacRunnerJobs(jobs) {
     && (job.runner_id == null || job.runner_id === 0));
 }
 
-export async function retryUnstartedMacJobs({ runId, runAttempt, conclusion, repository, token }, fetchImpl = fetch) {
-  if (conclusion !== 'failure') return { retried: false, reason: 'workflow_not_failed' };
+export async function retryUnstartedMacJobs({ runId, runAttempt, conclusion, triggeringActor, repository, token }, fetchImpl = fetch) {
+  if (!['failure', 'cancelled'].includes(conclusion)) return { retried: false, reason: 'workflow_not_failed' };
+  if (conclusion === 'cancelled' && triggeringActor !== 'github-actions[bot]') {
+    return { retried: false, reason: 'cancelled_by_human_or_unknown_actor' };
+  }
   if (!Number.isInteger(Number(runAttempt)) || Number(runAttempt) < 1) throw new Error('Provide a valid workflow run attempt.');
   if (Number(runAttempt) >= MAX_ATTEMPTS) return { retried: false, reason: 'retry_limit_reached' };
   if (!/^\d+$/.test(String(runId))) throw new Error('Provide a valid workflow run ID.');
@@ -51,6 +54,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       runId: process.env.WORKFLOW_RUN_ID,
       runAttempt: Number(process.env.WORKFLOW_RUN_ATTEMPT),
       conclusion: process.env.WORKFLOW_RUN_CONCLUSION,
+      triggeringActor: process.env.WORKFLOW_RUN_TRIGGERING_ACTOR,
       repository: process.env.GITHUB_REPOSITORY,
       token: process.env.GH_TOKEN,
     });
