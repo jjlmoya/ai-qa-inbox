@@ -379,7 +379,7 @@ Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init -
 <table>
   <tr><th align="left" width="23%">AYUDA EN TERMINAL</th><td><code>npx ai-qa-inbox --help</code><br><code>npx ai-qa-inbox doctor</code><br><code>npx ai-qa-inbox feedback</code><br><code>npx ai-qa-inbox add --help</code><br><code>npx ai-qa-inbox update --help</code><br><code>npx ai-qa-inbox capture --help</code><br><code>npx ai-qa-inbox --version</code></td></tr>
   <tr><th align="left">DIAGNÓSTICO</th><td><code>doctor --previews --json</code> comprueba enlaces locales pendientes sin mostrar sus parámetros de consulta.</td></tr>
-  <tr><th align="left">AUTOMATIZACIÓN</th><td><code>add --json</code>, <code>update --json</code> y <code>doctor --json</code> devuelven campos y códigos de aviso estables con pasos de recuperación; <code>add</code> y <code>update</code> también devuelven códigos estructurados si fallan.</td></tr>
+  <tr><th align="left">AUTOMATIZACIÓN</th><td><code>add --json</code> y <code>update --json</code> devuelven la URL final del commit junto con campos y códigos de aviso estables; <code>doctor --json</code> devuelve códigos de comprobación estables. <code>add</code> y <code>update</code> también devuelven códigos estructurados si fallan.</td></tr>
   <tr><th align="left">LIMPIEZA</th><td><code>clear --dry-run</code> cuenta las filas revisadas que se borrarían; <code>clear</code> las elimina y mantiene las pendientes.</td></tr>
 </table>
 

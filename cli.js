@@ -302,7 +302,7 @@ async function main() {
         });
       }
       if (values.json) {
-        console.log(JSON.stringify({ result: 'updated', id: entry.id, commit: update.commit, updated: updatedFields, warnings }, null, 2));
+        console.log(JSON.stringify({ result: 'updated', id: entry.id, commit: update.commit, commitUrl: update.commitUrl ?? entry.commit_url, updated: updatedFields, warnings }, null, 2));
       } else {
         console.log('Updated the existing QA inbox entry.');
         warnings.forEach(warning => console.log(`${warning.severity === 'INFO' ? 'INFO' : 'WARN'} ${warning.message}`));
@@ -347,11 +347,12 @@ async function main() {
       });
     }
     if (values.json) {
-      const existing = result.changes ? null : db.prepare('SELECT id FROM entries WHERE commit_ref = ?').get(entry.commit);
+      const existing = result.changes ? null : db.prepare('SELECT id, commit_url FROM entries WHERE commit_ref = ?').get(entry.commit);
       console.log(JSON.stringify({
         result: result.changes ? 'added' : 'duplicate',
         id: result.changes ? entry.id : existing?.id ?? null,
         commit: entry.commit ?? null,
+        commitUrl: result.changes ? entry.commitUrl : existing?.commit_url ?? '',
         warnings,
       }, null, 2));
     } else {

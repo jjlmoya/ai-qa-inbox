@@ -2215,7 +2215,7 @@ test('add reminds the agent to include test steps without blocking the handoff',
     cli, 'add', '--summary', 'Ignored duplicate', '--url', 'https://example.test/other/',
     '--commit', 'test-structured-add', '--json',
   ], { cwd: structuredFixture, encoding: 'utf8' }));
-  assert.deepEqual(duplicate, { result: 'duplicate', id: added.id, commit: 'test-structured-add', warnings: [] });
+  assert.deepEqual(duplicate, { result: 'duplicate', id: added.id, commit: 'test-structured-add', commitUrl: '', warnings: [] });
 });
 
 test('add warns about a broken local preview without blocking the inbox entry', async () => {
@@ -2390,6 +2390,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.equal(jsonUpdate.result, 'updated');
   assert.equal(jsonUpdate.id, entry.id);
   assert.equal(jsonUpdate.commit, 'test-update-preview');
+  assert.equal(jsonUpdate.commitUrl, '');
   assert.deepEqual(jsonUpdate.updated, ['url', 'details']);
   assert.deepEqual(jsonUpdate.warnings.map(({ code, severity, remediation }) => ({ code, severity, remediation: Boolean(remediation) })), [
     { code: 'preview_unavailable', severity: 'FAIL', remediation: true },
@@ -2647,10 +2648,18 @@ test('add infers safe commit links for supported remotes and prefers an explicit
     execFileSync('git', ['commit', '-m', 'change'], { cwd: fixture, stdio: 'pipe' });
     const commit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fixture, encoding: 'utf8' }).trim();
     const output = execFileSync(process.execPath, [cli, 'add', '--summary', 'Commit link', '--url', 'https://example.test/', '--commit', commit, '--json'], { cwd: fixture, encoding: 'utf8' });
-    assert.equal(JSON.parse(output).result, 'added');
+    const added = JSON.parse(output);
+    assert.equal(added.result, 'added');
+    assert.equal(added.commitUrl, `${expectedPrefix}${commit}`);
     const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
     assert.equal(database.prepare('SELECT commit_url FROM entries').get().commit_url, `${expectedPrefix}${commit}`);
     database.close();
+    const duplicate = JSON.parse(execFileSync(process.execPath, [
+      cli, 'add', '--summary', 'Duplicate commit', '--url', 'https://example.test/other/', '--commit', commit,
+      '--commit-url', 'https://different.example/commit', '--json',
+    ], { cwd: fixture, encoding: 'utf8' }));
+    assert.equal(duplicate.result, 'duplicate');
+    assert.equal(duplicate.commitUrl, `${expectedPrefix}${commit}`);
   }
 
   const explicitFixture = join(project, 'commit-link-explicit');
