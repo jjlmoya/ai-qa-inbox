@@ -167,7 +167,10 @@ function startServer() {
 
 async function fetchWithContext(...args) {
   try {
-    return await fetch(...args);
+    const [input, init] = args;
+    const headers = new Headers(init?.headers);
+    headers.set('connection', 'close');
+    return await fetch(input, { ...init, headers });
   } catch (error) {
     error.message = `${error.message} [${String(args[0])}]`;
     throw error;
