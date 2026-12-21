@@ -2338,7 +2338,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
   execFileSync(process.execPath, [
     cli, 'add', '--summary', 'Updateable preview', '--url', previewUrl,
     '--details', 'Initial test notes.', '--image', afterPath, '--before-image', beforePath,
-    '--commit', 'test-update-preview',
+    '--commit', 'test-update-preview', '--commit-url', 'https://github.com/acme/widget/commit/old',
   ], { cwd: project, encoding: 'utf8' });
   const list = async () => fetch(`${origin}/entries`).then(response => response.json());
   const entry = (await list()).find(item => item.commit_ref === 'test-update-preview');
@@ -2358,6 +2358,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
   const updatedUrl = 'http://127.0.0.1:1/current/';
   const output = execFileSync(process.execPath, [
     cli, 'update', '--commit', 'test-update-preview', '--url', updatedUrl, '--details', 'Check the current page.',
+    '--commit-url', 'https://github.com/acme/widget/commit/current',
   ], { cwd: project, encoding: 'utf8' });
   assert.match(output, /Updated the existing QA inbox entry/);
   assert.match(output, /WARN Local preview could not be reached/);
@@ -2366,9 +2367,17 @@ test('update repairs a preview by commit while preserving screenshots, review st
 
   let updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.url, updatedUrl);
+  assert.equal(updated.commit_url, 'https://github.com/acme/widget/commit/current');
   assert.equal(updated.details, 'Check the current page.');
   assert.equal(updated.reviewed, 1, 'Updating handoff details must preserve the review mark.');
   assert.equal(updated.review_feedback, 'Keep the focused capture.');
+
+  const clearCommitUrl = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--commit-url', '', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.deepEqual(clearCommitUrl.updated, ['commit_url']);
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.commit_url, '');
   assert.equal(updated.preview_status, '');
   assert.equal(updated.preview_checked_at, 0);
   assert.deepEqual(Buffer.from(await (await fetch(`${origin}${updated.image_url}`)).arrayBuffer()), afterImage);
