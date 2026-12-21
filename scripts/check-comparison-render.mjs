@@ -598,6 +598,27 @@ try {
   await liveReloadPage.waitForFunction(() => document.querySelector('meta[name="ai-qa-inbox-dashboard-revision"]')?.content === 'revision-two');
   console.log('Live dashboard edit triggered an automatic browser reload.');
   await liveReloadPage.close();
+
+  const liveInboxPage = await browser.newPage();
+  let liveEntries = [];
+  await liveInboxPage.route('http://qa-inbox.test/dashboard-revision', route => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ revision: 'revision-one' }),
+  }));
+  await liveInboxPage.route('http://qa-inbox.test/', route => route.fulfill({ status: 200, contentType: 'text/html', body: html.replace('@@DASHBOARD_REVISION@@', 'revision-one') }));
+  await liveInboxPage.route('http://qa-inbox.test/entries', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(liveEntries) }));
+  await liveInboxPage.route('http://qa-inbox.test/undo-delete', route => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
+  await liveInboxPage.route('http://qa-inbox.test/events', async route => {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await route.fulfill({ status: 200, contentType: 'text/event-stream', body: 'retry: 2000\n\nevent: inbox-change\ndata: {}\n\n' });
+  });
+  await liveInboxPage.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await liveInboxPage.getByText('You’re all caught up.', { exact: true }).waitFor();
+  liveEntries = [{ ...fixture[0], summary: 'Arrived live from the agent', url: 'https://example.com/profile/' }];
+  await liveInboxPage.getByText('Arrived live from the agent', { exact: true }).waitFor({ timeout: 3_000 });
+  console.log('A connected Inbox rendered a handoff immediately after its live queue event.');
+  await liveInboxPage.close();
 } finally {
   await browser.close();
 }

@@ -200,6 +200,29 @@ test('serve exposes the current dashboard revision for live preview refresh', as
   assert.match(await dashboard.text(), new RegExp(`<meta name="ai-qa-inbox-dashboard-revision" content="${revision}">`));
 });
 
+test('serve pushes inbox changes from the CLI to connected dashboards', async () => {
+  const controller = new AbortController();
+  const response = await fetch(`${origin}/events`, { signal: controller.signal });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('content-type'), /text\/event-stream/);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    const connected = await reader.read();
+    assert.match(decoder.decode(connected.value), /retry: 2000/);
+    addEntry('Live inbox event', 'live-inbox-event');
+    let timeout;
+    const change = await Promise.race([
+      reader.read(),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Inbox change event was not delivered.')), 3_000); }),
+    ]).finally(() => clearTimeout(timeout));
+    assert.match(decoder.decode(change.value), /event: inbox-change/);
+  } finally {
+    controller.abort();
+    await reader.cancel().catch(() => {});
+  }
+});
+
 afterEach(() => {
   if (!origin) return;
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
