@@ -106,6 +106,8 @@ Necesitas Node.js **22.13 o posterior** y ejecutar los comandos desde la carpeta
 
 <blockquote><strong>Ya estás dentro.</strong> Abre la dirección que imprime <code>serve</code> (normalmente <a href="http://127.0.0.1:4317/">127.0.0.1:4317</a>). Deja ese terminal abierto mientras revisas. <code>init</code> instala las instrucciones del agente y añade la cola local a <code>.gitignore</code>. Después de actualizar el paquete, reinicia <code>serve</code>; la versión aparece en la pestaña y en la bandeja.</blockquote>
 
+Al desarrollar AI QA Inbox, deja <code>serve</code> abierto: la bandeja se recarga sola cuando cambia <code>dashboard.html</code>.
+
 Para scripts o agentes que necesiten actuar sobre problemas de configuración, usa `npx ai-qa-inbox doctor --previews --json`. Cada comprobación devuelve un código estable y un paso de recuperación opcional; si hay fallos, el comando termina con código 1.
 
 <details>
@@ -209,7 +211,7 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
 #### Cierra el ciclo
 
 <table>
-  <tr><th align="left" width="25%">TU DECISIÓN</th><td>Marca la entrega como revisada o deja una nota con <strong>Request changes</strong>. El agente lee los comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
+  <tr><th align="left" width="25%">TU DECISIÓN</th><td>Marca la entrega como revisada. Abre <strong>More actions</strong> para editar, pedir cambios o borrar. El agente lee los comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
   <tr><th align="left">TU INFORME</th><td>Exporta la vista a Markdown. Si hay capturas, <strong>Export bundle</strong> descarga el informe y las imágenes juntas en un ZIP portátil. Los enlaces relativos siguen funcionando fuera de la bandeja original.</td></tr>
   <tr><th align="left">PRIVACIDAD AL COMPARTIR</th><td>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</td></tr>
   <tr><th align="left">DESHACER / LIMPIAR</th><td><strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. También restaura las filas autoeliminadas al marcar como revisadas. <strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</td></tr>
@@ -228,7 +230,7 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
 
 <details>
   <summary><strong>02 / El ritmo</strong> · Actualización automática</summary>
-  <p>Desactiva la actualización o ajústala entre 5 segundos y 5 minutos. Los avisos genéricos siguen ese intervalo y se pausan cuando lo apagas.</p>
+  <p>Desactívala o ajústala entre 5 segundos y 5 minutos. Comprueba las vistas previas locales visibles y las vuelve a comprobar cuando su estado supera un minuto. Desactiva la actualización para mantener la comprobación manual. Los avisos genéricos siguen ese intervalo y se pausan cuando lo apagas.</p>
 </details>
 
 <details>

@@ -151,6 +151,8 @@ npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhos
 
 The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. `--checks-status` puts the agent-reported result on the handoff; `--checks` records the exact commands. AI QA Inbox does not execute or verify those commands. Then give short manual review steps in `--details`. Use `--checks-status not-run` when checks were not run. If review steps are missing, the CLI warns but still saves the handoff. `--git-context` adds the current branch, base commit, changed paths, and tracked line counts to the collapsed details. It never stores source code or diff text.
 
+While developing AI QA Inbox itself, keep `serve` open: the dashboard reloads automatically when `dashboard.html` changes.
+
 </details>
 
 ## 02 / Your review loop
@@ -218,7 +220,7 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 #### Send the decision back
 
 <table>
-  <tr><th align="left" width="25%">YOUR DECISION</th><td>Mark a row reviewed or send a note back with <strong>Request changes</strong>. Pending feedback stays with the handoff; the agent can read it with <code>ai-qa-inbox feedback</code>.</td></tr>
+  <tr><th align="left" width="25%">YOUR DECISION</th><td>Mark a row reviewed. Open <strong>More actions</strong> for Edit, Request changes, or Delete. Pending feedback stays with the handoff; the agent can read it with <code>ai-qa-inbox feedback</code>.</td></tr>
   <tr><th align="left">YOUR REPORT</th><td>Export the current view as a Markdown QA report. With screenshots, <strong>Export bundle</strong> puts the report and visual evidence in a portable ZIP. Relative links still work away from the original Inbox.</td></tr>
   <tr><th align="left">SHARE WITH CARE</th><td>Reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. Check screenshots for private information; URL redaction does not alter image pixels.</td></tr>
   <tr><th align="left">UNDO / CLEAR</th><td><strong>Undo delete</strong> restores the latest single-row removal for 30 seconds, including its screenshot and review mark. It also covers auto-removal on review. <strong>Clear reviewed</strong> is a separate, permanent bulk action and always asks for confirmation.</td></tr>
@@ -237,7 +239,7 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 
 <details>
   <summary><strong>02 / The pace</strong> · Auto refresh and alerts</summary>
-  <p>Turn auto refresh off or set it from 5 seconds to 5 minutes. Opt in to a generic desktop notification when a change arrives while Inbox is in the background. Permission is requested only when you enable alerts; notification text never includes summaries or preview URLs.</p>
+  <p>Turn auto refresh off or set it from 5 seconds to 5 minutes. It checks visible local previews, then quietly checks them again after their health result is one minute old. Turn auto refresh off to keep preview checks manual. Opt in to a generic desktop notification when a change arrives while Inbox is in the background. Permission is requested only when you enable alerts; notification text never includes summaries or preview URLs.</p>
 </details>
 
 <details>
@@ -253,7 +255,7 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 <details>
   <summary><strong>Settings, across tabs and browsers</strong> · alert timing, language, backup, and storage</summary>
 
-- Background checks for alerts use your selected auto-refresh interval. Setting refresh to **Off** pauses alerts until refresh is turned back on.
+- Auto refresh checks visible local previews and rechecks them when their last health result is over one minute old. Only loopback URLs are checked; Inbox does not start or control your app's preview server. Setting refresh to **Off** keeps preview checks manual and pauses desktop alerts until refresh is turned back on.
 - While Inbox is in another browser tab, its title shows the number of pending changes and updates when the queue refreshes. Returning to Inbox restores the normal title.
 - Export review preferences, including the language choice, as a JSON file and import them in another browser or local Inbox address. Browser notification permission is not transferred; the imported alert preference still needs permission in that browser. Search text, queue entries, and screenshots are never included.
 - Preferences stay in this browser and sync across open Inbox tabs for the same local address unless exported. Import validates the whole backup before applying it.

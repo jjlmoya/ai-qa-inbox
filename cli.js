@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, extname, resolve } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import { spawnSync } from 'node:child_process';
@@ -1067,10 +1067,24 @@ function serve(db, port, { fallback = false } = {}) {
   let origin = '';
   let activePort = port;
   const projectName = basename(process.cwd()) || 'Project';
+  const dashboardPath = new URL('./dashboard.html', import.meta.url);
   const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
-  const html = readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8')
-    .replaceAll('@@PROJECT_NAME@@', escapeHtml(projectName))
-    .replaceAll('@@VERSION@@', version);
+  let dashboardMtime = -1;
+  let dashboardState;
+  const getDashboardState = () => {
+    const mtime = statSync(dashboardPath).mtimeMs;
+    if (dashboardState && mtime === dashboardMtime) return dashboardState;
+    const source = readFileSync(dashboardPath, 'utf8');
+    const revision = createHash('sha256').update(source).digest('hex');
+    dashboardMtime = mtime;
+    dashboardState = {
+      revision,
+      html: source.replaceAll('@@PROJECT_NAME@@', escapeHtml(projectName))
+        .replaceAll('@@VERSION@@', version)
+        .replaceAll('@@DASHBOARD_REVISION@@', revision),
+    };
+    return dashboardState;
+  };
   const purgeExpiredUndo = () => transaction(db, () => {
     db.prepare('DELETE FROM undo_visuals WHERE slot IN (SELECT slot FROM undo_entry WHERE deleted_at < ?)').run(Date.now() - 30_000);
     return db.prepare('DELETE FROM undo_entry WHERE deleted_at < ?').run(Date.now() - 30_000);
@@ -1086,8 +1100,15 @@ function serve(db, port, { fallback = false } = {}) {
     if (request.headers.host !== host) return response.writeHead(403).end();
 
     try {
-      if (request.method === 'GET' && (request.url === '/' || request.url === '/settings')) {
-        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+      if (request.method === 'GET' && request.url === '/dashboard-revision') {
+        const { revision } = getDashboardState();
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ revision }));
+      }
+      const requestPath = new URL(request.url, origin).pathname;
+      if (['GET', 'HEAD'].includes(request.method) && (requestPath === '/' || requestPath === '/settings')) {
+        const { html, revision } = getDashboardState();
+        response.setHeader('X-AI-QA-Inbox-Dashboard-Revision', revision);
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(request.method === 'HEAD' ? undefined : html);
       }
       if (request.method === 'GET' && request.url === '/entries') {
         purgeExpiredUndo();

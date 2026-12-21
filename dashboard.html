@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f6f7f5">
+  <meta name="ai-qa-inbox-dashboard-revision" content="@@DASHBOARD_REVISION@@">
   <title>QA Inbox · @@PROJECT_NAME@@ · AI QA Inbox v@@VERSION@@</title>
   <style>
     :root {
@@ -101,6 +102,8 @@
     .button:disabled { cursor: wait; opacity: .58; }
     .button[hidden] { display: none; }
     .button svg { width: 15px; height: 15px; }
+    .settings-icon-link { width: 44px; flex: 0 0 44px; padding: 0; }
+    .settings-icon-link svg { width: 19px; height: 19px; }
     .entry-delete { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--muted); font-size: .75rem; font-weight: 650; }
     .entry-delete:hover { border-color: #f0d4d1; background: #fff7f6; color: #a4372e; }
     .confirm-dialog { width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; padding: 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 80px rgb(23 35 30 / .24); }
@@ -181,7 +184,13 @@
     .entry-edit:hover { border-color: #d7e8dc; background: #f3f9f5; }
     .entry-feedback { min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--green); font-size: .75rem; font-weight: 680; }
     .entry-feedback:hover { border-color: #d7e8dc; background: #f3f9f5; }
-    .entry-actions { display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+    .entry-actions { display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
+    .entry-more-trigger { display: grid; width: 44px; min-width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); color: var(--ink); }
+    .entry-more-trigger:hover { border-color: #b6c8bc; background: #f9fcfa; }
+    .entry-more-trigger:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .entry-more-trigger svg { width: 18px; height: 18px; }
+    .entry-secondary-actions { display: flex; flex: 1 0 100%; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .entry-secondary-actions[hidden] { display: none; }
     .review-feedback { margin-top: 12px; padding: 12px 14px; border: 1px solid #d6e8dc; border-radius: 9px; background: #f4faf6; color: #53665b; font-size: .83rem; }
     .review-feedback summary { color: var(--green); font-weight: 700; cursor: pointer; }
     .review-feedback p { margin: 8px 0 0; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -203,7 +212,11 @@
     .row.reviewed .summary { color: var(--muted); text-decoration: line-through; text-decoration-color: #bac6be; }
     .check-target { width: 24px; min-height: 24px; display: grid; place-items: start center; cursor: pointer; }
     .check { width: 19px; height: 19px; margin: 3px 0 0; accent-color: var(--green); cursor: pointer; }
+    .entry-heading { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 12px; }
+    .entry-heading > .entry-actions { flex: 0 0 auto; flex-wrap: nowrap; }
+    .entry-heading.has-secondary-actions > .entry-actions { flex-basis: 100%; justify-content: flex-start; flex-wrap: wrap; }
     .summary { display: block; margin: 0; color: var(--ink); font-size: .98rem; line-height: 1.4; font-weight: 640; overflow-wrap: anywhere; }
+    .entry-heading .summary { flex: 1 1 auto; min-width: 0; }
     .meta { display: flex; min-width: 0; max-width: 100%; align-items: center; flex-wrap: wrap; gap: 8px 13px; margin-top: 10px; color: var(--muted); font-size: .78rem; }
     .meta a { display: inline-flex; align-items: center; gap: 5px; font-weight: 680; text-decoration: none; }
     .meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -306,6 +319,11 @@
       .details-image { max-height: 240px; }
     }
     @media (max-width: 360px) {
+      .topbar-status { gap: 6px; }
+      .topbar .brand { min-width: 0; }
+      .topbar .project-name { max-width: 88px; }
+      .entry-heading { flex-wrap: wrap; }
+      .entry-heading .summary { flex-basis: 100%; }
       .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .actions .button { width: 100%; }
     }
@@ -326,6 +344,7 @@
       <div class="topbar-status">
         <span class="app-version" id="app-version" title="AI QA Inbox v@@VERSION@@">v@@VERSION@@</span>
         <span class="count" id="count" aria-label="Pending changes">—</span>
+        <a class="button settings-icon-link" id="settings-link" href="/settings" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z" stroke="currentColor" stroke-width="1.7"/><path d="m19.2 13.5 1.1.85-1.6 2.77-1.3-.47a8.6 8.6 0 0 1-1.5.87l-.22 1.38h-3.2l-.23-1.38a8.6 8.6 0 0 1-1.5-.87l-1.3.47-1.6-2.77 1.1-.85a7.9 7.9 0 0 1 0-1.73l-1.1-.85 1.6-2.77 1.3.47a8.6 8.6 0 0 1 1.5-.87l.23-1.38h3.2l.22 1.38a8.6 8.6 0 0 1 1.5.87l1.3-.47 1.6 2.77-1.1.85a7.9 7.9 0 0 1 0 1.73Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></a>
       </div>
     </header>
     <main id="inbox-page" tabindex="-1">
@@ -340,7 +359,6 @@
           <button type="button" class="button" id="export-bundle" hidden aria-describedby="status" aria-label="Download report with screenshot evidence">Export bundle</button>
           <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
           <button type="button" class="button" id="undo-delete" hidden aria-describedby="status">Undo delete</button>
-          <a class="button" id="settings-link" href="/settings">Settings</a>
           <button type="button" class="button" id="check-previews" hidden aria-describedby="status">Check previews</button>
           <button type="button" class="button" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.7-2L4 7.5M4 4v3.5h3.5M4 12a6 6 0 0 0 10.7 2l1.3-1.5M16 16v-3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
         </div>
@@ -383,6 +401,7 @@
               <select id="settings-auto-refresh" aria-label="Default auto refresh interval"><option value="0">Off</option><option value="5">Every 5 sec</option><option value="15">Every 15 sec</option><option value="30">Every 30 sec</option><option value="60">Every minute</option><option value="120">Every 2 minutes</option><option value="300">Every 5 minutes</option></select>
             </label>
           </div>
+          <p class="preference-note">Auto refresh checks visible local previews, then rechecks them after their health result is one minute old. Turn it off to keep preview checks manual.</p>
           <p class="settings-saved" id="settings-saved" role="status" aria-live="polite"></p>
         </section>
         <section class="settings-card" aria-labelledby="language-title">
@@ -621,6 +640,7 @@
       'Default status': 'Estado inicial', 'Default inbox status': 'Estado inicial de la bandeja',
       'All changes': 'Todos los cambios', 'To review': 'Pendientes de revisión', 'Reviewed': 'Revisados',
       'Auto refresh': 'Actualización automática', 'Default auto refresh interval': 'Intervalo de actualización automática',
+      'Auto refresh checks visible local previews, then rechecks them after their health result is one minute old. Turn it off to keep preview checks manual.': 'La actualización automática comprueba las vistas previas locales visibles y las vuelve a comprobar cuando su estado tiene más de un minuto. Desactívala para mantener la comprobación manual.',
       'Off': 'Desactivada', 'Every 5 sec': 'Cada 5 s', 'Every 15 sec': 'Cada 15 s', 'Every 30 sec': 'Cada 30 s',
       'Every minute': 'Cada minuto', 'Every 2 minutes': 'Cada 2 minutos', 'Every 5 minutes': 'Cada 5 minutos',
       'Language': 'Idioma', 'Choose the language for the Inbox. Auto follows your browser’s language.': 'Elige el idioma de la bandeja. Automático sigue el idioma de tu navegador.',
@@ -671,7 +691,7 @@
       'Command selected. Copy it now.': 'Comando seleccionado. Cópialo ahora.', 'Example command copied': 'Comando de ejemplo copiado',
       'Start your app’s preview server, then run this from your project root in another terminal. Change the URL and test steps to match your app, then return here and press Refresh.': 'Inicia la vista previa de tu app y ejecuta esto desde la raíz del proyecto en otro terminal. Ajusta la URL y los pasos de prueba, vuelve aquí y pulsa Actualizar.',
       'Added': 'Añadido', 'Date unavailable': 'Fecha no disponible', 'Open preview': 'Abrir vista previa', 'Compare': 'Comparar',
-      'Edit': 'Editar', 'Edit feedback': 'Editar comentarios', 'Request changes': 'Pedir cambios', 'Delete': 'Borrar',
+      'Edit': 'Editar', 'Edit feedback': 'Editar comentarios', 'Request changes': 'Pedir cambios', 'Delete': 'Borrar', 'More actions': 'Más acciones',
       'Reviewer feedback for the agent': 'Comentarios para el agente', 'Details & visual comparison': 'Detalles y comparativa visual',
       'Details & screenshot': 'Detalles y captura', 'Details': 'Detalles', 'Before / after': 'Antes y después', 'Screenshot': 'Captura',
       'Reopen for review': 'Reabrir para revisión', 'Checking…': 'Comprobando…', 'Saving…': 'Guardando…',
@@ -793,6 +813,8 @@
       if (revealRange) return `${revealRange[1]} % antes, ${revealRange[2]} % después`;
       const markReviewed = value.match(/^Mark “(.+)” reviewed$/);
       if (markReviewed) return `Marcar «${markReviewed[1]}» como revisado`;
+      const moreActions = value.match(/^More actions for “(.+)”$/);
+      if (moreActions) return `Más acciones para «${moreActions[1]}»`;
       const editEntry = value.match(/^Edit “(.+)”$/);
       if (editEntry) return `Editar «${editEntry[1]}»`;
       const deleteEntry = value.match(/^Delete “(.+)”$/);
@@ -1585,6 +1607,52 @@
       schedulePreviewHealthExpiry();
     }
 
+    let checkingLocalPreviews = false;
+    async function checkVisibleLocalPreviews() {
+      if (checkingLocalPreviews || checkingPreviews || Number(autoRefreshControl.value) <= 0 || document.visibilityState !== 'visible') return;
+      const visibleIds = new Set([...list.querySelectorAll('.row')].map(row => row.dataset.id));
+      const entriesToCheck = currentEntries.filter(entry => {
+        const check = previewHealth.get(entry.id);
+        return visibleIds.has(entry.id) && isLocalPreviewUrl(entry.url) && (check?.url !== entry.url || check.expired);
+      });
+      if (!entriesToCheck.length) return;
+
+      checkingLocalPreviews = true;
+      checkingPreviews = true;
+      checkPreviewsButton.disabled = true;
+      checkPreviewsButton.textContent = 'Checking…';
+      const checkedUrls = new Map(entriesToCheck.map(entry => [entry.id, entry.url]));
+      try {
+        const response = await fetch('/previews/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'check-previews' },
+          body: JSON.stringify({ ids: entriesToCheck.map(entry => entry.id) }),
+        });
+        if (!response.ok) return;
+        const result = await response.json();
+        const checkedAt = Date.now();
+        let changed = false;
+        for (const item of result.results || []) {
+          const entry = currentEntries.find(candidate => candidate.id === item.id);
+          if (!entry || entry.url !== checkedUrls.get(item.id) || !isLocalPreviewUrl(entry.url) || !['PASS', 'WARN', 'FAIL'].includes(item.severity)) continue;
+          previewHealth.set(item.id, { url: entry.url, severity: item.severity, checkedAt, expired: false });
+          changed = true;
+        }
+        if (changed) {
+          renderedSignature = null;
+          renderEntries(currentEntries);
+        }
+      } catch {
+        // Keep the last result visibly stale when the Inbox cannot check it.
+      } finally {
+        checkingLocalPreviews = false;
+        checkingPreviews = false;
+        checkPreviewsButton.disabled = false;
+        checkPreviewsButton.textContent = 'Check previews';
+        updatePreviewCheckAvailability();
+      }
+    }
+
     const checkingPreviewIds = new Set();
     async function recheckLocalPreview(entryId, button) {
       const entry = currentEntries.find(item => item.id === entryId);
@@ -1700,6 +1768,7 @@
         lastUpdated.title = updatedAt.toLocaleString(dateLocale);
         status.classList.remove('error');
         renderEntries(entries);
+        if (typeof checkVisibleLocalPreviews === 'function') void checkVisibleLocalPreviews();
         if (recovered) status.textContent = 'Inbox connection restored; the latest changes are loaded.';
       } catch (error) {
         inboxLoadFailed = true;
@@ -2298,16 +2367,36 @@
         compare.setAttribute('aria-label', `Compare before and after for “${entry.summary}”${captures.length > 1 ? ` in ${captures.length} viewports` : ''}`);
         actions.append(compare);
       }
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'entry-more-trigger';
+      more.setAttribute('aria-label', `More actions for “${entry.summary}”`); more.setAttribute('title', 'More actions'); more.setAttribute('aria-expanded', 'false');
+      more.innerHTML = '<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></svg>';
+      const secondaryActions = document.createElement('div'); secondaryActions.className = 'entry-secondary-actions'; secondaryActions.hidden = true;
+      more.setAttribute('aria-controls', `entry-secondary-${entry.id}`);
+      secondaryActions.id = `entry-secondary-${entry.id}`;
       const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'entry-edit'; edit.textContent = 'Edit';
       edit.setAttribute('aria-label', `Edit “${entry.summary}”`);
-      actions.append(edit);
+      secondaryActions.append(edit);
       const feedback = document.createElement('button'); feedback.type = 'button'; feedback.className = 'entry-feedback'; feedback.textContent = entry.review_feedback ? 'Edit feedback' : 'Request changes';
       feedback.setAttribute('aria-label', `${entry.review_feedback ? 'Edit reviewer feedback for' : 'Request changes to'} “${entry.summary}”`);
-      actions.append(feedback);
+      secondaryActions.append(feedback);
       const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'entry-delete'; remove.textContent = 'Delete';
       remove.setAttribute('aria-label', `Delete “${entry.summary}”`);
-      actions.append(remove);
-      content.append(summary, meta, actions);
+      secondaryActions.append(remove);
+      more.addEventListener('click', () => {
+        secondaryActions.hidden = !secondaryActions.hidden;
+        more.setAttribute('aria-expanded', String(!secondaryActions.hidden));
+        heading.classList.toggle('has-secondary-actions', !secondaryActions.hidden);
+      });
+      secondaryActions.addEventListener('click', event => {
+        if (!event.target.closest('button')) return;
+        secondaryActions.hidden = true;
+        more.setAttribute('aria-expanded', 'false');
+        heading.classList.remove('has-secondary-actions');
+      });
+      actions.append(more, secondaryActions);
+      const heading = document.createElement('div'); heading.className = 'entry-heading';
+      heading.append(summary, actions);
+      content.append(heading, meta);
       if (entry.review_feedback?.trim()) {
         const note = document.createElement('details'); note.className = 'review-feedback'; note.open = true;
         const heading = document.createElement('summary'); heading.textContent = 'Reviewer feedback for the agent';
@@ -2775,6 +2864,23 @@
       focusAfterClose?.focus({ preventScroll: true });
       focusAfterClose = null;
     });
+    const initialDashboardRevision = document.querySelector('meta[name="ai-qa-inbox-dashboard-revision"]')?.content || '';
+    let checkingDashboardRevision = false;
+    async function checkDashboardRevision() {
+      if (checkingDashboardRevision || !initialDashboardRevision || document.visibilityState !== 'visible') return;
+      checkingDashboardRevision = true;
+      try {
+        const response = await fetch('/dashboard-revision', { cache: 'no-store' });
+        if (!response.ok) return;
+        const result = await response.json();
+        if (typeof result.revision === 'string' && result.revision !== initialDashboardRevision) window.location.reload();
+      } catch {
+        // Keep the current preview open if the local server is temporarily unavailable.
+      } finally {
+        checkingDashboardRevision = false;
+      }
+    }
+    window.setInterval(() => { void checkDashboardRevision(); }, 2_000);
     refresh.addEventListener('click', load);
     loadMoreButton.addEventListener('click', () => {
       visibleLimit += PAGE_SIZE;

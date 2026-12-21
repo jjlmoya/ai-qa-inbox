@@ -169,6 +169,19 @@ before(async () => {
   origin = await startServer();
 });
 
+test('serve exposes the current dashboard revision for live preview refresh', async () => {
+  const [dashboard, revisionResponse] = await Promise.all([
+    fetch(`${origin}/`),
+    fetch(`${origin}/dashboard-revision`, { cache: 'no-store' }),
+  ]);
+  assert.equal(dashboard.status, 200);
+  assert.equal(revisionResponse.status, 200);
+  const revision = (await revisionResponse.json()).revision;
+  assert.match(revision, /^[a-f0-9]{64}$/);
+  assert.equal(dashboard.headers.get('x-ai-qa-inbox-dashboard-revision'), revision);
+  assert.match(await dashboard.text(), new RegExp(`<meta name="ai-qa-inbox-dashboard-revision" content="${revision}">`));
+});
+
 afterEach(() => {
   if (!origin) return;
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
@@ -870,6 +883,82 @@ test('auto refresh polls hidden Inbox tabs only for granted desktop alerts', () 
   assert.equal(run(true, 'granted', '0'), 0);
 });
 
+test('auto refresh checks new and expired local previews in the visible list', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('let checkingLocalPreviews = false;');
+  const end = dashboard.indexOf('\n    const checkingPreviewIds = new Set();', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = dashboard.slice(start, end);
+  const requests = [];
+  let renders = 0;
+  const checkedAt = Date.now() - 90_000;
+  const ui = {
+    checkingLocalPreviews: false,
+    autoRefreshControl: { value: '30' },
+    document: { visibilityState: 'visible' },
+    currentEntries: [
+      { id: 'expired', url: 'http://127.0.0.1:4317/' },
+      { id: 'fresh', url: 'http://localhost:4318/' },
+      { id: 'unverified', url: 'http://127.0.0.1:4320/' },
+      { id: 'external', url: 'https://example.test/' },
+      { id: 'not-visible', url: 'http://127.0.0.1:4319/' },
+    ],
+    previewHealth: new Map([
+      ['expired', { url: 'http://127.0.0.1:4317/', severity: 'PASS', checkedAt, expired: true }],
+      ['fresh', { url: 'http://localhost:4318/', severity: 'PASS', checkedAt: Date.now(), expired: false }],
+      ['external', { url: 'https://example.test/', severity: 'PASS', checkedAt, expired: true }],
+      ['not-visible', { url: 'http://127.0.0.1:4319/', severity: 'PASS', checkedAt, expired: true }],
+    ]),
+    checkingPreviews: false,
+    checkPreviewsButton: { disabled: false, textContent: 'Check previews' },
+    updatePreviewCheckAvailability() {},
+    list: { querySelectorAll: () => [{ dataset: { id: 'expired' } }, { dataset: { id: 'fresh' } }, { dataset: { id: 'unverified' } }, { dataset: { id: 'external' } }] },
+    fetch: async (url, options) => {
+      requests.push({ url, options });
+      return { ok: true, json: async () => ({ results: [
+        { id: 'expired', checked: true, severity: 'FAIL' },
+        { id: 'unverified', checked: true, severity: 'PASS' },
+      ] }) };
+    },
+    isLocalPreviewUrl(value) { return /^http:\/\/(127\.0\.0\.1|localhost)/.test(value); },
+    renderedSignature: 'old',
+    renderEntries() { renders++; },
+  };
+
+  await runInNewContext(`${helper}; checkVisibleLocalPreviews()`, ui);
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, '/previews/check');
+  assert.deepEqual(JSON.parse(requests[0].options.body), { ids: ['expired', 'unverified'] });
+  assert.equal(ui.previewHealth.get('expired').severity, 'FAIL');
+  assert.equal(ui.previewHealth.get('expired').expired, false);
+  assert.equal(ui.previewHealth.get('unverified').severity, 'PASS');
+  assert.equal(ui.renderedSignature, null);
+  assert.equal(renders, 1);
+  assert.equal(ui.checkingPreviews, false);
+  assert.equal(ui.checkPreviewsButton.disabled, false);
+});
+
+test('auto refresh does not check previews when its interval is disabled', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('let checkingLocalPreviews = false;');
+  const end = dashboard.indexOf('\n    const checkingPreviewIds = new Set();', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = dashboard.slice(start, end);
+  let requests = 0;
+  const ui = {
+    checkingPreviews: false,
+    autoRefreshControl: { value: '0' },
+    document: { visibilityState: 'visible' },
+    currentEntries: [{ id: 'expired', url: 'http://127.0.0.1:4317/' }],
+    previewHealth: new Map([['expired', { url: 'http://127.0.0.1:4317/', severity: 'PASS', checkedAt: 1, expired: true }]]),
+    list: { querySelectorAll: () => [{ dataset: { id: 'expired' } }] },
+    fetch: async () => { requests++; return { ok: true, json: async () => ({ results: [] }) }; },
+  };
+  await runInNewContext(`${helper}; checkVisibleLocalPreviews()`, ui);
+  assert.equal(requests, 0);
+});
+
 test('notification settings explain support, permission, and disabled refresh states', () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('function notificationPermission()');
@@ -1403,12 +1492,14 @@ test('Inbox pages visible changes in batches without limiting search or export d
   assert.deepEqual(Array.from(result), [50, 100, 123]);
 });
 
-test('Inbox keeps row actions grouped separately from metadata on mobile', () => {
+test('Inbox keeps row actions beside the summary above its metadata', () => {
   const dashboard = readDashboard();
   assert.match(dashboard, /const actions = document\.createElement\('div'\); actions\.className = 'entry-actions'/);
-  assert.match(dashboard, /actions\.append\(compare\)[\s\S]*actions\.append\(edit\)[\s\S]*actions\.append\(feedback\)[\s\S]*actions\.append\(remove\)/);
-  assert.match(dashboard, /content\.append\(summary, meta, actions\)/);
-  assert.match(dashboard, /\.entry-actions \{ display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; \}/);
+  assert.match(dashboard, /actions\.append\(compare\)[\s\S]*secondaryActions\.append\(edit\)[\s\S]*secondaryActions\.append\(feedback\)[\s\S]*secondaryActions\.append\(remove\)[\s\S]*actions\.append\(more, secondaryActions\)/);
+  assert.match(dashboard, /secondaryActions\.hidden = true/);
+  assert.match(dashboard, /heading\.append\(summary, actions\)[\s\S]*content\.append\(heading, meta\)/);
+  assert.match(dashboard, /\.entry-actions \{ display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px; \}/);
+  assert.match(dashboard, /\.settings-icon-link \{ width: 44px; flex: 0 0 44px; padding: 0; \}/);
   assert.match(dashboard, /\.row \.entry-actions \{ justify-content: flex-start; \}/);
 });
 
@@ -1832,6 +1923,12 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   const settingsPage = await fetch(`${origin}/settings`);
   assert.equal(settingsPage.headers.get('x-ai-qa-inbox-version'), page.headers.get('x-ai-qa-inbox-version'));
   assert.equal(settingsPage.status, 200);
+  for (const route of ['/', '/settings']) {
+    const previewCheck = await fetch(`${origin}${route}`, { method: 'HEAD' });
+    assert.equal(previewCheck.status, 200);
+    assert.equal(previewCheck.headers.get('content-type'), 'text/html; charset=utf-8');
+    assert.equal(await previewCheck.text(), '');
+  }
   const settingsHtml = await settingsPage.text();
   const appVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
   assert.ok(html.includes(`<span class="app-version" id="app-version" title="AI QA Inbox v${appVersion}">v${appVersion}</span>`));
