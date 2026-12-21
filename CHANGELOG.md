@@ -4,6 +4,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.24.0] - 2026-12-21
+
 ### Improved
 
 - Label the GitHub Actions badge as CI in both READMEs so it reports workflow checks without implying that each passing run publishes an npm release.
