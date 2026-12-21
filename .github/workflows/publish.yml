@@ -133,7 +133,7 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           cd "$(mktemp -d)"
-          for attempt in {1..20}; do
+          for attempt in {1..40}; do
             if npm install --save-dev "ai-qa-inbox@$version" --no-audit --no-fund --prefer-online --fetch-retries=0; then
               test -f node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md
               node "$GITHUB_WORKSPACE/scripts/smoke-test-installed-package.mjs"
