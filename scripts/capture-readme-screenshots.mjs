@@ -125,6 +125,8 @@ try {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.row').first().waitFor();
+  assert.equal(await page.locator('.brand').isVisible(), true, 'the mobile Inbox should keep its brand and home link visible');
+  await page.locator('.review-feedback').first().evaluate(details => { details.open = false; });
   const mobileRowLayout = await page.locator('.row').first().evaluate(row => {
     const summary = row.querySelector('.summary').getBoundingClientRect();
     const meta = row.querySelector('.meta').getBoundingClientRect();
@@ -133,6 +135,8 @@ try {
       && Math.abs((summary.top + meta.bottom) / 2 - (actions.top + actions.bottom) / 2) <= 2;
   });
   assert.equal(mobileRowLayout, true, 'mobile row actions should align with the summary and metadata without overlap');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'the mobile Inbox should not require horizontal scrolling');
+  await page.screenshot({ path: `${screenshotDirectory}dashboard-mobile.png`, fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.row').first().waitFor();
@@ -159,9 +163,25 @@ try {
 
   showEmptyInbox = false;
   await page.evaluate(() => localStorage.setItem('ai-qa-inbox.language', 'es'));
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   try { await page.locator('.row').first().waitFor({ timeout: 5000 }); }
   catch (error) { console.error('Spanish Inbox diagnostics:', { url: page.url(), pageErrors, showEmptyInbox }); throw error; }
+  assert.equal(await page.locator('.brand').isVisible(), true, 'the Spanish mobile Inbox should keep its brand and home link visible');
+  await page.locator('.review-feedback').first().evaluate(details => { details.open = false; });
+  const spanishMobileRowLayout = await page.locator('.row').first().evaluate(row => {
+    const summary = row.querySelector('.summary').getBoundingClientRect();
+    const meta = row.querySelector('.meta').getBoundingClientRect();
+    const actions = row.querySelector('.entry-actions').getBoundingClientRect();
+    return summary.right <= actions.left && meta.right <= actions.left
+      && Math.abs((summary.top + meta.bottom) / 2 - (actions.top + actions.bottom) / 2) <= 2;
+  });
+  assert.equal(spanishMobileRowLayout, true, 'Spanish mobile row actions should align without overlap');
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'the Spanish mobile Inbox should not require horizontal scrolling');
+  await page.screenshot({ path: `${screenshotDirectory}dashboard-mobile-es.png`, fullPage: true, animations: 'disabled' });
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.locator('.row').first().waitFor();
   await page.locator('.row').first().locator('.details > summary').click();
   await page.locator('.row').first().locator('.details-image').first().waitFor();
   await page.screenshot({ path: `${screenshotDirectory}dashboard-es.png`, fullPage: true, animations: 'disabled' });
@@ -188,7 +208,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'README screenshot pages should render without browser errors');
   await context.close();
-  console.log('Updated Inbox, Settings, comparison, and first-run screenshots in docs/images/.');
+  console.log('Updated desktop and mobile Inbox, Settings, comparison, and first-run screenshots in docs/images/.');
 } finally {
   await browser.close();
 }
