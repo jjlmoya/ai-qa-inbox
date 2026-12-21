@@ -110,9 +110,32 @@ try {
   await page.locator('.row').first().waitFor();
   assert.equal(await page.locator('.row').first().locator('.entry-time').textContent().then(value => value.startsWith('Added ')), true);
   assert.equal(await page.locator('.entry-time').filter({ hasText: 'Date unavailable' }).count(), 0);
+  const desktopRowLayout = await page.locator('.row').first().evaluate(row => {
+    const summary = row.querySelector('.summary').getBoundingClientRect();
+    const meta = row.querySelector('.meta').getBoundingClientRect();
+    const actions = row.querySelector('.entry-actions').getBoundingClientRect();
+    const contentCenter = (summary.top + meta.bottom) / 2;
+    return Math.abs(contentCenter - (actions.top + actions.bottom) / 2) <= 2;
+  });
+  assert.equal(desktopRowLayout, true, 'row actions should sit alongside the summary and metadata');
   await page.locator('.row').first().locator('.details > summary').click();
   await page.locator('.row').first().locator('.details-image').first().waitFor();
   await page.screenshot({ path: `${screenshotDirectory}dashboard.png`, fullPage: true, animations: 'disabled' });
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.locator('.row').first().waitFor();
+  const mobileRowLayout = await page.locator('.row').first().evaluate(row => {
+    const summary = row.querySelector('.summary').getBoundingClientRect();
+    const meta = row.querySelector('.meta').getBoundingClientRect();
+    const actions = row.querySelector('.entry-actions').getBoundingClientRect();
+    return summary.right <= actions.left && meta.right <= actions.left
+      && Math.abs((summary.top + meta.bottom) / 2 - (actions.top + actions.bottom) / 2) <= 2;
+  });
+  assert.equal(mobileRowLayout, true, 'mobile row actions should align with the summary and metadata without overlap');
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.locator('.row').first().waitFor();
 
   await page.locator('.entry-compare').first().click();
   await page.locator('#comparison-before').waitFor();

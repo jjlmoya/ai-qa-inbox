@@ -212,12 +212,12 @@
     .row.reviewed .summary { color: var(--muted); text-decoration: line-through; text-decoration-color: #bac6be; }
     .check-target { width: 24px; min-height: 24px; display: grid; place-items: start center; cursor: pointer; }
     .check { width: 19px; height: 19px; margin: 3px 0 0; accent-color: var(--green); cursor: pointer; }
-    .entry-heading { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 12px; }
-    .entry-heading > .entry-actions { flex: 0 0 auto; flex-wrap: nowrap; }
-    .entry-heading.has-secondary-actions > .entry-actions { flex-basis: 100%; justify-content: flex-start; flex-wrap: wrap; }
+    .entry-heading { display: grid; min-width: 0; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; row-gap: 6px; }
+    .entry-heading > .entry-actions { grid-column: 2; grid-row: 1 / span 2; align-self: center; flex: 0 0 auto; flex-wrap: nowrap; }
+    .entry-heading.has-secondary-actions > .entry-actions { grid-column: 1 / -1; grid-row: 3; flex-basis: auto; justify-content: flex-start; flex-wrap: wrap; }
     .summary { display: block; margin: 0; color: var(--ink); font-size: .98rem; line-height: 1.4; font-weight: 640; overflow-wrap: anywhere; }
     .entry-heading .summary { flex: 1 1 auto; min-width: 0; }
-    .meta { display: flex; min-width: 0; max-width: 100%; align-items: center; flex-wrap: wrap; gap: 8px 13px; margin-top: 10px; color: var(--muted); font-size: .78rem; }
+    .meta { display: flex; min-width: 0; max-width: 100%; align-items: center; flex-wrap: wrap; gap: 8px 13px; grid-column: 1; grid-row: 2; margin-top: 0; color: var(--muted); font-size: .78rem; }
     .meta a { display: inline-flex; align-items: center; gap: 5px; font-weight: 680; text-decoration: none; }
     .meta a:hover { text-decoration: underline; text-underline-offset: 3px; }
     .meta svg { width: 14px; height: 14px; }
@@ -322,7 +322,7 @@
       .topbar-status { gap: 6px; }
       .topbar .brand { min-width: 0; }
       .topbar .project-name { max-width: 88px; }
-      .entry-heading { flex-wrap: wrap; }
+      .entry-heading { column-gap: 7px; }
       .entry-heading .summary { flex-basis: 100%; }
       .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .actions .button { width: 100%; }
@@ -2403,8 +2403,8 @@
       });
       actions.append(more, secondaryActions);
       const heading = document.createElement('div'); heading.className = 'entry-heading';
-      heading.append(summary, actions);
-      content.append(heading, meta);
+      heading.append(summary, meta, actions);
+      content.append(heading);
       if (entry.review_feedback?.trim()) {
         const note = document.createElement('details'); note.className = 'review-feedback'; note.open = true;
         const heading = document.createElement('summary'); heading.textContent = 'Reviewer feedback for the agent';

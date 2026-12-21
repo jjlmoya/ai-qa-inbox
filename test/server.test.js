@@ -1578,12 +1578,15 @@ test('Inbox pages visible changes in batches without limiting search or export d
   assert.deepEqual(Array.from(result), [50, 100, 123]);
 });
 
-test('Inbox keeps row actions beside the summary above its metadata', () => {
+test('Inbox centers row actions beside the summary and metadata block', () => {
   const dashboard = readDashboard();
   assert.match(dashboard, /const actions = document\.createElement\('div'\); actions\.className = 'entry-actions'/);
   assert.match(dashboard, /actions\.append\(compare\)[\s\S]*secondaryActions\.append\(edit\)[\s\S]*secondaryActions\.append\(feedback\)[\s\S]*secondaryActions\.append\(remove\)[\s\S]*actions\.append\(more, secondaryActions\)/);
   assert.match(dashboard, /secondaryActions\.hidden = true/);
-  assert.match(dashboard, /heading\.append\(summary, actions\)[\s\S]*content\.append\(heading, meta\)/);
+  assert.match(dashboard, /heading\.append\(summary, meta, actions\)[\s\S]*content\.append\(heading\)/);
+  assert.match(dashboard, /\.entry-heading \{ display: grid; min-width: 0; grid-template-columns: minmax\(0, 1fr\) auto; align-items: center;/);
+  assert.match(dashboard, /\.entry-heading > \.entry-actions \{ grid-column: 2; grid-row: 1 \/ span 2; align-self: center;/);
+  assert.match(dashboard, /\.meta \{ display: flex;[\s\S]*grid-column: 1; grid-row: 2;/);
   assert.match(dashboard, /\.entry-actions \{ display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px; \}/);
   assert.match(dashboard, /\.settings-icon-link \{ width: 44px; flex: 0 0 44px; padding: 0; \}/);
   assert.match(dashboard, /\.row \.entry-actions \{ justify-content: flex-start; \}/);
