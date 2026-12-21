@@ -383,6 +383,7 @@
               <select id="settings-auto-refresh" aria-label="Default auto refresh interval"><option value="0">Off</option><option value="5">Every 5 sec</option><option value="15">Every 15 sec</option><option value="30">Every 30 sec</option><option value="60">Every minute</option><option value="120">Every 2 minutes</option><option value="300">Every 5 minutes</option></select>
             </label>
           </div>
+          <p class="preference-note">Auto refresh also rechecks visible local previews after their last health check is one minute old. Turn it off to keep preview checks manual.</p>
           <p class="settings-saved" id="settings-saved" role="status" aria-live="polite"></p>
         </section>
         <section class="settings-card" aria-labelledby="language-title">
@@ -621,6 +622,7 @@
       'Default status': 'Estado inicial', 'Default inbox status': 'Estado inicial de la bandeja',
       'All changes': 'Todos los cambios', 'To review': 'Pendientes de revisión', 'Reviewed': 'Revisados',
       'Auto refresh': 'Actualización automática', 'Default auto refresh interval': 'Intervalo de actualización automática',
+      'Auto refresh also rechecks visible local previews after their last health check is one minute old. Turn it off to keep preview checks manual.': 'La actualización automática también vuelve a comprobar las vistas previas locales visibles cuando su último estado tiene más de un minuto. Desactívala para mantener la comprobación manual.',
       'Off': 'Desactivada', 'Every 5 sec': 'Cada 5 s', 'Every 15 sec': 'Cada 15 s', 'Every 30 sec': 'Cada 30 s',
       'Every minute': 'Cada minuto', 'Every 2 minutes': 'Cada 2 minutos', 'Every 5 minutes': 'Cada 5 minutos',
       'Language': 'Idioma', 'Choose the language for the Inbox. Auto follows your browser’s language.': 'Elige el idioma de la bandeja. Automático sigue el idioma de tu navegador.',
@@ -1585,6 +1587,45 @@
       schedulePreviewHealthExpiry();
     }
 
+    let checkingExpiredPreviews = false;
+    async function checkExpiredLocalPreviews() {
+      if (checkingExpiredPreviews || Number(autoRefreshControl.value) <= 0 || document.visibilityState !== 'visible') return;
+      const visibleIds = new Set([...list.querySelectorAll('.row')].map(row => row.dataset.id));
+      const expiredEntries = currentEntries.filter(entry => {
+        const check = previewHealth.get(entry.id);
+        return visibleIds.has(entry.id) && isLocalPreviewUrl(entry.url) && check?.url === entry.url && check.expired;
+      });
+      if (!expiredEntries.length) return;
+
+      checkingExpiredPreviews = true;
+      const checkedUrls = new Map(expiredEntries.map(entry => [entry.id, entry.url]));
+      try {
+        const response = await fetch('/previews/check', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-QA-Action': 'check-previews' },
+          body: JSON.stringify({ ids: expiredEntries.map(entry => entry.id) }),
+        });
+        if (!response.ok) return;
+        const result = await response.json();
+        const checkedAt = Date.now();
+        let changed = false;
+        for (const item of result.results || []) {
+          const entry = currentEntries.find(candidate => candidate.id === item.id);
+          if (!entry || entry.url !== checkedUrls.get(item.id) || !isLocalPreviewUrl(entry.url) || !['PASS', 'WARN', 'FAIL'].includes(item.severity)) continue;
+          previewHealth.set(item.id, { url: entry.url, severity: item.severity, checkedAt, expired: false });
+          changed = true;
+        }
+        if (changed) {
+          renderedSignature = null;
+          renderEntries(currentEntries);
+        }
+      } catch {
+        // Keep the last result visibly stale when the Inbox cannot check it.
+      } finally {
+        checkingExpiredPreviews = false;
+      }
+    }
+
     const checkingPreviewIds = new Set();
     async function recheckLocalPreview(entryId, button) {
       const entry = currentEntries.find(item => item.id === entryId);
@@ -1700,6 +1741,7 @@
         lastUpdated.title = updatedAt.toLocaleString(dateLocale);
         status.classList.remove('error');
         renderEntries(entries);
+        if (typeof checkExpiredLocalPreviews === 'function') void checkExpiredLocalPreviews();
         if (recovered) status.textContent = 'Inbox connection restored; the latest changes are loaded.';
       } catch (error) {
         inboxLoadFailed = true;

@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## [Unreleased]
+
+### Improved
+
+- Auto refresh now rechecks visible local previews when their saved health result expires, so a stopped preview is surfaced while a handoff waits for review. Turning auto refresh off keeps checks manual.
+
 ## [0.20.1] - 2026-12-21
 
 ### Fixed

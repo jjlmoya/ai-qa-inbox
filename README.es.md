@@ -228,7 +228,7 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
 
 <details>
   <summary><strong>02 / El ritmo</strong> · Actualización automática</summary>
-  <p>Desactiva la actualización o ajústala entre 5 segundos y 5 minutos. Los avisos genéricos siguen ese intervalo y se pausan cuando lo apagas.</p>
+  <p>Desactívala o ajústala entre 5 segundos y 5 minutos. Cuando el último chequeo de una vista previa local visible supera un minuto, la siguiente actualización la vuelve a comprobar y renueva su indicador de estado. Desactiva la actualización para mantener la comprobación manual. Los avisos genéricos siguen ese intervalo y se pausan cuando lo apagas.</p>
 </details>
 
 <details>

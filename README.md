@@ -237,7 +237,7 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 
 <details>
   <summary><strong>02 / The pace</strong> · Auto refresh and alerts</summary>
-  <p>Turn auto refresh off or set it from 5 seconds to 5 minutes. Opt in to a generic desktop notification when a change arrives while Inbox is in the background. Permission is requested only when you enable alerts; notification text never includes summaries or preview URLs.</p>
+  <p>Turn auto refresh off or set it from 5 seconds to 5 minutes. Once a visible local preview check is one minute old, the next refresh quietly checks it again and updates the health badge. Turn auto refresh off to keep preview checks manual. Opt in to a generic desktop notification when a change arrives while Inbox is in the background. Permission is requested only when you enable alerts; notification text never includes summaries or preview URLs.</p>
 </details>
 
 <details>
@@ -253,7 +253,7 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 <details>
   <summary><strong>Settings, across tabs and browsers</strong> · alert timing, language, backup, and storage</summary>
 
-- Background checks for alerts use your selected auto-refresh interval. Setting refresh to **Off** pauses alerts until refresh is turned back on.
+- Auto refresh also rechecks visible local previews when their last health check is over one minute old. Only loopback URLs are checked; Inbox does not start or control your app's preview server. Setting refresh to **Off** keeps preview checks manual and pauses desktop alerts until refresh is turned back on.
 - While Inbox is in another browser tab, its title shows the number of pending changes and updates when the queue refreshes. Returning to Inbox restores the normal title.
 - Export review preferences, including the language choice, as a JSON file and import them in another browser or local Inbox address. Browser notification permission is not transferred; the imported alert preference still needs permission in that browser. Search text, queue entries, and screenshots are never included.
 - Preferences stay in this browser and sync across open Inbox tabs for the same local address unless exported. Import validates the whole backup before applying it.

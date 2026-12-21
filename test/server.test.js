@@ -870,6 +870,71 @@ test('auto refresh polls hidden Inbox tabs only for granted desktop alerts', () 
   assert.equal(run(true, 'granted', '0'), 0);
 });
 
+test('auto refresh quietly rechecks expired local previews in the visible list', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('let checkingExpiredPreviews = false;');
+  const end = dashboard.indexOf('\n    const checkingPreviewIds = new Set();', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = dashboard.slice(start, end);
+  const requests = [];
+  let renders = 0;
+  const checkedAt = Date.now() - 90_000;
+  const ui = {
+    checkingExpiredPreviews: false,
+    autoRefreshControl: { value: '30' },
+    document: { visibilityState: 'visible' },
+    currentEntries: [
+      { id: 'expired', url: 'http://127.0.0.1:4317/' },
+      { id: 'fresh', url: 'http://localhost:4318/' },
+      { id: 'external', url: 'https://example.test/' },
+      { id: 'not-visible', url: 'http://127.0.0.1:4319/' },
+    ],
+    previewHealth: new Map([
+      ['expired', { url: 'http://127.0.0.1:4317/', severity: 'PASS', checkedAt, expired: true }],
+      ['fresh', { url: 'http://localhost:4318/', severity: 'PASS', checkedAt: Date.now(), expired: false }],
+      ['external', { url: 'https://example.test/', severity: 'PASS', checkedAt, expired: true }],
+      ['not-visible', { url: 'http://127.0.0.1:4319/', severity: 'PASS', checkedAt, expired: true }],
+    ]),
+    list: { querySelectorAll: () => [{ dataset: { id: 'expired' } }, { dataset: { id: 'fresh' } }, { dataset: { id: 'external' } }] },
+    fetch: async (url, options) => {
+      requests.push({ url, options });
+      return { ok: true, json: async () => ({ results: [{ id: 'expired', checked: true, severity: 'FAIL' }] }) };
+    },
+    isLocalPreviewUrl(value) { return /^http:\/\/(127\.0\.0\.1|localhost)/.test(value); },
+    renderedSignature: 'old',
+    renderEntries() { renders++; },
+  };
+
+  await runInNewContext(`${helper}; checkExpiredLocalPreviews()`, ui);
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].url, '/previews/check');
+  assert.deepEqual(JSON.parse(requests[0].options.body), { ids: ['expired'] });
+  assert.equal(ui.previewHealth.get('expired').severity, 'FAIL');
+  assert.equal(ui.previewHealth.get('expired').expired, false);
+  assert.equal(ui.renderedSignature, null);
+  assert.equal(renders, 1);
+});
+
+test('auto refresh does not check previews when its interval is disabled', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('let checkingExpiredPreviews = false;');
+  const end = dashboard.indexOf('\n    const checkingPreviewIds = new Set();', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = dashboard.slice(start, end);
+  let requests = 0;
+  const ui = {
+    autoRefreshControl: { value: '0' },
+    document: { visibilityState: 'visible' },
+    currentEntries: [{ id: 'expired', url: 'http://127.0.0.1:4317/' }],
+    previewHealth: new Map([['expired', { url: 'http://127.0.0.1:4317/', severity: 'PASS', checkedAt: 1, expired: true }]]),
+    list: { querySelectorAll: () => [{ dataset: { id: 'expired' } }] },
+    fetch: async () => { requests++; return { ok: true, json: async () => ({ results: [] }) }; },
+  };
+  await runInNewContext(`${helper}; checkExpiredLocalPreviews()`, ui);
+  assert.equal(requests, 0);
+});
+
 test('notification settings explain support, permission, and disabled refresh states', () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('function notificationPermission()');
