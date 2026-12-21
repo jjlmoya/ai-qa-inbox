@@ -186,7 +186,8 @@ Keep `serve` open while you review: new handoffs appear in the Inbox as soon as 
   <p><strong>Keep the preview server running while changes wait for review.</strong> AI QA Inbox records the link but does not manage your app server.</p>
 
   <table>
-    <tr><th align="left" width="30%">The port changed</th><td>Use <strong>Edit</strong> and <strong>Check preview</strong> to verify the local URL before saving, or run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>. To repair a commit link, add <code>--commit-url &lt;url&gt;</code>.</td></tr>
+    <tr><th align="left" width="30%">A local preview needs attention</th><td>Expand the handoff's <strong>Details</strong> for recovery guidance. Start the app server and recheck; if the port or route moved, choose <strong>Update preview URL</strong>, then <strong>Check preview</strong> in the edit form.</td></tr>
+    <tr><th align="left">The port changed</th><td>You can also run <code>ai-qa-inbox update --commit &lt;sha&gt; --url &lt;new-url&gt;</code>. To repair a commit link, add <code>--commit-url &lt;url&gt;</code>.</td></tr>
     <tr><th align="left">The host is external</th><td>External preview hosts cannot be checked automatically. If the server cannot stay running, put its exact restart command in the test notes.</td></tr>
   </table>
 </details>
