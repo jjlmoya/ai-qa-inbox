@@ -106,6 +106,8 @@ Necesitas Node.js **22.13 o posterior** y ejecutar los comandos desde la carpeta
 
 <blockquote><strong>Ya estás dentro.</strong> Abre la dirección que imprime <code>serve</code> (normalmente <a href="http://127.0.0.1:4317/">127.0.0.1:4317</a>). Deja ese terminal abierto mientras revisas. <code>init</code> instala las instrucciones del agente y añade la cola local a <code>.gitignore</code>. Después de actualizar el paquete, reinicia <code>serve</code>; la versión aparece en la pestaña y en la bandeja.</blockquote>
 
+Al desarrollar AI QA Inbox, deja <code>serve</code> abierto: la bandeja se recarga sola cuando cambia <code>dashboard.html</code>.
+
 Para scripts o agentes que necesiten actuar sobre problemas de configuración, usa `npx ai-qa-inbox doctor --previews --json`. Cada comprobación devuelve un código estable y un paso de recuperación opcional; si hay fallos, el comando termina con código 1.
 
 <details>
