@@ -4,6 +4,17 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.23.1] - 2026-12-21
+
+### Improved
+
+- Align Inbox row actions with the summary and metadata block, removing the empty band below Compare while preserving touch-sized controls on narrow screens.
+- Refresh the English and Spanish README screenshots to show the current Inbox, Settings, first-run guide, and visual comparison.
+
+### Reliability
+
+- Report a GitHub `403` from the macOS retry endpoint as a clear warning in the recovery workflow summary. The original CI result remains authoritative and manual reruns are still required when GitHub denies the retry.
+
 ## [0.23.0] - 2026-12-21
 
 ### Improved
