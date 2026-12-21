@@ -63,6 +63,22 @@ test('reader-facing Markdown keeps its local links valid', () => {
   }
 });
 
+test('README navigation anchors resolve to an actual section', () => {
+  for (const relativePath of ['README.md', 'README.es.md']) {
+    const markdown = readFileSync(join(root, relativePath), 'utf8');
+    const slugs = new Set([...markdown.matchAll(/^#{1,6}\s+(.+?)\s*#*\s*$/gm)].map(([, heading]) =>
+      heading.toLowerCase().replace(/[^\p{L}\p{N}_ -]/gu, '').trim().replace(/ /g, '-'),
+    ));
+    const destinations = [
+      ...[...markdown.matchAll(/\[[^\]]*\]\(#([^\s)]+)\)/g)].map(([, destination]) => destination),
+      ...[...markdown.matchAll(/\bhref="#([^"]+)"/g)].map(([, destination]) => destination),
+    ];
+    for (const destination of destinations) {
+      assert.ok(slugs.has(destination), `Broken README section link in ${relativePath}: #${destination}`);
+    }
+  }
+});
+
 test('Spanish README uses the dashboard labels shown in Spanish', () => {
   const markdown = readFileSync(join(root, 'README.es.md'), 'utf8');
   const labels = [
