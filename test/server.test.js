@@ -363,6 +363,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /Local preview URLs get a brief reachability check/);
   assert.match(output, /If you omit --details and --details-file.*no test steps but still saves the handoff/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
+  assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /--commit <sha>/);
   const updateHelp = execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(updateHelp, /Usage: ai-qa-inbox update --commit <sha>/);
   assert.match(updateHelp, /without replacing its screenshots or review state/);
@@ -370,7 +371,13 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   const emptyFeedbackProject = join(project, 'empty-feedback-project');
   mkdirSync(emptyFeedbackProject);
   assert.equal(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: emptyFeedbackProject, encoding: 'utf8' }), '[]\n');
+  assert.equal(execFileSync(process.execPath, [cli, 'feedback', '--commit', 'missing', '--json'], { cwd: emptyFeedbackProject, encoding: 'utf8' }), '[]\n');
   assert.equal(existsSync(join(emptyFeedbackProject, '.ai-qa-inbox')), false, 'Reading feedback must not create an inbox.');
+  assert.throws(() => execFileSync(process.execPath, [cli, 'feedback', '--commit', ''], { cwd: emptyFeedbackProject, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /non-empty commit reference/);
+    return true;
+  });
   assert.throws(() => execFileSync(process.execPath, [cli, 'update', '--commit', 'missing', '--url', 'http://localhost:4321/'], {
     cwd: emptyFeedbackProject, stdio: 'pipe',
   }), error => {
@@ -2902,10 +2909,12 @@ test('upgrades an existing queue schema without losing entries', () => {
 
 test('review feedback reopens a change for the agent and survives undo', async () => {
   addEntry('Feedback change', 'test-feedback-fixture');
+  addEntry('Unrelated feedback change', 'test-feedback-other-fixture');
   const list = async () => fetchWithContext(`${origin}/entries`).then(response => response.json());
   let entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
   database.prepare("UPDATE entries SET details = 'Open the profile, then check mobile spacing.', checks_status = 'passed', checks = 'npm test — passed', preview_status = 'FAIL', preview_checked_at = 123 WHERE id = ?").run(entry.id);
+  database.prepare("UPDATE entries SET review_feedback = 'Check only this other handoff.' WHERE commit_ref = ?").run('test-feedback-other-fixture');
   database.close();
   entry = (await list()).find(item => item.id === entry.id);
   assert.equal(entry.checks_status, 'passed');
@@ -2926,15 +2935,23 @@ test('review feedback reopens a change for the agent and survives undo', async (
   assert.equal(saved.reviewed, 0);
   const readable = execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' });
   assert.match(readable, /Feedback change[\s\S]*Keep the preview open/);
+  assert.match(readable, /Unrelated feedback change[\s\S]*Check only this other handoff/);
   assert.doesNotMatch(readable, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
-  const json = JSON.parse(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: project, encoding: 'utf8' }));
+  const scopedText = execFileSync(process.execPath, [cli, 'feedback', '--commit', 'test-feedback-fixture'], { cwd: project, encoding: 'utf8' });
+  assert.match(scopedText, /Feedback change[\s\S]*Keep the preview open/);
+  assert.doesNotMatch(scopedText, /Unrelated feedback change/);
+  const allFeedback = JSON.parse(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: project, encoding: 'utf8' }));
+  assert.equal(allFeedback.length, 2);
+  assert.deepEqual(JSON.parse(execFileSync(process.execPath, [cli, 'feedback', '--commit', 'missing', '--json'], { cwd: project, encoding: 'utf8' })), []);
+  const json = JSON.parse(execFileSync(process.execPath, [cli, 'feedback', '--commit', 'test-feedback-fixture', '--json'], { cwd: project, encoding: 'utf8' }));
   assert.deepEqual(json.map(({ summary, commit_ref, feedback, details, checks_status, checks }) => ({ summary, commit_ref, feedback, details, checks_status, checks })), [
     { summary: 'Feedback change', commit_ref: 'test-feedback-fixture', feedback: note, details: 'Open the profile, then check mobile spacing.', checks_status: 'passed', checks: 'npm test — passed' },
   ]);
 
   const reviewed = await fetchWithContext(`${origin}/entries/${entry.id}/1`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' } });
   assert.equal(reviewed.status, 204);
-  assert.match(execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' }), /No reviewer feedback is waiting/);
+  assert.match(execFileSync(process.execPath, [cli, 'feedback', '--commit', 'test-feedback-fixture'], { cwd: project, encoding: 'utf8' }), /No reviewer feedback is waiting for commit test-feedback-fixture/);
+  assert.match(execFileSync(process.execPath, [cli, 'feedback'], { cwd: project, encoding: 'utf8' }), /Unrelated feedback change/);
   const reopened = await fetchWithContext(endpoint, { method: 'POST', headers, body: JSON.stringify({ feedback: note }) });
   assert.equal(reopened.status, 204);
   saved = (await list()).find(item => item.id === entry.id);

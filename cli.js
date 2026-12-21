@@ -12,7 +12,7 @@ const help = `AI QA Inbox
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file steps.md] [--checks-status passed|mixed|failed|not-run --checks "Command and result"] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--git-context] [--json]
   ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--commit-url <http(s)://…>] [--details <text> | --details-file <path>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
-  ai-qa-inbox feedback [--json]
+  ai-qa-inbox feedback [--commit <sha>] [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
@@ -92,9 +92,10 @@ Options:
 
 Provide at least one of --url or --details. Local preview URLs get a brief reachability check;
 warnings do not block the update. If the handoff has no test steps, the CLI warns but still saves it.`,
-  feedback: `Usage: ai-qa-inbox feedback [--json]
+  feedback: `Usage: ai-qa-inbox feedback [--commit <sha>] [--json]
 
 Read reviewer feedback on pending inbox changes in this project.
+--commit <sha>  Show notes for one exact commit reference instead of every change.
 --json  Print the feedback as JSON for scripts and coding agents.
 This command is read-only. Mark a change reviewed in the Inbox when its feedback has been addressed.`,
   capture: `Usage: ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]
@@ -121,10 +122,12 @@ Remove reviewed entries; pending entries stay.
 --dry-run  Count reviewed entries without removing them.`,
 };
 
-async function printReviewerFeedback(asJson) {
+async function printReviewerFeedback(asJson, commitRef) {
   const queuePath = resolve('.ai-qa-inbox/queue.sqlite');
   if (!existsSync(queuePath)) {
-    console.log(asJson ? '[]' : 'No reviewer feedback is waiting for the agent.');
+    console.log(asJson ? '[]' : commitRef
+      ? `No reviewer feedback is waiting for commit ${terminalText(commitRef)}.`
+      : 'No reviewer feedback is waiting for the agent.');
     return;
   }
   const { DatabaseSync } = await import('node:sqlite');
@@ -132,17 +135,21 @@ async function printReviewerFeedback(asJson) {
   try {
     const columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
     const selectColumn = (column, alias = column) => columns.includes(column) ? `${column} AS ${alias}` : `'' AS ${alias}`;
-    const feedback = columns.includes('review_feedback')
+    const feedback = columns.includes('review_feedback') && (!commitRef || columns.includes('commit_ref'))
       ? db.prepare(`SELECT ${[
         'id', 'summary', selectColumn('commit_ref'), selectColumn('review_feedback', 'feedback'),
         selectColumn('details'), selectColumn('checks_status'), selectColumn('checks'),
       ].join(', ')} FROM entries
-        WHERE reviewed = 0 AND trim(review_feedback) <> '' ORDER BY rowid DESC`).all()
+        WHERE reviewed = 0 AND trim(review_feedback) <> ''${commitRef ? ' AND commit_ref = ?' : ''} ORDER BY rowid DESC`).all(...(commitRef ? [commitRef] : []))
       : [];
     if (asJson) console.log(JSON.stringify(feedback, null, 2));
-    else if (!feedback.length) console.log('No reviewer feedback is waiting for the agent.');
+    else if (!feedback.length) console.log(commitRef
+      ? `No reviewer feedback is waiting for commit ${terminalText(commitRef)}.`
+      : 'No reviewer feedback is waiting for the agent.');
     else {
-      console.log(`Reviewer feedback waiting for the agent (${feedback.length}):`);
+      console.log(commitRef
+        ? `Reviewer feedback waiting for commit ${terminalText(commitRef)}:`
+        : `Reviewer feedback waiting for the agent (${feedback.length}):`);
       for (const item of feedback) {
         console.log(`\n${terminalText(item.summary, { preserveLineBreaks: true })}${item.commit_ref ? ` · commit ${terminalText(item.commit_ref, { preserveLineBreaks: true })}` : ''}`);
         console.log(`ID: ${item.id}`);
@@ -164,7 +171,7 @@ async function main() {
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' }, json: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
     update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
-    feedback: { json: { type: 'boolean' } },
+    feedback: { commit: { type: 'string' }, json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
@@ -190,7 +197,10 @@ async function main() {
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], updateAllSkills: values['update-all-skills'], agent: values.agent });
   if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews, values.json);
   if (command === 'capture') return captureScreenshot(screenshotOptions);
-  if (command === 'feedback') return printReviewerFeedback(values.json);
+  if (command === 'feedback') {
+    if (values.commit !== undefined && !values.commit.trim()) throw new CliError('Provide a non-empty commit reference.', 'input.invalid');
+    return printReviewerFeedback(values.json, values.commit);
+  }
   if (command === 'update' && !existsSync(resolve('.ai-qa-inbox/queue.sqlite'))) {
     throw new Error('No inbox database exists in this project. Run `ai-qa-inbox add` before updating an entry.');
   }
