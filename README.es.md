@@ -209,7 +209,7 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
 #### Cierra el ciclo
 
 <table>
-  <tr><th align="left" width="25%">TU DECISIÓN</th><td>Marca la entrega como revisada o deja una nota con <strong>Request changes</strong>. El agente lee los comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
+  <tr><th align="left" width="25%">TU DECISIÓN</th><td>Marca la entrega como revisada. Abre <strong>More actions</strong> para editar, pedir cambios o borrar. El agente lee los comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
   <tr><th align="left">TU INFORME</th><td>Exporta la vista a Markdown. Si hay capturas, <strong>Export bundle</strong> descarga el informe y las imágenes juntas en un ZIP portátil. Los enlaces relativos siguen funcionando fuera de la bandeja original.</td></tr>
   <tr><th align="left">PRIVACIDAD AL COMPARTIR</th><td>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</td></tr>
   <tr><th align="left">DESHACER / LIMPIAR</th><td><strong>Undo delete</strong> recupera durante 30 segundos la última eliminación individual, incluida su captura y marca de revisión. También restaura las filas autoeliminadas al marcar como revisadas. <strong>Clear reviewed</strong> elimina en bloque de forma permanente y siempre pide confirmación.</td></tr>
@@ -228,7 +228,7 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
 
 <details>
   <summary><strong>02 / El ritmo</strong> · Actualización automática</summary>
-  <p>Desactívala o ajústala entre 5 segundos y 5 minutos. Cuando el último chequeo de una vista previa local visible supera un minuto, la siguiente actualización la vuelve a comprobar y renueva su indicador de estado. Desactiva la actualización para mantener la comprobación manual. Los avisos genéricos siguen ese intervalo y se pausan cuando lo apagas.</p>
+  <p>Desactívala o ajústala entre 5 segundos y 5 minutos. Comprueba las vistas previas locales visibles y las vuelve a comprobar cuando su estado supera un minuto. Desactiva la actualización para mantener la comprobación manual. Los avisos genéricos siguen ese intervalo y se pausan cuando lo apagas.</p>
 </details>
 
 <details>

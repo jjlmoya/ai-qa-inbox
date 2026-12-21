@@ -870,9 +870,9 @@ test('auto refresh polls hidden Inbox tabs only for granted desktop alerts', () 
   assert.equal(run(true, 'granted', '0'), 0);
 });
 
-test('auto refresh quietly rechecks expired local previews in the visible list', async () => {
+test('auto refresh checks new and expired local previews in the visible list', async () => {
   const dashboard = readDashboard();
-  const start = dashboard.indexOf('let checkingExpiredPreviews = false;');
+  const start = dashboard.indexOf('let checkingLocalPreviews = false;');
   const end = dashboard.indexOf('\n    const checkingPreviewIds = new Set();', start);
   assert.ok(start >= 0 && end > start);
   const helper = dashboard.slice(start, end);
@@ -880,12 +880,13 @@ test('auto refresh quietly rechecks expired local previews in the visible list',
   let renders = 0;
   const checkedAt = Date.now() - 90_000;
   const ui = {
-    checkingExpiredPreviews: false,
+    checkingLocalPreviews: false,
     autoRefreshControl: { value: '30' },
     document: { visibilityState: 'visible' },
     currentEntries: [
       { id: 'expired', url: 'http://127.0.0.1:4317/' },
       { id: 'fresh', url: 'http://localhost:4318/' },
+      { id: 'unverified', url: 'http://127.0.0.1:4320/' },
       { id: 'external', url: 'https://example.test/' },
       { id: 'not-visible', url: 'http://127.0.0.1:4319/' },
     ],
@@ -895,35 +896,45 @@ test('auto refresh quietly rechecks expired local previews in the visible list',
       ['external', { url: 'https://example.test/', severity: 'PASS', checkedAt, expired: true }],
       ['not-visible', { url: 'http://127.0.0.1:4319/', severity: 'PASS', checkedAt, expired: true }],
     ]),
-    list: { querySelectorAll: () => [{ dataset: { id: 'expired' } }, { dataset: { id: 'fresh' } }, { dataset: { id: 'external' } }] },
+    checkingPreviews: false,
+    checkPreviewsButton: { disabled: false, textContent: 'Check previews' },
+    updatePreviewCheckAvailability() {},
+    list: { querySelectorAll: () => [{ dataset: { id: 'expired' } }, { dataset: { id: 'fresh' } }, { dataset: { id: 'unverified' } }, { dataset: { id: 'external' } }] },
     fetch: async (url, options) => {
       requests.push({ url, options });
-      return { ok: true, json: async () => ({ results: [{ id: 'expired', checked: true, severity: 'FAIL' }] }) };
+      return { ok: true, json: async () => ({ results: [
+        { id: 'expired', checked: true, severity: 'FAIL' },
+        { id: 'unverified', checked: true, severity: 'PASS' },
+      ] }) };
     },
     isLocalPreviewUrl(value) { return /^http:\/\/(127\.0\.0\.1|localhost)/.test(value); },
     renderedSignature: 'old',
     renderEntries() { renders++; },
   };
 
-  await runInNewContext(`${helper}; checkExpiredLocalPreviews()`, ui);
+  await runInNewContext(`${helper}; checkVisibleLocalPreviews()`, ui);
 
   assert.equal(requests.length, 1);
   assert.equal(requests[0].url, '/previews/check');
-  assert.deepEqual(JSON.parse(requests[0].options.body), { ids: ['expired'] });
+  assert.deepEqual(JSON.parse(requests[0].options.body), { ids: ['expired', 'unverified'] });
   assert.equal(ui.previewHealth.get('expired').severity, 'FAIL');
   assert.equal(ui.previewHealth.get('expired').expired, false);
+  assert.equal(ui.previewHealth.get('unverified').severity, 'PASS');
   assert.equal(ui.renderedSignature, null);
   assert.equal(renders, 1);
+  assert.equal(ui.checkingPreviews, false);
+  assert.equal(ui.checkPreviewsButton.disabled, false);
 });
 
 test('auto refresh does not check previews when its interval is disabled', async () => {
   const dashboard = readDashboard();
-  const start = dashboard.indexOf('let checkingExpiredPreviews = false;');
+  const start = dashboard.indexOf('let checkingLocalPreviews = false;');
   const end = dashboard.indexOf('\n    const checkingPreviewIds = new Set();', start);
   assert.ok(start >= 0 && end > start);
   const helper = dashboard.slice(start, end);
   let requests = 0;
   const ui = {
+    checkingPreviews: false,
     autoRefreshControl: { value: '0' },
     document: { visibilityState: 'visible' },
     currentEntries: [{ id: 'expired', url: 'http://127.0.0.1:4317/' }],
@@ -931,7 +942,7 @@ test('auto refresh does not check previews when its interval is disabled', async
     list: { querySelectorAll: () => [{ dataset: { id: 'expired' } }] },
     fetch: async () => { requests++; return { ok: true, json: async () => ({ results: [] }) }; },
   };
-  await runInNewContext(`${helper}; checkExpiredLocalPreviews()`, ui);
+  await runInNewContext(`${helper}; checkVisibleLocalPreviews()`, ui);
   assert.equal(requests, 0);
 });
 
@@ -1471,9 +1482,11 @@ test('Inbox pages visible changes in batches without limiting search or export d
 test('Inbox keeps row actions grouped separately from metadata on mobile', () => {
   const dashboard = readDashboard();
   assert.match(dashboard, /const actions = document\.createElement\('div'\); actions\.className = 'entry-actions'/);
-  assert.match(dashboard, /actions\.append\(compare\)[\s\S]*actions\.append\(edit\)[\s\S]*actions\.append\(feedback\)[\s\S]*actions\.append\(remove\)/);
+  assert.match(dashboard, /actions\.append\(compare\)[\s\S]*secondaryActions\.append\(edit\)[\s\S]*secondaryActions\.append\(feedback\)[\s\S]*secondaryActions\.append\(remove\)[\s\S]*actions\.append\(more, secondaryActions\)/);
+  assert.match(dashboard, /secondaryActions\.hidden = true/);
   assert.match(dashboard, /content\.append\(summary, meta, actions\)/);
-  assert.match(dashboard, /\.entry-actions \{ display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 4px; \}/);
+  assert.match(dashboard, /\.entry-actions \{ display: flex; min-width: 0; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px; \}/);
+  assert.match(dashboard, /\.settings-icon-link \{ width: 44px; flex: 0 0 44px; padding: 0; \}/);
   assert.match(dashboard, /\.row \.entry-actions \{ justify-content: flex-start; \}/);
 });
 

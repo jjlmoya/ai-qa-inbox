@@ -218,8 +218,17 @@ try {
     assert.ok(bundleBytes.includes(Buffer.from('review.md')), `${viewport.name}: include the Markdown report in the bundle`);
     assert.ok(bundleBytes.includes(Buffer.from('evidence/change-001-check-profile-colors-')), `${viewport.name}: include the before capture in the bundle`);
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('Downloaded a report bundle with 1 change and 2 screenshots'));
+    const settingsLink = page.locator('#settings-link');
+    assert.equal(await settingsLink.getAttribute('aria-label'), 'Settings', `${viewport.name}: icon-only Settings link must stay named`);
+    assert.equal(await settingsLink.evaluate(element => element.getBoundingClientRect().width), 44, `${viewport.name}: keep a compact Settings icon target`);
     const rowActions = page.locator(`[data-id="${entryId}"] .entry-actions`);
-    assert.equal(await rowActions.locator('button').count(), 4, `${viewport.name}: keep Compare, Edit, feedback, and Delete in one action group`);
+    const moreActions = rowActions.locator('.entry-more-trigger');
+    assert.equal(await rowActions.locator(':scope > button').count(), 2, `${viewport.name}: show only Compare and More actions by default`);
+    assert.equal(await rowActions.locator('.entry-secondary-actions').isHidden(), true, `${viewport.name}: keep secondary actions collapsed by default`);
+    await moreActions.click();
+    assert.equal(await moreActions.getAttribute('aria-expanded'), 'true', `${viewport.name}: expose secondary actions accessibly`);
+    assert.equal(await rowActions.locator('.entry-secondary-actions button').count(), 3, `${viewport.name}: keep Edit, Request changes, and Delete available in More actions`);
+    await moreActions.click();
     const actionLayout = await rowActions.evaluate(element => {
       const bounds = element.getBoundingClientRect();
       const metadata = element.parentElement.querySelector('.meta').getBoundingClientRect();
@@ -229,7 +238,7 @@ try {
         top: bounds.top,
         metadataBottom: metadata.bottom,
         overflow: element.scrollWidth > element.clientWidth,
-        buttonHeights: Array.from(element.querySelectorAll('button'), button => button.getBoundingClientRect().height),
+        buttonHeights: Array.from(element.querySelectorAll(':scope > button'), button => button.getBoundingClientRect().height),
       };
     });
     assert.ok(!actionLayout.overflow, `${viewport.name}: row actions must not overflow their group`);
@@ -243,6 +252,7 @@ try {
     await checkPreviews.click();
     assert.equal(await checkPreviews.isDisabled(), true, `${viewport.name}: prevent duplicate preview checks while they are running`);
     await page.locator('.preview-health[data-state="pass"]').waitFor();
+    await page.waitForFunction(() => document.querySelector('#status').textContent.includes('1 ready, 0 need attention, 0 need a manual check'));
     assert.match(await page.locator('.preview-health').textContent(), /^Preview ready · .+$/);
     assert.match(await page.locator('#status').textContent(), /1 ready, 0 need attention, 0 need a manual check/);
     await page.evaluate(() => {
@@ -385,6 +395,7 @@ try {
 
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    await page.locator('.entry-more-trigger').first().click();
     await page.locator('.entry-edit').click();
     await page.locator('#edit-dialog[open]').waitFor();
     await page.locator('#edit-form [name="url"]').fill('http://localhost:3000/profile/');
@@ -399,6 +410,7 @@ try {
     assert.ok(editDialogWidth <= viewport.width, `${viewport.name}: the preview check controls must not overflow`);
     await page.locator('#edit-cancel').click();
 
+    await page.locator('.entry-more-trigger').first().click();
     await page.locator('.entry-feedback').click();
     await page.locator('#feedback-dialog[open]').waitFor();
     assert.equal(await page.locator('#feedback-title').textContent(), 'Request a change');
@@ -407,6 +419,7 @@ try {
     await page.locator('.review-feedback').waitFor();
     assert.equal(await page.locator('.review-feedback p').textContent(), 'Keep the card inside the mobile viewport.');
     assert.equal(await page.locator('.check').isChecked(), false, `${viewport.name}: requesting changes must leave the entry pending.`);
+    await page.locator('.entry-more-trigger').first().click();
     await page.locator('.entry-feedback').click();
     assert.equal(await page.locator('#feedback-title').textContent(), 'Edit reviewer feedback');
     await page.locator('#feedback-form textarea').fill('');
