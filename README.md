@@ -409,7 +409,7 @@ For quick terminal guidance:
 - `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, or `npx ai-qa-inbox capture --help` — see command options and setup checks.
 - `npx ai-qa-inbox --version` — check the installed version.
 
-For integrations, `add --json`, `update --json`, and `doctor --json` return stable result fields and warning codes with recovery instructions; failed `add` and `update` commands also return structured error codes.
+For integrations, `add --json` and `update --json` return the resulting commit URL alongside stable result fields and warning codes with recovery instructions; `doctor --json` returns stable check codes. Failed `add` and `update` commands also return structured error codes.
 
 </details>
 
