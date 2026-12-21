@@ -8,6 +8,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 - Make commit references clickable automatically when `add` receives a hexadecimal SHA and a recognized GitHub, GitLab, or Bitbucket `origin` remote. An explicit `--commit-url` still takes priority.
 - Let agents repair or clear a saved commit link with `update --commit <sha> --commit-url <url>`.
+- Include saved test notes and reported check results in `feedback --json`, so agents can act on reviewer notes with the handoff context.
 - Scale Before and After captures to the comparison area while preserving their aspect ratio, so small screenshots remain easy to inspect.
 
 ### Reliability

@@ -2896,7 +2896,7 @@ test('review feedback reopens a change for the agent and survives undo', async (
   const list = async () => fetchWithContext(`${origin}/entries`).then(response => response.json());
   let entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
-  database.prepare("UPDATE entries SET checks_status = 'passed', checks = 'npm test — passed', preview_status = 'FAIL', preview_checked_at = 123 WHERE id = ?").run(entry.id);
+  database.prepare("UPDATE entries SET details = 'Open the profile, then check mobile spacing.', checks_status = 'passed', checks = 'npm test — passed', preview_status = 'FAIL', preview_checked_at = 123 WHERE id = ?").run(entry.id);
   database.close();
   entry = (await list()).find(item => item.id === entry.id);
   assert.equal(entry.checks_status, 'passed');
@@ -2919,8 +2919,8 @@ test('review feedback reopens a change for the agent and survives undo', async (
   assert.match(readable, /Feedback change[\s\S]*Keep the preview open/);
   assert.doesNotMatch(readable, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
   const json = JSON.parse(execFileSync(process.execPath, [cli, 'feedback', '--json'], { cwd: project, encoding: 'utf8' }));
-  assert.deepEqual(json.map(({ summary, commit_ref, feedback }) => ({ summary, commit_ref, feedback })), [
-    { summary: 'Feedback change', commit_ref: 'test-feedback-fixture', feedback: note },
+  assert.deepEqual(json.map(({ summary, commit_ref, feedback, details, checks_status, checks }) => ({ summary, commit_ref, feedback, details, checks_status, checks })), [
+    { summary: 'Feedback change', commit_ref: 'test-feedback-fixture', feedback: note, details: 'Open the profile, then check mobile spacing.', checks_status: 'passed', checks: 'npm test — passed' },
   ]);
 
   const reviewed = await fetchWithContext(`${origin}/entries/${entry.id}/1`, { method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' } });
