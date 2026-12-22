@@ -239,6 +239,7 @@ The always-visible **Compare** button opens a large viewer with **Before**, **Af
 #### Send the decision back
 
 <table>
+  <tr><th align="left" width="25%">KEEP THE DESK CLEAR</th><td>Search and Refresh stay in reach. Export and batch maintenance sit under <strong>Actions</strong>, so less-used controls do not compete with the review list.</td></tr>
   <tr><th align="left" width="25%">YOUR DECISION</th><td>Mark a row reviewed. Open <strong>More actions</strong> for Edit, Request changes, or Delete. Pending feedback stays with the handoff; the agent can read it with <code>ai-qa-inbox feedback</code>.</td></tr>
   <tr><th align="left">YOUR REPORT</th><td>Export the current view as a Markdown QA report. With screenshots, <strong>Export bundle</strong> puts the report and visual evidence in a portable ZIP. Relative links still work away from the original Inbox.</td></tr>
   <tr><th align="left">SHARE WITH CARE</th><td>Reports redact recognizable tokens and credentials in URL query strings and fragments while preserving ordinary parameters. Check screenshots for private information; URL redaction does not alter image pixels.</td></tr>

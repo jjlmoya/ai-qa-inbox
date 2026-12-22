@@ -231,6 +231,7 @@ Pulsa una insignia para volver a comprobar solo ese enlace. Si cambió el puerto
 #### Cierra el ciclo
 
 <table>
+  <tr><th align="left" width="25%">BANDEJA LIMPIA</th><td>La búsqueda y Actualizar quedan a mano. Exportar y las acciones por lote están bajo <strong>Acciones</strong> para que los controles menos frecuentes no compitan con la lista.</td></tr>
   <tr><th align="left" width="25%">TU DECISIÓN</th><td>Marca la entrega como revisada. Abre <strong>Más acciones</strong> para editar, pedir cambios o borrar. El agente lee los comentarios pendientes con <code>ai-qa-inbox feedback</code>.</td></tr>
   <tr><th align="left">TU INFORME</th><td>Exporta la vista a Markdown. Si hay capturas, <strong>Exportar paquete</strong> descarga el informe y las imágenes juntas en un ZIP portátil. Los enlaces relativos siguen funcionando fuera de la bandeja original.</td></tr>
   <tr><th align="left">PRIVACIDAD AL COMPARTIR</th><td>El informe oculta credenciales reconocibles en parámetros y fragmentos de URL, pero conserva los parámetros corrientes. Revisa las capturas antes de compartirlas: la redacción de URL no modifica los píxeles.</td></tr>
