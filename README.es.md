@@ -334,6 +334,14 @@ npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --outp
 
 Usa `--storage-state ./playwright/.auth/state.json` para una vista previa autenticada y `--wait-for '[data-qa="profile-ready"]'` si el área necesita terminar de cargar. No incluyas el archivo de sesión en Git.
 
+Para capturar la ventana completa más abajo en una página larga, usa la misma posición `--scroll X,Y` antes y después, en lugar de `--selector`:
+
+```sh
+npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-before.png --viewport 1280x900 --scroll 0,640
+# Haz el cambio y repite la misma ruta, vista y posición de desplazamiento.
+npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-after.png --viewport 1280x900 --scroll 0,640
+```
+
 Si ya tienes Google Chrome instalado, `--browser chrome` lo usa sin descargar un navegador Playwright. `capture` es opcional y no añade dependencias a AI QA Inbox. Después adjunta ambos archivos con `--before-image` y `--image`, o crea pares etiquetados de escritorio y móvil con `--visuals-file`.
 
 Para trabajo responsive, un manifiesto JSON mantiene juntas las capturas. Guarda rutas relativas al archivo de manifiesto:
