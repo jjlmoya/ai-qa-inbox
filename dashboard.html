@@ -1673,6 +1673,7 @@
       if (changed) {
         renderedSignature = null;
         renderEntries(currentEntries);
+        void checkVisibleLocalPreviews();
       }
       schedulePreviewHealthExpiry();
     }
@@ -1711,6 +1712,7 @@
         if (changed) {
           renderedSignature = null;
           renderEntries(currentEntries);
+          schedulePreviewHealthExpiry();
         }
       } catch {
         // Keep the last result visibly stale when the Inbox cannot check it.

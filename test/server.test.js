@@ -1169,6 +1169,47 @@ test('auto refresh polls hidden Inbox tabs only for granted desktop alerts', () 
   assert.equal(run(true, 'granted', '0'), 0);
 });
 
+test('auto refresh rechecks a local preview when its saved health result expires', async () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function schedulePreviewHealthExpiry()');
+  const end = dashboard.indexOf('\n    const checkingPreviewIds = new Set();', start);
+  assert.ok(start >= 0 && end > start);
+  const helpers = dashboard.slice(start, end);
+  const requests = [];
+  let expirySchedules = 0;
+  const url = 'http://127.0.0.1:4317/';
+  const ui = {
+    PREVIEW_HEALTH_MAX_AGE_MS: 60_000,
+    previewHealthTimer: undefined,
+    window: { clearTimeout() {}, setTimeout() { expirySchedules++; return 1; } },
+    previewHealth: new Map([['stale', { url, severity: 'PASS', checkedAt: Date.now() - 60_000, expired: false }]]),
+    currentEntries: [{ id: 'stale', url }],
+    renderedSignature: 'old',
+    renderEntries() {},
+    checkingLocalPreviews: false,
+    checkingPreviews: false,
+    autoRefreshControl: { value: '300' },
+    document: { visibilityState: 'visible' },
+    list: { querySelectorAll: () => [{ dataset: { id: 'stale' } }] },
+    checkPreviewsButton: { disabled: false, textContent: 'Check previews' },
+    updatePreviewCheckAvailability() {},
+    fetch: async (requestUrl, options) => {
+      requests.push({ requestUrl, options });
+      return { ok: true, json: async () => ({ results: [{ id: 'stale', checked: true, severity: 'PASS' }] }) };
+    },
+    isLocalPreviewUrl: value => value.startsWith('http://127.0.0.1:'),
+  };
+
+  await runInNewContext(`${helpers}; expirePreviewHealth()`, ui);
+  await new Promise(resolve => setImmediate(resolve));
+
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].requestUrl, '/previews/check');
+  assert.deepEqual(JSON.parse(requests[0].options.body), { ids: ['stale'] });
+  assert.equal(ui.previewHealth.get('stale').expired, false);
+  assert.equal(expirySchedules, 1, 'the refreshed result should receive a new expiry timer');
+});
+
 test('auto refresh checks new and expired local previews in the visible list', async () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('let checkingLocalPreviews = false;');
