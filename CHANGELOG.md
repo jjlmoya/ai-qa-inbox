@@ -2,7 +2,7 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
-## Unreleased
+## [0.25.0] - 2026-12-22
 
 ### Improved
 
@@ -11,7 +11,6 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ### Reliability
 
 - Skip empty expired-undo cleanup writes and ignore temporary SQLite busy/locked errors so the local Inbox server stays available and retries on the next pass.
-- Separate push and pull-request concurrency groups so neither event cancels the other; skip the full push matrix when the branch already has an open pull request.
 
 ## [0.24.0] - 2026-12-21
 
