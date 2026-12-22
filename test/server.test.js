@@ -106,6 +106,20 @@ test('reader-facing Markdown keeps its local links valid', () => {
   }
 });
 
+test('English and Spanish support guides keep their CLI coverage aligned', () => {
+  const englishCommands = readFileSync(join(root, 'docs/commands.md'), 'utf8');
+  const spanishCommands = readFileSync(join(root, 'docs/commands.es.md'), 'utf8');
+  const englishTroubleshooting = readFileSync(join(root, 'docs/troubleshooting.md'), 'utf8');
+  const spanishTroubleshooting = readFileSync(join(root, 'docs/troubleshooting.es.md'), 'utf8');
+  const commandHeadings = markdown => [...markdown.matchAll(/^## `([^`]+)`$/gm)].map(([, command]) => command);
+  const flags = markdown => [...new Set([...markdown.matchAll(/(?<![\w-])--[a-z][a-z-]*/g)].map(([flag]) => flag))].sort();
+  const troubleshootingSections = markdown => [...markdown.matchAll(/^## /gm)].length;
+
+  assert.deepEqual(commandHeadings(spanishCommands), commandHeadings(englishCommands));
+  assert.deepEqual(flags(spanishCommands), flags(englishCommands));
+  assert.equal(troubleshootingSections(spanishTroubleshooting), troubleshootingSections(englishTroubleshooting));
+});
+
 test('English and Spanish READMEs label the workflow badge as CI', () => {
   for (const [relativePath, label] of [['README.md', 'CI%20checks'], ['README.es.md', 'CI']]) {
     const markdown = readFileSync(join(root, relativePath), 'utf8');
