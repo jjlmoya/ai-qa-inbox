@@ -3272,20 +3272,55 @@ test('upgrades an existing queue schema without losing entries', () => {
 });
 
 test('review feedback reopens a change for the agent and survives undo', async () => {
-  addEntry('Feedback change', 'test-feedback-fixture');
+  addEntry('Feedback change', 'test-feedback-fixture', undefined, undefined, [
+    '--details', 'Open the profile, then check mobile spacing.',
+    '--checks-status', 'passed', '--checks', 'npm test — passed',
+  ]);
   addEntry('Unrelated feedback change', 'test-feedback-other-fixture');
   const list = async () => fetchWithContext(`${origin}/entries`).then(response => response.json());
   let entry = (await list()).find(item => item.commit_ref === 'test-feedback-fixture');
-  const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
-  database.prepare("UPDATE entries SET details = 'Open the profile, then check mobile spacing.', checks_status = 'passed', checks = 'npm test — passed', preview_status = 'FAIL', preview_checked_at = 123 WHERE id = ?").run(entry.id);
-  database.prepare("UPDATE entries SET review_feedback = 'Check only this other handoff.' WHERE commit_ref = ?").run('test-feedback-other-fixture');
-  database.close();
+  const otherEntry = (await list()).find(item => item.commit_ref === 'test-feedback-other-fixture');
+  const editHeaders = { Origin: origin, 'X-QA-Action': 'edit', 'Content-Type': 'application/json' };
+  const feedbackHeaders = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
+  const otherFeedback = await fetchWithContext(`${origin}/entries/${otherEntry.id}/feedback`, {
+    method: 'POST', headers: feedbackHeaders, body: JSON.stringify({ feedback: 'Check only this other handoff.' }),
+  });
+  assert.equal(otherFeedback.status, 204);
+  const preview = createServer((request, response) => response.writeHead(200).end());
+  preview.listen(0, '127.0.0.1');
+  await once(preview, 'listening');
+  const previewUrl = `http://127.0.0.1:${preview.address().port}/profile/`;
+  try {
+    const edited = await fetchWithContext(`${origin}/entries/${entry.id}`, {
+      method: 'PATCH',
+      headers: editHeaders,
+      body: JSON.stringify({
+        summary: entry.summary,
+        url: previewUrl,
+        details: entry.details,
+        commit_ref: entry.commit_ref,
+        commit_url: entry.commit_url || '',
+      }),
+    });
+    assert.equal(edited.status, 204);
+    const previewCheck = await fetchWithContext(`${origin}/entries/${entry.id}/preview-check`, {
+      method: 'POST',
+      headers: { Origin: origin, 'X-QA-Action': 'check-preview', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: previewUrl }),
+    });
+    assert.deepEqual(await previewCheck.json(), { checked: true, severity: 'PASS' });
+  } finally {
+    await new Promise(resolve => preview.close(resolve));
+  }
   entry = (await list()).find(item => item.id === entry.id);
   assert.equal(entry.checks_status, 'passed');
   assert.equal(entry.checks, 'npm test — passed');
   assert.ok(entry.created_at > 0);
+  assert.equal(entry.preview_status, 'PASS');
+  assert.ok(entry.preview_checked_at > 0);
+  const previewCheckedAt = entry.preview_checked_at;
   const endpoint = `${origin}/entries/${entry.id}/feedback`;
-  const headers = { Origin: origin, 'X-QA-Action': 'feedback', 'Content-Type': 'application/json' };
+  const headers = feedbackHeaders;
   const note = 'Keep the preview open and fix the mobile card spacing.\u001b[31m\u0007';
 
   assert.equal((await fetchWithContext(endpoint, { method: 'POST', headers: { ...headers, Origin: 'http://example.test' }, body: JSON.stringify({ feedback: note }) })).status, 403);
@@ -3331,8 +3366,8 @@ test('review feedback reopens a change for the agent and survives undo', async (
   assert.equal(saved.created_at, entry.created_at, 'Undo must preserve the original arrival time.');
   assert.equal(saved.checks_status, 'passed', 'Undo must preserve the automated check state.');
   assert.equal(saved.checks, 'npm test — passed', 'Undo must preserve the exact check result.');
-  assert.equal(saved.preview_status, 'FAIL', 'Undo must preserve the last preview result.');
-  assert.equal(saved.preview_checked_at, 123, 'Undo must preserve when the preview was checked.');
+  assert.equal(saved.preview_status, 'PASS', 'Undo must preserve the last preview result.');
+  assert.equal(saved.preview_checked_at, previewCheckedAt, 'Undo must preserve when the preview was checked.');
 });
 
 test('batch preview checks only local handoffs and deduplicate requests', async () => {
