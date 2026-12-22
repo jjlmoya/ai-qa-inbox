@@ -1183,6 +1183,17 @@ function transaction(db, action) {
   }
 }
 
+function runDatabaseMaintenance(action, label) {
+  try {
+    return action();
+  } catch (error) {
+    const sqliteCode = Number(error?.errcode) & 0xff;
+    if (error?.code === 'ERR_SQLITE_ERROR' && (sqliteCode === 5 || sqliteCode === 6)) return undefined;
+    console.error(terminalText(`Could not complete ${label}: ${error?.message || String(error)}`));
+    return undefined;
+  }
+}
+
 function registerGracefulShutdown(server, db, timers, runtime = process, closeResources = () => {}) {
   let shuttingDown = false;
   const shutdown = () => {
@@ -1236,10 +1247,16 @@ function serve(db, port, { fallback = false, DatabaseSync } = {}) {
     };
     return dashboardState;
   };
-  const purgeExpiredUndo = () => transaction(db, () => {
-    db.prepare('DELETE FROM undo_visuals WHERE slot IN (SELECT slot FROM undo_entry WHERE deleted_at < ?)').run(Date.now() - 30_000);
-    return db.prepare('DELETE FROM undo_entry WHERE deleted_at < ?').run(Date.now() - 30_000);
-  });
+  const purgeExpiredUndo = () => {
+    runDatabaseMaintenance(() => {
+      const cutoff = Date.now() - 30_000;
+      if (!db.prepare('SELECT 1 FROM undo_entry WHERE deleted_at < ?').get(cutoff)) return;
+      return transaction(db, () => {
+        db.prepare('DELETE FROM undo_visuals WHERE slot IN (SELECT slot FROM undo_entry WHERE deleted_at < ?)').run(cutoff);
+        return db.prepare('DELETE FROM undo_entry WHERE deleted_at < ?').run(cutoff);
+      });
+    }, 'expired undo cleanup');
+  };
   purgeExpiredUndo();
   const undoCleanupTimer = setInterval(purgeExpiredUndo, 5_000);
   undoCleanupTimer.unref();
