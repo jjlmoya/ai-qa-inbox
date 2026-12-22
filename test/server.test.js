@@ -2372,6 +2372,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.equal(removedAgain.status, 200);
   const expiringUndo = await removedAgain.json();
   const db = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+  db.exec('PRAGMA busy_timeout = 5000');
   db.prepare('UPDATE undo_entry SET deleted_at = ? WHERE slot = 1').run(Date.now() - 31_000);
   db.close();
   const expired = await fetchWithContext(`${origin}/undo-delete/${expiringUndo.token}`, {
@@ -2667,9 +2668,12 @@ test('update repairs a preview by commit while preserving screenshots, review st
     method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'review' },
   })).status, 204);
 
-  const previewDatabase = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
-  previewDatabase.prepare("UPDATE entries SET preview_status = 'FAIL', preview_checked_at = 123 WHERE id = ?").run(entry.id);
-  previewDatabase.close();
+  const previewCheck = await fetch(`${origin}/entries/${entry.id}/preview-check`, {
+    method: 'POST',
+    headers: { Origin: origin, 'X-QA-Action': 'check-preview', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: previewUrl }),
+  });
+  assert.deepEqual(await previewCheck.json(), { checked: true, severity: 'PASS' });
 
   const updatedUrl = 'http://127.0.0.1:1/current/';
   const output = execFileSync(process.execPath, [
@@ -3477,10 +3481,19 @@ test('editing validates fields, protects the route, and preserves review state',
   });
   assert.deepEqual(await uncheckedExternalPreview.json(), { checked: false });
   assert.equal((await list()).find(entry => entry.id === editable.id).url, editable.url, 'Checking a preview must not save the candidate URL.');
+  const savedPreviewUrl = await fetch(`${origin}/entries/${editable.id}`, {
+    method: 'PATCH',
+    headers,
+    body: JSON.stringify({
+      summary: editable.summary,
+      url: livePreviewUrl,
+      details: editable.details || '',
+      commit_ref: editable.commit_ref,
+      commit_url: editable.commit_url || '',
+    }),
+  });
+  assert.equal(savedPreviewUrl.status, 204);
   await new Promise(resolve => preview.close(resolve));
-  const previewDatabase = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
-  previewDatabase.prepare('UPDATE entries SET url = ? WHERE id = ?').run(livePreviewUrl, editable.id);
-  previewDatabase.close();
   const unavailableLocalPreview = await fetch(`${origin}/entries/${editable.id}/preview-check`, {
     method: 'POST', headers: previewCheckHeaders, body: JSON.stringify({ url: livePreviewUrl }),
   });
