@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Show a handoff's exact preview restart command in local preview recovery, with a copy action that never runs it.
 - Add Spanish command and troubleshooting guides, linked from the Spanish README and checked against the English guide for CLI coverage.
 
 ## [0.27.0] - 2026-12-22

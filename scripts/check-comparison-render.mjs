@@ -11,7 +11,7 @@ const fixture = [{
   id: entryId,
   summary: 'Check profile colors <img src="x" onerror="window.__qaInboxXss = true">',
   url: 'http://localhost:3000/profile/',
-  details: 'Inspect the card after changing its background.',
+  details: 'Inspect the card after changing its background.\nPreview start command: npm run dev -- --host 127.0.0.1',
   checks_status: 'passed',
   checks: 'npm test — passed',
   preview_status: 'FAIL',
@@ -114,6 +114,17 @@ try {
       hasTouch: viewport.hasTouch,
     });
     const page = await context.newPage();
+    await page.addInitScript(() => {
+      window.__copiedPreviewCommands = [];
+      window.__failPreviewCopy = true;
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async value => {
+          if (window.__failPreviewCopy) throw new Error('Clipboard unavailable');
+          window.__copiedPreviewCommands.push(value);
+        } },
+      });
+    });
     const pageErrors = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.route('http://qa-inbox.test/**', async route => {
@@ -224,7 +235,27 @@ try {
     assert.equal(await codeCompare.getAttribute('rel'), 'noopener noreferrer', `${viewport.name}: the external comparison must not receive the Inbox window handle`);
     const recovery = checksDetails.locator('.preview-recovery');
     assert.ok(await recovery.isVisible(), `${viewport.name}: a failed preview should show recovery guidance inside expanded details`);
-    assert.match(await recovery.innerText(), /Start its app server and recheck/);
+    assert.match(await recovery.innerText(), /Start the app server with this command/);
+    const startCommand = recovery.locator('.preview-start-command');
+    assert.equal(await startCommand.textContent(), 'npm run dev -- --host 127.0.0.1', `${viewport.name}: show the exact agent-provided preview start command`);
+    assert.ok(!(await checksDetails.locator(':scope > p[data-user-content]').allTextContents()).some(text => text.includes('Preview start command:')), `${viewport.name}: avoid repeating the recovery command in the manual notes`);
+    const copyStartCommand = recovery.locator('.preview-start-copy');
+    await page.evaluate(() => { window.__failPreviewCopy = false; });
+    await copyStartCommand.click();
+    assert.equal(await page.evaluate(() => window.__copiedPreviewCommands.at(-1)), 'npm run dev -- --host 127.0.0.1', `${viewport.name}: copy the exact start command without changing it`);
+    assert.equal(await copyStartCommand.textContent(), 'Start command copied');
+    await page.evaluate(() => { window.__failPreviewCopy = true; });
+    await copyStartCommand.click();
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), 'npm run dev -- --host 127.0.0.1', `${viewport.name}: select the command for manual copying when clipboard access fails`);
+    assert.match(await page.locator('#status').textContent(), /Command selected\. Copy it now\./);
+    const recoveryLayout = await recovery.evaluate(element => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      copyHeight: element.querySelector('.preview-start-copy').getBoundingClientRect().height,
+      updateHeight: element.querySelector('.preview-recovery-edit').getBoundingClientRect().height,
+    }));
+    assert.ok(recoveryLayout.scrollWidth <= recoveryLayout.clientWidth, `${viewport.name}: recovery command must not create horizontal overflow`);
+    if (viewport.isMobile) assert.ok(recoveryLayout.copyHeight >= 44 && recoveryLayout.updateHeight >= 44, `${viewport.name}: recovery controls must keep touch targets at least 44px tall`);
     await recovery.locator('.preview-recovery-edit').click();
     assert.equal(await page.locator('#edit-dialog').evaluate(dialog => dialog.open), true, `${viewport.name}: the recovery action should open the existing edit dialog`);
     assert.equal(await page.locator('#edit-form [name="url"]').inputValue(), 'http://localhost:3000/profile/');

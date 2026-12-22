@@ -229,6 +229,11 @@
     .preview-recovery { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; padding: 10px 12px; border: 1px solid #f0d4d1; border-radius: 9px; background: #fff7f6; }
     .preview-recovery p { max-width: 62ch; margin: 0; color: #7f302b; font-size: .82rem; line-height: 1.5; }
     .preview-recovery .button { flex: 0 0 auto; min-height: 36px; }
+    .preview-recovery.has-start-command { align-items: flex-start; flex-direction: column; }
+    .preview-start-command-label { color: #7f302b; font-size: .76rem; font-weight: 700; }
+    .preview-start-command-row { display: flex; width: 100%; align-items: flex-start; gap: 8px; }
+    .preview-start-command { min-width: 0; flex: 1; margin: 0; padding: 8px 10px; border: 1px solid #ecd7d4; border-radius: 7px; background: #fff; color: #432b29; font: .78rem/1.45 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .preview-start-command:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
     .git-context-heading { margin-top: 12px !important; font-weight: 700; }
     .git-context-compare { display: inline-flex; min-height: 34px; align-items: center; margin: 3px 0 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--green); font-size: .78rem; font-weight: 700; text-decoration: none; }
     .git-context-compare:hover { background: #f1f7f3; }
@@ -325,6 +330,8 @@
       .details-image { max-height: 240px; }
       .preview-recovery { align-items: stretch; flex-direction: column; }
       .preview-recovery .button { align-self: flex-start; min-height: 44px; }
+      .preview-start-command-row { align-items: stretch; flex-direction: column; }
+      .preview-start-command-row .button { align-self: flex-start; }
     }
     @media (max-width: 360px) {
       .topbar-status { gap: 6px; }
@@ -630,6 +637,9 @@
       'Pending changes': 'Cambios pendientes', 'Inbox': 'Bandeja', 'Inbox changes': 'Cambios de la bandeja',
       'Search': 'Buscar', 'Summary, notes, paths, commit or URL': 'Resumen, notas, rutas, commit o URL',
       'Preview recovery': 'Recuperar vista previa', 'This local preview did not respond. Start its app server and recheck; if the port or route changed, update the URL.': 'La vista previa local no respondió. Inicia el servidor de la app y vuelve a comprobarla; si cambió el puerto o la ruta, actualiza la URL.',
+      'Start the app server with this command, then recheck the preview. If the route or port changed, update the URL.': 'Inicia el servidor de la app con este comando y vuelve a comprobar la vista previa. Si cambió la ruta o el puerto, actualiza la URL.',
+      'Preview start command': 'Comando para iniciar la vista previa', 'Copy start command': 'Copiar comando de inicio',
+      'Start command copied': 'Comando de inicio copiado', 'Command selected. Copy it now.': 'Comando seleccionado. Cópialo ahora.',
       'Update preview URL': 'Actualizar URL de vista previa',
       'Search inbox changes': 'Buscar cambios', 'Export view': 'Exportar vista', 'Download report with screenshot evidence': 'Descargar informe con capturas',
       'Export bundle': 'Exportar paquete', 'Clear reviewed': 'Borrar revisados', 'Undo delete': 'Deshacer borrado',
@@ -1593,6 +1603,12 @@
       }
     }
 
+    function previewStartCommand(details) {
+      if (typeof details !== 'string') return '';
+      const match = details.match(/^[ \t]*Preview start command:[ \t]*(\S.*\S|\S)[ \t\r]*$/im);
+      return match?.[1]?.trim() || '';
+    }
+
     function updatePreviewCheckAvailability() {
       if (isSettingsPage) return;
       const visibleIds = new Set([...list.querySelectorAll('.row')].map(row => row.dataset.id));
@@ -2429,6 +2445,10 @@
       const hasImage = Boolean(entry.image_url || entry.before_image_url || entry.visuals?.length);
       const hasGitContext = Boolean(entry.git_context);
       const hasChecks = Boolean(entry.checks_status);
+      const startCommand = previewNeedsAttention ? previewStartCommand(entry.details) : '';
+      const visibleDetails = startCommand
+        ? entry.details.replace(/^[ \t]*Preview start command:.*(?:\r?\n|$)/im, '').trim()
+        : entry.details;
       if (entry.details?.trim() || entry.checks?.trim() || hasImage || hasGitContext || hasChecks || previewNeedsAttention) {
         const details = document.createElement('details'); details.className = 'details';
         const hasComparison = captures.length > 0;
@@ -2443,16 +2463,41 @@
           details.append(heading, state);
           if (entry.checks?.trim()) { const commands = document.createElement('p'); commands.dataset.userContent = ''; commands.textContent = entry.checks; details.append(commands); }
         }
-        if (entry.details?.trim()) {
-          const description = document.createElement('p'); description.dataset.userContent = ''; description.textContent = entry.details;
+        if (visibleDetails?.trim()) {
+          const description = document.createElement('p'); description.dataset.userContent = ''; description.textContent = visibleDetails;
           details.append(description);
         }
         if (previewNeedsAttention) {
           const recovery = document.createElement('div'); recovery.className = 'preview-recovery';
           const guidance = document.createElement('p');
-          guidance.textContent = 'This local preview did not respond. Start its app server and recheck; if the port or route changed, update the URL.';
+          guidance.textContent = startCommand
+            ? 'Start the app server with this command, then recheck the preview. If the route or port changed, update the URL.'
+            : 'This local preview did not respond. Start its app server and recheck; if the port or route changed, update the URL.';
           const updatePreview = document.createElement('button'); updatePreview.type = 'button'; updatePreview.className = 'button preview-recovery-edit'; updatePreview.textContent = 'Update preview URL';
-          recovery.append(guidance, updatePreview);
+          recovery.append(guidance);
+          if (startCommand) {
+            recovery.classList.add('has-start-command');
+            const commandLabel = document.createElement('span'); commandLabel.className = 'preview-start-command-label'; commandLabel.textContent = 'Preview start command';
+            const commandRow = document.createElement('div'); commandRow.className = 'preview-start-command-row';
+            const command = document.createElement('code'); command.className = 'preview-start-command'; command.tabIndex = 0; command.textContent = startCommand;
+            command.setAttribute('aria-label', 'Preview start command');
+            const copyCommand = document.createElement('button'); copyCommand.type = 'button'; copyCommand.className = 'button preview-start-copy'; copyCommand.textContent = 'Copy start command';
+            copyCommand.addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(startCommand);
+                copyCommand.textContent = 'Start command copied';
+                window.setTimeout(() => { if (copyCommand.isConnected) copyCommand.textContent = 'Copy start command'; }, 1800);
+              } catch {
+                const range = document.createRange(); range.selectNodeContents(command);
+                window.getSelection()?.removeAllRanges(); window.getSelection()?.addRange(range);
+                command.focus();
+                status.classList.remove('error'); status.textContent = 'Command selected. Copy it now.';
+              }
+            });
+            recovery.append(commandLabel, commandRow);
+            commandRow.append(command, copyCommand);
+          }
+          recovery.append(updatePreview);
           details.append(recovery);
         }
         if (hasGitContext) {

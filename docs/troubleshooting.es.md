@@ -54,7 +54,7 @@ Puede que el servidor de preview se haya detenido al terminar el agente. Recuper
 3. Si el servidor de preview cambió de puerto, usa la URL exacta que imprime y ejecuta `npx ai-qa-inbox update --commit <sha> --url <new-url>`. Esto corrige la entrada existente y conserva sus capturas y estado de revisión. Si no hay referencia de commit, elige **Editar** en la fila de la Bandeja.
 4. Si usas `add` para crear la entrega, avisa cuando una URL local no responde o devuelve un error HTTP, pero conserva la entrada. Repetir `add` con el mismo commit no la reemplaza: ejecuta `update --commit <sha>` después de corregir el enlace. Si tienes una entrega distinta, sin commit y en el mismo `HEAD`, omite `--commit` y conserva `--git-context` si resulta útil.
 
-Pide al agente que mantenga activo el servidor de preview mientras los cambios esperan la revisión, o que incluya el comando y la URL exactos en las notas de prueba.
+Pide al agente que mantenga activo el servidor de preview mientras los cambios esperan la revisión. Si quizá tengas que reiniciarlo, pídele una línea de texto independiente en las notas con este formato exacto: `Preview start command: npm run dev -- --host 127.0.0.1`. Si falla la preview local, la bandeja muestra ese comando en el panel de recuperación y permite copiarlo; revísalo antes de ejecutarlo. La bandeja nunca ejecuta comandos.
 
 ## Ha desaparecido una marca de revisión
 

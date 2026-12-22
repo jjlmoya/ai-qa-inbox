@@ -76,6 +76,8 @@ npx ai-qa-inbox add --summary "Qué ha cambiado" --url http://localhost:3000/pag
 
 Usa `--checks-status` y `--checks` para mostrar el resultado automático en la fila y registrar los comandos exactos. Usa `--checks-status not-run` para dejar claro que no se ejecutaron. Anota en `--details` los pasos manuales para el revisor. Si omites `--details` y `--details-file`, `add` avisa de que faltan pasos de prueba, pero guarda la entrega. Para URL en `localhost`, `127.0.0.1` y `[::1]`, `add` envía una breve petición `HEAD` y muestra un aviso no bloqueante si el servidor no responde, redirige o devuelve un error HTTP. No consulta vistas previas externas y conserva la entrega incluso si falla la comprobación local.
 
+Si quizá haya que reiniciar una vista previa local, añade a `--details` una línea de texto independiente con este formato: `Preview start command: npm run dev -- --host 127.0.0.1`. Sustituye el ejemplo por el comando exacto del proyecto; no lo inventes ni incluyas credenciales. Si la vista previa falla más adelante, la bandeja muestra el comando en el panel de recuperación y permite copiarlo. Nunca lo ejecuta.
+
 El agente informa el estado guardado; AI QA Inbox no ejecuta ni verifica los comandos indicados.
 
 Con `--json`, estas condiciones aparecen en `warnings` en lugar de líneas de registro legibles. Los objetos de aviso incluyen un `code` y un `message` estables; los avisos de vista previa local también incluyen `severity` y una posible `remediation`. Si el commit está duplicado, se devuelve el ID de la entrega existente y no se reemplaza. El aviso `duplicate_commit` sugiere `update --commit <sha>` para reintentar el mismo cambio u omitir `--commit` cuando otra entrega sin confirmar comparte el `HEAD` actual.
