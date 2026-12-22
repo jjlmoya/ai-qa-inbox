@@ -473,7 +473,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
     return true;
   });
   assert.equal(existsSync(join(emptyFeedbackProject, '.ai-qa-inbox')), false, 'Updating a missing entry must not create an inbox.');
-  assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--storage-state <file>/);
+  assert.match(execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' }), /--scroll <x,y>[\s\S]*--storage-state <file>/);
   assert.match(execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' }), /--checks-status <state>/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'doctor', '--help'], { cwd: project, encoding: 'utf8' }), /local-inbox-url/);
@@ -830,6 +830,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
               if (process.env.QA_CAPTURE_NAV_FAILURE) throw new Error('page.goto: net::ERR_CONNECTION_REFUSED at ' + url);
               note('goto', { url, options });
             },
+            evaluate: async (_fn, position) => note('scroll', position),
             locator: selector => ({
               count: async () => Number(process.env.QA_CAPTURE_MATCHES || 1),
               waitFor: async options => {
@@ -876,6 +877,33 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   });
   assert.equal(existsSync(join(captureProject, 'unreachable.png')), false);
   assert.equal(JSON.parse(readFileSync(logPath, 'utf8')).closed, true);
+
+  const viewportOutput = join(captureProject, 'artifacts', 'profile-section.png');
+  const viewportResult = execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', viewportOutput,
+    '--scroll', '0,640', '--viewport', '1280x900',
+  ], { cwd: captureProject, encoding: 'utf8', env: { ...process.env, QA_CAPTURE_LOG: logPath } });
+  const viewportLog = JSON.parse(readFileSync(logPath, 'utf8'));
+  assert.deepEqual(viewportLog.scroll, { x: 0, y: 640 });
+  assert.deepEqual(viewportLog.pageScreenshot, { type: 'png', animations: 'disabled', timeout: 10000 });
+  assert.deepEqual(readFileSync(viewportOutput), screenshot);
+  assert.match(viewportResult, /Captured viewport at scroll 0,640/);
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', 'bad-scroll.png', '--scroll', '0,-640',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath } }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /non-negative pixel coordinates/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', 'selector-scroll.png',
+    '--selector', '[data-qa="profile-card"]', '--scroll', '0,640',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath } }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /only for a viewport capture/);
+    return true;
+  });
 
   assert.throws(() => execFileSync(process.execPath, [
     cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', 'not-ready.png',

@@ -14,7 +14,7 @@ const help = `AI QA Inbox
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file steps.md] [--preview-start-command <command>] [--checks-status passed|mixed|failed|not-run --checks "Command and result"] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--git-context] [--json]
   ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--commit-url <http(s)://…>] [--details <text> | --details-file <path>] [--preview-start-command <command>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
   ai-qa-inbox feedback [--commit <sha>] [--json]
-  ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
+  ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css> | --scroll <x,y>] [--viewport 1280x800]
   ai-qa-inbox demo [--port <port>]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
@@ -110,6 +110,7 @@ Capture a preview using Playwright installed in the current project.
 --selector <css>       Capture only the matching element
 --wait-for <css>       Wait for a visible element before capturing
 --viewport <WxH>       Browser viewport (default 1280x800)
+--scroll <x,y>         Set page scroll for a viewport capture, in CSS pixels
 --storage-state <file> Playwright storage state for an authenticated preview
 --browser <name>       chromium (default) or chrome (installed Google Chrome)
 --timeout <ms>         Navigation and selector timeout (default 10000)
@@ -184,7 +185,7 @@ async function main() {
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
     update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
     feedback: { commit: { type: 'string' }, json: { type: 'boolean' } },
-    capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
+    capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, scroll: { type: 'string' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     demo: { port: { type: 'string', default: '0' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
@@ -529,9 +530,16 @@ function parseCapture(values) {
   const waitFor = values['wait-for']?.trim() || '';
   if (values.selector !== undefined && !selector) throw new Error('Provide a non-empty CSS selector with --selector.');
   if (values['wait-for'] !== undefined && !waitFor) throw new Error('Provide a non-empty CSS selector with --wait-for.');
+  let scroll = null;
+  if (values.scroll !== undefined) {
+    const position = /^(\d{1,7}),(\d{1,7})$/.exec(values.scroll);
+    if (!position || Number(position[1]) > 1_000_000 || Number(position[2]) > 1_000_000) throw new Error('Set --scroll as X,Y with non-negative pixel coordinates up to 1000000, for example 0,640.');
+    if (selector) throw new Error('Use --scroll only for a viewport capture; --selector scrolls the target into view automatically.');
+    scroll = { x: Number(position[1]), y: Number(position[2]) };
+  }
   const storageState = values['storage-state'] ? resolve(values['storage-state']) : null;
   if (storageState && !existsSync(storageState)) throw new Error(`Storage state file not found: ${values['storage-state']}`);
-  return { url: url.href, output: resolve(output), width, height, selector, waitFor, storageState, browser, timeout };
+  return { url: url.href, output: resolve(output), width, height, selector, waitFor, scroll, storageState, browser, timeout };
 }
 
 function loadProjectPlaywright() {
@@ -583,6 +591,12 @@ async function captureScreenshot(options) {
         throw new Error(`The --wait-for selector “${options.waitFor}” ${reason}. Check the CSS selector or increase --timeout.`);
       }
     }
+    if (options.scroll) {
+      await page.evaluate(({ x, y }) => new Promise(resolve => {
+        window.scrollTo({ left: x, top: y, behavior: 'instant' });
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }), options.scroll);
+    }
     const screenshotOptions = { type: 'png', animations: 'disabled', timeout: options.timeout };
     let screenshot;
     if (options.selector) {
@@ -596,7 +610,9 @@ async function captureScreenshot(options) {
     if (screenshot.length > 3 * 1024 * 1024) throw new Error('The screenshot exceeds 3 MB. Capture a smaller area with --selector or reduce --viewport.');
     mkdirSync(dirname(options.output), { recursive: true });
     writeFileSync(options.output, screenshot);
-    console.log(`Captured ${options.selector ? `element “${terminalText(options.selector)}”` : 'viewport'} to ${terminalText(options.output)} (${options.width}×${options.height}).`);
+    const captureTarget = options.selector ? `element “${terminalText(options.selector)}”`
+      : options.scroll ? `viewport at scroll ${options.scroll.x},${options.scroll.y}` : 'viewport';
+    console.log(`Captured ${captureTarget} to ${terminalText(options.output)} (${options.width}×${options.height}).`);
   } finally {
     await browser?.close();
   }

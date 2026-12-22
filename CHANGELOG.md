@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Add `capture --scroll X,Y` for repeatable full-viewport screenshots of the same lower-page section before and after a frontend change.
 - Keep Search and Refresh visible while grouping export, bulk cleanup, and preview checks in one accessible Actions menu; return keyboard focus and keep the menu inside narrow viewports.
 - Return keyboard focus to the visible row control after Edit, feedback, or delete confirmation closes, including after saving changes.
 - Break the English and Spanish README onboarding and handoff notes into scannable blocks while preserving setup, check-reporting, and Git-context details.

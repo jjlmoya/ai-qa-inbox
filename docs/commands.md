@@ -161,11 +161,12 @@ npx playwright install chromium
 | `--selector` | No | Capture the visible element matching this CSS selector; it must match exactly one element. Without it, capture the viewport |
 | `--wait-for` | No | Wait for a CSS selector to become visible before capturing |
 | `--viewport` | No | `WIDTHxHEIGHT` in pixels, from 200 to 8192; defaults to `1280x800` |
+| `--scroll` | No | Set the viewport page scroll as non-negative `X,Y` CSS pixels, for example `0,640`; use only without `--selector`, which scrolls its target into view |
 | `--storage-state` | No | Playwright JSON storage state for a signed-in preview; keep the file out of version control |
 | `--browser` | No | `chromium` (default) or `chrome` to use an installed Google Chrome |
 | `--timeout` | No | Navigation and selector timeout in milliseconds, from 500 to 120000; defaults to `10000` |
 
-Capture the same route, selector, viewport, and UI state before and after editing. Use `--storage-state` when authentication is required. If the project already has Google Chrome, `--browser chrome` avoids installing a separate browser. Save the two PNG files and pass them to `add` with `--before-image` and `--image`, or include them in a labelled `--visuals-file` manifest.
+Capture the same route, selector or scroll position, viewport, and UI state before and after editing. Use `--scroll 0,640` when capturing a full viewport section below the top of a page; use the same coordinates for both captures. Use `--storage-state` when authentication is required. If the project already has Google Chrome, `--browser chrome` avoids installing a separate browser. Save the two PNG files and pass them to `add` with `--before-image` and `--image`, or include them in a labelled `--visuals-file` manifest.
 
 ## `serve`
 
