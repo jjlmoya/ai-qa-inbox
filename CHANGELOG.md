@@ -2,6 +2,10 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## Unreleased
+
+- Docs: refresh the English and Spanish README screenshots to match the current dashboard version and layout.
+
 ## [0.26.0] - 2026-12-22
 
 ### Improved
