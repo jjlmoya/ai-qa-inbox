@@ -55,7 +55,7 @@ npx ai-qa-inbox serve
 <table>
   <tr>
     <td width="50%" valign="top"><strong>01 → 04 / LA MESA DE REVISIÓN</strong><br><a href="#01--empezar">Empezar</a> · <a href="#02--el-ciclo-de-revisión">Seguir una entrega</a> · <a href="#03--configura-la-bandeja-a-tu-gusto">Configurar la bandeja</a> · <a href="#04--comparar-sin-perder-el-contexto">Comparar píxeles</a></td>
-    <td width="50%" valign="top"><strong>05 → 06 / LA GUÍA DE CAMPO</strong><br><a href="#05--conecta-tu-agente">Enseñar al agente</a> · <a href="#06--comandos-requisitos-y-privacidad">Usar el CLI</a> · <a href="docs/commands.es.md">Ver todos los comandos</a> · <a href="docs/troubleshooting.es.md">Resolver problemas</a></td>
+    <td width="50%" valign="top"><strong>05 → 06 / LA GUÍA DE CAMPO</strong><br><a href="#05--conecta-tu-agente">Enseñar al agente</a> · <a href="#06--comandos">Usar el CLI</a> · <a href="docs/commands.es.md">Ver todos los comandos</a> · <a href="docs/troubleshooting.es.md">Resolver problemas</a></td>
   </tr>
 </table>
 
