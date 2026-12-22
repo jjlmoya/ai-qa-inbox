@@ -70,6 +70,13 @@ function profileImage(after) {
   </svg>`;
 }
 
+async function waitForVisualEvidence(page) {
+  await page.waitForFunction(() => {
+    const images = [...document.querySelectorAll('.visual-comparison .details-image')];
+    return images.length === 2 && images.every(image => image.complete && image.naturalWidth > 0 && image.naturalHeight > 0);
+  }, null, { timeout: 10_000 });
+}
+
 const html = (await readFile(dashboardPath, 'utf8'))
   .replaceAll('@@PROJECT_NAME@@', 'example-app')
   .replaceAll('@@VERSION@@', JSON.parse(await readFile(packagePath, 'utf8')).version);
@@ -120,6 +127,7 @@ try {
   assert.equal(desktopRowLayout, true, 'row actions should sit alongside the summary and metadata');
   await page.locator('.row').first().locator('.details > summary').click();
   await page.locator('.row').first().locator('.details-image').first().waitFor();
+  await waitForVisualEvidence(page);
   await page.screenshot({ path: `${screenshotDirectory}dashboard.png`, fullPage: true, animations: 'disabled' });
 
   await page.setViewportSize({ width: 375, height: 812 });
@@ -184,6 +192,7 @@ try {
   await page.locator('.row').first().waitFor();
   await page.locator('.row').first().locator('.details > summary').click();
   await page.locator('.row').first().locator('.details-image').first().waitFor();
+  await waitForVisualEvidence(page);
   await page.screenshot({ path: `${screenshotDirectory}dashboard-es.png`, fullPage: true, animations: 'disabled' });
 
   await page.locator('.entry-compare').first().click();

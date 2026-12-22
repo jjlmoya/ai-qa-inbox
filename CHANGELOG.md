@@ -4,7 +4,15 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
-- Docs: refresh the English and Spanish README screenshots to match the current dashboard version and layout.
+## [0.27.0] - 2026-12-22
+
+### Added
+
+- Add `npx ai-qa-inbox demo` to explore a prefilled review Inbox, responsive sample preview, and real screenshot comparison without touching the current project.
+
+### Improved
+
+- Refresh the English and Spanish README screenshots to match the current dashboard version and layout.
 
 ## [0.26.0] - 2026-12-22
 
