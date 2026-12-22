@@ -119,12 +119,10 @@ try {
   assert.equal(await page.locator('.entry-time').filter({ hasText: 'Date unavailable' }).count(), 0);
   const desktopRowLayout = await page.locator('.row').first().evaluate(row => {
     const summary = row.querySelector('.summary').getBoundingClientRect();
-    const meta = row.querySelector('.meta').getBoundingClientRect();
     const actions = row.querySelector('.entry-actions').getBoundingClientRect();
-    const contentCenter = (summary.top + meta.bottom) / 2;
-    return Math.abs(contentCenter - (actions.top + actions.bottom) / 2) <= 2;
+    return Math.abs((summary.top + summary.bottom) / 2 - (actions.top + actions.bottom) / 2) <= 2;
   });
-  assert.equal(desktopRowLayout, true, 'row actions should sit alongside the summary and metadata');
+  assert.equal(desktopRowLayout, true, 'row actions should sit alongside the summary above the metadata');
   await page.locator('.row').first().locator('.details > summary').click();
   await page.locator('.row').first().locator('.details-image').first().waitFor();
   await waitForVisualEvidence(page);
@@ -140,9 +138,9 @@ try {
     const meta = row.querySelector('.meta').getBoundingClientRect();
     const actions = row.querySelector('.entry-actions').getBoundingClientRect();
     return summary.right <= actions.left && meta.right <= actions.left
-      && Math.abs((summary.top + meta.bottom) / 2 - (actions.top + actions.bottom) / 2) <= 2;
+      && Math.abs((summary.top + summary.bottom) / 2 - (actions.top + actions.bottom) / 2) <= 2;
   });
-  assert.equal(mobileRowLayout, true, 'mobile row actions should align with the summary and metadata without overlap');
+  assert.equal(mobileRowLayout, true, 'mobile row actions should align with the summary above metadata without overlap');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'the mobile Inbox should not require horizontal scrolling');
   await page.screenshot({ path: `${screenshotDirectory}dashboard-mobile.png`, fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 1440, height: 1050 });
@@ -182,9 +180,9 @@ try {
     const meta = row.querySelector('.meta').getBoundingClientRect();
     const actions = row.querySelector('.entry-actions').getBoundingClientRect();
     return summary.right <= actions.left && meta.right <= actions.left
-      && Math.abs((summary.top + meta.bottom) / 2 - (actions.top + actions.bottom) / 2) <= 2;
+      && Math.abs((summary.top + summary.bottom) / 2 - (actions.top + actions.bottom) / 2) <= 2;
   });
-  assert.equal(spanishMobileRowLayout, true, 'Spanish mobile row actions should align without overlap');
+  assert.equal(spanishMobileRowLayout, true, 'Spanish mobile row actions should align with the summary above metadata without overlap');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'the Spanish mobile Inbox should not require horizontal scrolling');
   await page.screenshot({ path: `${screenshotDirectory}dashboard-mobile-es.png`, fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 1440, height: 1050 });

@@ -217,6 +217,23 @@ try {
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    const rowActionLayout = await page.locator('.row').first().evaluate(row => {
+      const bounds = selector => {
+        const element = row.querySelector(selector);
+        const rect = element.getBoundingClientRect();
+        return { top: rect.top, bottom: rect.bottom };
+      };
+      return {
+        summary: bounds('.summary'),
+        actions: bounds('.entry-actions'),
+        meta: bounds('.meta'),
+        details: bounds('.details summary'),
+      };
+    });
+    const summaryCenter = (rowActionLayout.summary.top + rowActionLayout.summary.bottom) / 2;
+    const inboxActionsCenter = (rowActionLayout.actions.top + rowActionLayout.actions.bottom) / 2;
+    assert.ok(Math.abs(summaryCenter - inboxActionsCenter) <= 2, `${viewport.name}: primary row actions should align with the summary, not sit between the summary and metadata (${JSON.stringify(rowActionLayout)})`);
+    assert.ok(rowActionLayout.details.top - Math.max(rowActionLayout.actions.bottom, rowActionLayout.meta.bottom) <= 24, `${viewport.name}: details should follow the primary actions without a detached blank row (${JSON.stringify(rowActionLayout)})`);
     const toolbarActions = page.locator('#toolbar-actions');
     const toolbarActionsTrigger = toolbarActions.locator(':scope > summary');
     await page.evaluate(id => {
@@ -381,9 +398,9 @@ try {
     assert.ok(actionLayout.left >= 0 && actionLayout.right <= viewport.width, `${viewport.name}: row actions must stay inside the viewport`);
     assert.ok(actionLayout.summaryRight < actionLayout.left && actionLayout.metadataRight < actionLayout.left, `${viewport.name}: keep row text clear of the actions column`);
     assert.ok(actionLayout.metadataTop >= actionLayout.summaryBottom, `${viewport.name}: place metadata below the summary`);
-    const textCenter = (actionLayout.summaryTop + actionLayout.metadataBottom) / 2;
+    const textCenter = (actionLayout.summaryTop + actionLayout.summaryBottom) / 2;
     const actionsCenter = (actionLayout.top + actionLayout.bottom) / 2;
-    assert.ok(Math.abs(actionsCenter - textCenter) <= 2, `${viewport.name}: center Compare and More beside the summary and metadata`);
+    assert.ok(Math.abs(actionsCenter - textCenter) <= 2, `${viewport.name}: center Compare and More on the summary line`);
     if (viewport.isMobile) {
       assert.ok(actionLayout.buttonHeights.every(height => height >= 44), `${viewport.name}: row actions must keep touch targets at least 44px tall`);
     }
