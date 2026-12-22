@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve, sep } from 'node:path';
@@ -452,10 +452,82 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(doctorHelp, /Unreachable routes and most HTTP errors fail/);
   assert.match(doctorHelp, /HTTP 401\/403, redirects, and 405\/501 are warnings/);
   assert.match(doctorHelp, /--json\s+Include stable check codes and optional recovery steps in the JSON output/);
+  const demoHelp = execFileSync(process.execPath, [cli, 'demo', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(demoHelp, /temporary, prefilled Inbox with a working sample preview and screenshot comparison/);
+  assert.match(demoHelp, /does not create or change files in the current project/);
   const serveHelp = execFileSync(process.execPath, [cli, 'serve', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(serveHelp, /Keep this process running[\s\S]*press Ctrl\+C to stop it cleanly/);
   assert.match(execFileSync(process.execPath, [cli, 'clear', '-h'], { cwd: project, encoding: 'utf8' }), /--dry-run/);
   assert.equal(execFileSync(process.execPath, [cli, '--version'], { cwd: project, encoding: 'utf8' }).trim(), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
+});
+
+test('demo serves an isolated review flow and leaves the current project untouched', async t => {
+  const demoProject = mkdtempSync(join(tmpdir(), 'ai-qa-inbox-demo-project-'));
+  const existingDemoDirectories = new Set(readdirSync(tmpdir()).filter(name => name.startsWith('ai-qa-inbox-demo-')));
+  const child = spawn(process.execPath, [cli, 'demo', '--port', '0'], { cwd: demoProject, stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = '';
+  let errors = '';
+  child.stdout.setEncoding('utf8').on('data', chunk => { output += chunk; });
+  child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk; });
+  t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+      child.kill();
+      await Promise.race([once(child, 'close'), new Promise(resolve => setTimeout(resolve, 2_000))]);
+    }
+    for (const name of readdirSync(tmpdir()).filter(item => item.startsWith('ai-qa-inbox-demo-') && !existingDemoDirectories.has(item))) {
+      rmSync(join(tmpdir(), name), { recursive: true, force: true });
+    }
+    rmSync(demoProject, { recursive: true, force: true });
+  });
+  const origin = await new Promise((resolveOrigin, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Demo did not print its URL. ${errors}`)), 5_000);
+    child.stdout.on('data', () => {
+      const match = /AI QA Inbox demo: (http:\/\/127\.0\.0\.1:\d+\/)/.exec(output);
+      if (match) { clearTimeout(timer); resolveOrigin(match[1].slice(0, -1)); }
+    });
+    child.once('error', error => { clearTimeout(timer); reject(error); });
+    child.once('exit', code => {
+      if (!output.includes('AI QA Inbox demo:')) {
+        clearTimeout(timer);
+        reject(new Error(`Demo exited before printing its URL (code ${code}). ${errors}`));
+      }
+    });
+  });
+  assert.equal(existsSync(join(demoProject, '.ai-qa-inbox')), false, 'demo must not create a queue in the current project');
+  const inboxResponse = await fetch(origin);
+  assert.equal(inboxResponse.status, 200);
+  assert.match(await inboxResponse.text(), /AI QA Inbox v/);
+  assert.match(output, /Temporary queue · press Ctrl\+C to close; your project is untouched\./);
+  const entries = await (await fetch(`${origin}/entries`)).json();
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].checks_status, 'passed');
+  assert.match(entries[0].url, /\/demo-preview$/);
+  assert.ok(entries[0].before_image_url);
+  assert.ok(entries[0].image_url);
+  const [preview, headCheck, beforeImage, afterImage] = await Promise.all([
+    fetch(entries[0].url),
+    fetch(entries[0].url, { method: 'HEAD' }),
+    fetch(`${origin}${entries[0].before_image_url}`),
+    fetch(`${origin}${entries[0].image_url}`),
+  ]);
+  assert.equal(preview.status, 200);
+  assert.match(await preview.text(), /Jordan Morgan/);
+  assert.equal(headCheck.status, 200, 'the Inbox preview health check must recognize its sample route');
+  assert.equal(beforeImage.headers.get('content-type'), 'image/svg+xml');
+  assert.equal(afterImage.headers.get('content-type'), 'image/svg+xml');
+  assert.match(await beforeImage.text(), /Profile · before/);
+  assert.match(await afterImage.text(), /Profile · after/);
+  child.kill('SIGINT');
+  const [code, signal] = await Promise.race([
+    once(child, 'close'),
+    new Promise((_, reject) => setTimeout(() => reject(new Error(`Demo did not stop cleanly. ${errors}`)), 5_000)),
+  ]);
+  if (process.platform === 'win32') assert.equal(signal, 'SIGINT', 'Windows should deliver the requested stop signal to the child process');
+  else assert.equal(code, 0, `demo should stop cleanly; output: ${output}; stderr: ${errors}`);
+  if (process.platform !== 'win32') {
+    const remaining = readdirSync(tmpdir()).filter(name => name.startsWith('ai-qa-inbox-demo-') && !existingDemoDirectories.has(name));
+    assert.deepEqual(remaining, [], 'Ctrl+C must remove the temporary demo queue');
+  }
 });
 
 test('init can refresh all recognized installed skill copies in one command', () => {

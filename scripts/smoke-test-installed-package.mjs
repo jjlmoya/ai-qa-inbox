@@ -11,6 +11,7 @@ const project = mkdtempSync(join(tmpdir(), 'ai-qa-inbox-package-smoke-'));
 const cli = join(packageRoot, 'cli.js');
 const serverOutput = { stdout: '', stderr: '' };
 let server;
+let demoServer;
 
 function runCli(args) {
   const output = execFileSync(process.execPath, [cli, ...args], { cwd: project, encoding: 'utf8' });
@@ -18,34 +19,36 @@ function runCli(args) {
   return output;
 }
 
-async function waitForDashboard() {
+async function waitForDashboard(child, { demo = false } = {}) {
   return new Promise((resolveUrl, reject) => {
-    const timer = setTimeout(() => reject(new Error(`serve did not print its URL within 10 seconds.\n${serverOutput.stderr}`)), 10_000);
+    const outputStart = serverOutput.stdout.length;
+    const label = demo ? 'demo' : 'serve';
+    const timer = setTimeout(() => reject(new Error(`${label} did not print its URL within 10 seconds.\n${serverOutput.stderr}`)), 10_000);
     const onData = chunk => {
       serverOutput.stdout += chunk.toString();
-      const match = /AI QA Inbox: (http:\/\/127\.0\.0\.1:\d+\/)/.exec(serverOutput.stdout);
+      const match = new RegExp(`AI QA Inbox${demo ? ' demo' : ''}: (http://127\\.0\\.0\\.1:\\d+/)`).exec(serverOutput.stdout.slice(outputStart));
       if (!match) return;
       clearTimeout(timer);
       resolveUrl(match[1]);
     };
-    server.stdout.on('data', onData);
-    server.stderr.on('data', chunk => { serverOutput.stderr += chunk.toString(); });
-    server.once('error', error => {
+    child.stdout.on('data', onData);
+    child.stderr.on('data', chunk => { serverOutput.stderr += chunk.toString(); });
+    child.once('error', error => {
       clearTimeout(timer);
       reject(error);
     });
-    server.once('exit', code => {
+    child.once('exit', code => {
       clearTimeout(timer);
-      reject(new Error(`serve exited before becoming ready (${code}).\n${serverOutput.stderr}`));
+      reject(new Error(`${label} exited before becoming ready (${code}).\n${serverOutput.stderr}`));
     });
   });
 }
 
-async function waitForExit() {
-  if (server.exitCode !== null || server.signalCode !== null) return [server.exitCode, server.signalCode];
+async function waitForExit(child, label) {
+  if (child.exitCode !== null || child.signalCode !== null) return [child.exitCode, child.signalCode];
   return new Promise((resolveExit, reject) => {
-    const timer = setTimeout(() => reject(new Error('serve did not stop after the termination signal.')), 5_000);
-    server.once('exit', (code, signal) => {
+    const timer = setTimeout(() => reject(new Error(`${label} did not stop after the termination signal.`)), 5_000);
+    child.once('exit', (code, signal) => {
       clearTimeout(timer);
       resolveExit([code, signal]);
     });
@@ -106,7 +109,7 @@ try {
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
   });
-  const url = await waitForDashboard();
+  const url = await waitForDashboard(server);
   const response = await fetch(url, { signal: AbortSignal.timeout(5_000) });
   const html = await response.text();
   assert.equal(response.status, 200, 'The installed serve command did not return HTTP 200.');
@@ -116,15 +119,35 @@ try {
 
   if (process.platform === 'win32') {
     server.kill();
-    await waitForExit();
+    await waitForExit(server, 'serve');
   } else {
     server.kill('SIGTERM');
-    await waitForExit();
+    await waitForExit(server, 'serve');
   }
+
+  demoServer = spawn(process.execPath, [cli, 'demo', '--port', '0'], {
+    cwd: project,
+    stdio: ['ignore', 'pipe', 'pipe'],
+    windowsHide: true,
+  });
+  const demoUrl = (await waitForDashboard(demoServer, { demo: true })).slice(0, -1);
+  const demoEntries = await (await fetch(`${demoUrl}/entries`, { signal: AbortSignal.timeout(5_000) })).json();
+  assert.equal(demoEntries.length, 1, 'The installed demo must open a single isolated sample handoff.');
+  assert.equal(demoEntries[0].summary, 'Make the profile card clearer on mobile');
+  const samplePreview = await fetch(demoEntries[0].url, { signal: AbortSignal.timeout(5_000) });
+  assert.equal(samplePreview.status, 200, 'The installed demo sample preview must be reachable.');
+  assert.match(await samplePreview.text(), /Jordan Morgan/);
+  console.log(`Installed package demo passed at ${demoUrl}.`);
+  demoServer.kill(process.platform === 'win32' ? undefined : 'SIGTERM');
+  await waitForExit(demoServer, 'demo');
 } finally {
   if (server && server.exitCode === null && server.signalCode === null) {
     server.kill(process.platform === 'win32' ? undefined : 'SIGKILL');
     await once(server, 'exit').catch(() => {});
+  }
+  if (demoServer && demoServer.exitCode === null && demoServer.signalCode === null) {
+    demoServer.kill(process.platform === 'win32' ? undefined : 'SIGKILL');
+    await once(demoServer, 'exit').catch(() => {});
   }
   const resolvedProject = resolve(project);
   const resolvedTempRoot = resolve(tmpdir()) + sep;

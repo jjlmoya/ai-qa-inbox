@@ -29,6 +29,8 @@ npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
 
+¿Quieres ver la bandeja antes de configurar tu proyecto? Ejecuta `npx ai-qa-inbox demo` desde cualquier carpeta: no requiere configuración y no toca los archivos del proyecto.
+
 <p align="center"><a href="#01--empezar"><strong>Qué hace cada paso ↓</strong></a>　·　<a href="#02--el-ciclo-de-revisión">Ver primero cómo funciona ↗</a></p>
 
 <table>
@@ -378,13 +380,13 @@ npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
 
-El prompt **Copy agent setup prompt** de la bandeja vacía también copia las instrucciones completas; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente.
+El botón **Copiar instrucciones para el agente** de la bandeja vacía también copia la configuración completa; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente. Para probar el flujo en tu proyecto, despliega **Probar una entrega sin agente**: copia un comando `add` para tu vista previa y vuelve a pulsar **Actualizar**. Para explorar AI QA Inbox sin arrancar tu app, ejecuta `npx ai-qa-inbox demo` desde cualquier carpeta; crea una cola temporal y la elimina al cerrar con **Ctrl+C**.
 
 Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init --update-all-skills` para actualizarlas de una vez. Este comando reemplaza las personalizaciones locales dentro de esos archivos; revísalas antes.
 
 ## 06 / Comandos, requisitos y privacidad
 
-<p>La <a href="docs/commands.md">referencia de comandos</a> documenta cada opción. El CLI incluye <code>init</code>, <code>doctor</code>, <code>feedback</code>, <code>add</code>, <code>update</code>, <code>capture</code>, <code>serve</code> y <code>clear</code>.</p>
+<p>La <a href="docs/commands.md">referencia de comandos</a> documenta cada opción. El CLI incluye <code>init</code>, <code>doctor</code>, <code>feedback</code>, <code>add</code>, <code>update</code>, <code>capture</code>, <code>demo</code>, <code>serve</code> y <code>clear</code>.</p>
 
 <table>
   <tr><th align="left" width="23%">AYUDA EN TERMINAL</th><td><code>npx ai-qa-inbox --help</code><br><code>npx ai-qa-inbox doctor</code><br><code>npx ai-qa-inbox feedback --commit &lt;sha&gt;</code><br><code>npx ai-qa-inbox add --help</code><br><code>npx ai-qa-inbox update --help</code><br><code>npx ai-qa-inbox capture --help</code><br><code>npx ai-qa-inbox --version</code></td></tr>
@@ -395,7 +397,7 @@ Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init -
 
 <table>
   <tr><td><strong>REQUISITOS</strong><br>Node.js <strong>22.13+</strong>, que incluye el módulo <code>node:sqlite</code>.</td></tr>
-  <tr><td><strong>DÓNDE EJECUTAR</strong><br>Desde la carpeta del proyecto para encontrar la bandeja correcta.</td></tr>
+  <tr><td><strong>DÓNDE EJECUTAR</strong><br>Desde la raíz del proyecto para usar su bandeja; <code>demo</code> funciona desde cualquier carpeta y guarda la muestra en una cola temporal.</td></tr>
   <tr><td><strong>RED LOCAL</strong><br>El servidor escucha en <code>127.0.0.1</code> y solo consulta ese servidor.</td></tr>
   <tr><td><strong>DATOS DEL PROYECTO</strong><br>Entregas, capturas y comentarios quedan en <code>.ai-qa-inbox/queue.sqlite</code>.</td></tr>
   <tr><td><strong>DATOS DEL NAVEGADOR</strong><br>Preferencias locales; la copia JSON no contiene búsqueda ni datos de la cola.</td></tr>

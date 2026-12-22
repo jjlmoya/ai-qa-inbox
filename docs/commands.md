@@ -1,7 +1,15 @@
 # Command reference
 
-Run commands from the project root. Node.js 22.13 or newer is required.
-Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `doctor`, `add`, `update`, `feedback`, `capture`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
+Run project commands from the project root so they use the right inbox; `demo` works from any folder. Node.js 22.13 or newer is required.
+Run `npx ai-qa-inbox --help` for the command list, append `--help` (or `-h`) to `init`, `doctor`, `add`, `update`, `feedback`, `capture`, `demo`, `serve`, or `clear` for that command’s options, or run `npx ai-qa-inbox --version` to check the installed version.
+
+## `demo`
+
+```sh
+npx ai-qa-inbox demo
+```
+
+Starts a temporary, prefilled Inbox with a responsive sample preview, a before/after screenshot pair, test notes, and a passed check badge. The queue lives in the operating system's temporary directory; the command does not create or change files in the current project. Press **Ctrl+C** to stop the server and remove the temporary queue. Use `--port <port>` to choose an exact port; the default `--port 0` asks the operating system for an available one. This is a safe way to explore review actions before installing AI QA Inbox in an app.
 
 ## `init`
 

@@ -31,6 +31,8 @@ npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
 
+Want to inspect the Inbox before setup? Run `npx ai-qa-inbox demo` from any folder; it needs no setup and leaves your project files untouched.
+
 <p align="center"><a href="#01--get-started"><strong>What each step does ↓</strong></a>　·　<a href="#02--your-review-loop">See the loop first ↗</a></p>
 
 <table>
@@ -147,7 +149,7 @@ Then ask your agent to use the skill for this project. For a first run, paste th
 Use the ai-qa-inbox skill in this project. After each finished change, leave a handoff with the exact preview URL and clear steps I can follow to verify it. For visual frontend changes, capture the same area before and after when possible.
 ```
 
-The empty Inbox also has **Copy agent setup prompt** with the install and handoff instructions. If clipboard access is blocked, it selects the prompt for manual copying. To try the workflow first, expand **Try a handoff without an agent** in the empty state: it gives you a copyable `add` command and tells you to use your running app preview, then return and press **Refresh**.
+The empty Inbox also has **Copy agent setup prompt** with the install and handoff instructions. If clipboard access is blocked, it selects the prompt for manual copying. To try the workflow in your own project, expand **Try a handoff without an agent** in the empty state: it gives you a copyable `add` command for your running app preview, then you can return and press **Refresh**. To explore AI QA Inbox without starting an app, run `npx ai-qa-inbox demo` from any folder; it uses a temporary queue and removes it when stopped with **Ctrl+C**.
 
 Prefer to try the review flow without an agent? Start your app's preview server, then add an entry from a second terminal. Replace the example URL with the actual page you want to review:
 
@@ -403,6 +405,7 @@ For projects with several agent integrations, `npx ai-qa-inbox init --update-all
   <li><strong><code>add</code></strong> — Add a change with automated check results and manual review steps, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit. JSON returns the result, entry ID, commit, and structured warnings.<br><code>--summary &lt;text&gt;</code> · <code>--url &lt;http(s)://…&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--checks-status passed|mixed|failed|not-run</code> + <code>--checks</code> or <code>--checks-file</code> · <code>--before-image &lt;path&gt;</code> + <code>--image &lt;path&gt;</code> or <code>--visuals-file &lt;path&gt;</code> · <code>--commit &lt;sha&gt;</code> + <code>--commit-url &lt;url&gt;</code> · <code>--git-context</code> · <code>--json</code></li>
   <li><strong><code>update</code></strong> — Correct an existing entry's preview URL, test notes, or automated check result without replacing screenshots or review state. JSON returns changed fields, structured warnings, and error codes.<br><code>--commit &lt;sha&gt;</code> · <code>--url &lt;url&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--checks-status</code> + <code>--checks</code> or <code>--checks-file</code> · <code>--json</code></li>
   <li><strong><code>capture</code></strong> — Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG.<br><code>--url &lt;http(s)://…&gt;</code> · <code>--output &lt;file.png&gt;</code> · <code>[options]</code></li>
+  <li><strong><code>demo</code></strong> — Explore a prefilled Inbox, sample preview, and before/after comparison in a temporary queue; stop with <code>Ctrl+C</code> to remove it.<br><code>--port &lt;port&gt;</code></li>
   <li><strong><code>serve</code></strong> — Open the local dashboard; if the default port is busy, use the next available one.<br><code>--port &lt;port&gt;</code></li>
   <li><strong><code>clear --dry-run</code></strong> — Count reviewed rows that would be removed.</li>
   <li><strong><code>clear</code></strong> — Remove reviewed rows; pending rows stay.</li>
@@ -415,6 +418,7 @@ For quick terminal guidance:
 - `npx ai-qa-inbox --help` — see the available commands.
 - `npx ai-qa-inbox doctor` — check setup; add `--previews` to check pending local preview links (the output omits query strings).
 - `npx ai-qa-inbox feedback` — read reviewer notes.
+- `npx ai-qa-inbox demo` — explore the Inbox before configuring a project; it leaves the current folder untouched.
 - `npx ai-qa-inbox add --help`, `npx ai-qa-inbox update --help`, or `npx ai-qa-inbox capture --help` — see command options and setup checks.
 - `npx ai-qa-inbox --version` — check the installed version.
 
@@ -426,7 +430,7 @@ For integrations, `add --json` and `update --json` return the resulting commit U
 
 <table>
   <tr><td><strong>NEEDS</strong><br>Node.js <strong>22.13+</strong>, which provides the built-in <code>node:sqlite</code> module.</td></tr>
-  <tr><td><strong>RUNS FROM</strong><br>Your project root, so the CLI finds the right inbox.</td></tr>
+  <tr><td><strong>RUNS FROM</strong><br>Use your project root for its inbox; <code>demo</code> works from any folder and keeps its sample queue temporary.</td></tr>
   <tr><td><strong>STAYS LOCAL</strong><br>No account or cloud sync. Dashboard binds to <code>127.0.0.1</code> and requests only its local server.</td></tr>
   <tr><td><strong>YOUR QUEUE</strong><br>Entries, screenshots, and reviewer feedback stay in <code>.ai-qa-inbox/queue.sqlite</code> in your project.</td></tr>
   <tr><td><strong>YOUR BROWSER</strong><br>Review preferences stay in this browser unless exported. Backups exclude search text and all queue data.</td></tr>

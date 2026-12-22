@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { createServer } from 'node:http';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { basename, dirname, extname, resolve } from 'node:path';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, dirname, extname, join, resolve } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
@@ -14,6 +15,7 @@ const help = `AI QA Inbox
   ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--commit-url <http(s)://…>] [--details <text> | --details-file <path>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
   ai-qa-inbox feedback [--commit <sha>] [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
+  ai-qa-inbox demo [--port <port>]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
 
@@ -110,6 +112,12 @@ Capture a preview using Playwright installed in the current project.
 
 Playwright is optional. Install it in this project with npm install --save-dev playwright;
 install its browser with npx playwright install chromium, or use --browser chrome.`,
+  demo: `Usage: ai-qa-inbox demo [--port <port>]
+
+Open a temporary, prefilled Inbox with a working sample preview and screenshot comparison.
+It does not create or change files in the current project. Press Ctrl+C to close it and
+remove the temporary queue.
+--port <port>  Use an exact port; 0 asks the operating system for one (default).`,
   serve: `Usage: ai-qa-inbox serve [--port <port>]
 
 Serve this project's local inbox on 127.0.0.1. The default port is 4317;
@@ -173,6 +181,7 @@ async function main() {
     update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
     feedback: { commit: { type: 'string' }, json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
+    demo: { port: { type: 'string', default: '0' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
   };
@@ -190,7 +199,7 @@ async function main() {
   try {
     entry = command === 'add' ? parseAdd(values) : null;
     update = command === 'update' ? parseUpdate(values) : null;
-    port = command === 'serve' ? parsePort(values.port) : null;
+    port = command === 'serve' || command === 'demo' ? parsePort(values.port) : null;
     screenshotOptions = command === 'capture' ? parseCapture(values) : null;
     doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
   } catch (error) { throw new CliError(error.message, 'input.invalid'); }
@@ -206,8 +215,11 @@ async function main() {
   }
 
   const { DatabaseSync } = await import('node:sqlite');
-  mkdirSync('.ai-qa-inbox', { recursive: true });
-  const db = new DatabaseSync('.ai-qa-inbox/queue.sqlite');
+  const demoDirectory = command === 'demo' ? mkdtempSync(join(tmpdir(), 'ai-qa-inbox-demo-')) : null;
+  if (demoDirectory) process.once('exit', () => rmSync(demoDirectory, { recursive: true, force: true }));
+  const queuePath = demoDirectory ? join(demoDirectory, '.ai-qa-inbox', 'queue.sqlite') : resolve('.ai-qa-inbox/queue.sqlite');
+  mkdirSync(dirname(queuePath), { recursive: true });
+  const db = new DatabaseSync(queuePath);
   db.exec(`
     PRAGMA busy_timeout = 5000;
     CREATE TABLE IF NOT EXISTS entries (
@@ -389,9 +401,11 @@ async function main() {
     console.log(`${values['dry-run'] ? 'Would remove' : 'Removed'} ${count} reviewed ${entry}.`);
   }
 
-  if (command === 'serve') {
+  if (command === 'demo') {
+    serve(db, port, { DatabaseSync, queuePath, demoDirectory, projectName: 'AI QA Inbox demo', demo: true });
+  } else if (command === 'serve') {
     const portWasProvided = tokens.some(token => token.kind === 'option' && token.name === 'port');
-    serve(db, port, { fallback: !portWasProvided, DatabaseSync });
+    serve(db, port, { fallback: !portWasProvided, DatabaseSync, queuePath });
   } else {
     db.close();
   }
@@ -1189,6 +1203,26 @@ function transaction(db, action) {
   }
 }
 
+const demoPreviewHtml = `<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Northstar · sample profile</title><style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#14251e;font:16px/1.5 system-ui,sans-serif}main{max-width:760px;margin:9vh auto;padding:24px}
+header{color:#587064;font-size:14px;letter-spacing:.08em;text-transform:uppercase}article{display:flex;align-items:center;gap:24px;margin-top:18px;padding:32px;background:white;border:1px solid #dfe7e2;border-radius:20px;box-shadow:0 12px 40px #17382710}
+.avatar{display:grid;place-items:center;flex:0 0 84px;height:84px;border-radius:50%;background:#c9e8d8;color:#175439;font-size:27px;font-weight:700}h1{margin:0 0 4px;font-size:28px;line-height:1.15}p{margin:0;color:#586b61}.tag{display:inline-block;margin-top:14px;padding:5px 10px;border-radius:99px;background:#e8f4ec;color:#286043;font-size:13px}
+button{margin-left:auto;align-self:center;border:0;border-radius:11px;background:#17644a;color:white;padding:13px 18px;font:inherit;font-weight:650}@media(max-width:520px){main{margin:5vh auto;padding:18px}article{align-items:flex-start;flex-wrap:wrap;padding:22px}.avatar{flex-basis:64px;height:64px}h1{font-size:23px}button{margin:0;width:100%}}
+</style><main><header>Northstar · people</header><article><div class="avatar" aria-hidden="true">JM</div><div><h1>Jordan Morgan</h1><p>Product designer · Amsterdam</p><span class="tag">Available for projects</span></div><button type="button">View profile</button></article></main></html>`;
+const demoBeforeImage = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#f1f3f2"/><rect x="90" y="86" width="460" height="226" rx="8" fill="#fff" stroke="#d7dfdb"/><circle cx="154" cy="150" r="32" fill="#c9e8d8"/><rect x="205" y="125" width="170" height="16" rx="4" fill="#283b32"/><rect x="205" y="153" width="125" height="10" rx="4" fill="#92a39a"/><rect x="125" y="207" width="110" height="34" rx="5" fill="#e6ece8"/><rect x="246" y="207" width="110" height="34" rx="5" fill="#e6ece8"/><rect x="407" y="126" width="105" height="36" rx="5" fill="#17644a"/><text x="128" y="285" fill="#73837a" font-family="Arial" font-size="14">Profile · before</text></svg>`);
+const demoAfterImage = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#f1f3f2"/><rect x="72" y="70" width="496" height="260" rx="20" fill="#fff" stroke="#d7dfdb"/><circle cx="144" cy="144" r="42" fill="#c9e8d8"/><text x="144" y="153" text-anchor="middle" fill="#175439" font-family="Arial" font-size="24" font-weight="700">JM</text><text x="205" y="132" fill="#283b32" font-family="Arial" font-size="24" font-weight="700">Jordan Morgan</text><text x="205" y="160" fill="#73837a" font-family="Arial" font-size="15">Product designer · Amsterdam</text><rect x="205" y="180" width="150" height="27" rx="13" fill="#e8f4ec"/><text x="218" y="198" fill="#286043" font-family="Arial" font-size="12">Available for projects</text><rect x="205" y="237" width="150" height="42" rx="10" fill="#17644a"/><text x="280" y="263" text-anchor="middle" fill="#fff" font-family="Arial" font-size="15" font-weight="700">View profile</text><text x="110" y="306" fill="#73837a" font-family="Arial" font-size="14">Profile · after</text></svg>`);
+
+function seedDemoEntry(db, origin) {
+  db.prepare(`INSERT INTO entries
+    (id, summary, url, details, image_mime, image_data, before_image_mime, before_image_data, image_label, created_at, checks_status, checks)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .run(randomUUID(), 'Make the profile card clearer on mobile', `${origin}/demo-preview`,
+      'Open the sample preview. Check that the name, availability, and main action are easy to scan at desktop and mobile widths.',
+      'image/svg+xml', demoAfterImage, 'image/svg+xml', demoBeforeImage, 'Profile card · desktop', Date.now(), 'passed', 'Visual review sample · ready to inspect');
+}
+
 function runDatabaseMaintenance(action, label) {
   try {
     return action();
@@ -1200,7 +1234,7 @@ function runDatabaseMaintenance(action, label) {
   }
 }
 
-function registerGracefulShutdown(server, db, timers, runtime = process, closeResources = () => {}) {
+function registerGracefulShutdown(server, db, timers, runtime = process, closeResources = () => {}, afterClose = () => {}) {
   let shuttingDown = false;
   const shutdown = () => {
     if (shuttingDown) return;
@@ -1209,6 +1243,7 @@ function registerGracefulShutdown(server, db, timers, runtime = process, closeRe
     closeResources();
     server.close(error => {
       db.close();
+      afterClose();
       if (error) {
         console.error(terminalText(`Could not close the AI QA Inbox server cleanly: ${error.message}`));
         runtime.exitCode = 1;
@@ -1220,17 +1255,16 @@ function registerGracefulShutdown(server, db, timers, runtime = process, closeRe
   runtime.once('SIGTERM', shutdown);
 }
 
-function serve(db, port, { fallback = false, DatabaseSync } = {}) {
+function serve(db, port, { fallback = false, DatabaseSync, queuePath = resolve('.ai-qa-inbox/queue.sqlite'), demoDirectory = null, projectName = basename(process.cwd()) || 'Project', demo = false } = {}) {
   let host = '';
   let origin = '';
   let activePort = port;
-  const projectName = basename(process.cwd()) || 'Project';
   const dashboardPath = new URL('./dashboard.html', import.meta.url);
   const escapeHtml = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   let dashboardMtime = -1;
   let dashboardState;
   const inboxEventClients = new Set();
-  const eventDb = new DatabaseSync(resolve('.ai-qa-inbox/queue.sqlite'), { readOnly: true });
+  const eventDb = new DatabaseSync(queuePath, { readOnly: true });
   eventDb.exec('PRAGMA busy_timeout = 5000');
   let observedDataVersion = eventDb.prepare('PRAGMA data_version').get().data_version;
   const broadcastInboxChange = () => {
@@ -1309,6 +1343,10 @@ function serve(db, port, { fallback = false, DatabaseSync } = {}) {
         const { revision } = getDashboardState();
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ revision }));
       }
+      if (demo && ['GET', 'HEAD'].includes(request.method) && request.url === '/demo-preview') {
+        response.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'");
+        return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(request.method === 'HEAD' ? undefined : demoPreviewHtml);
+      }
       const requestPath = new URL(request.url, origin).pathname;
       if (['GET', 'HEAD'].includes(request.method) && (requestPath === '/' || requestPath === '/settings')) {
         const { html, revision } = getDashboardState();
@@ -1354,7 +1392,7 @@ function serve(db, port, { fallback = false, DatabaseSync } = {}) {
       if (request.method === 'GET' && image) {
         const before = image[2] === 'before-image';
         const entry = db.prepare(`SELECT ${before ? 'before_image_mime AS image_mime, before_image_data AS image_data' : 'image_mime, image_data'} FROM entries WHERE id = ?`).get(image[1]);
-        if (!entry?.image_data?.length || !['image/png', 'image/jpeg', 'image/webp'].includes(entry.image_mime)) return response.writeHead(404).end();
+        if (!entry?.image_data?.length || !['image/png', 'image/jpeg', 'image/webp', ...(demo ? ['image/svg+xml'] : [])].includes(entry.image_mime)) return response.writeHead(404).end();
         return response.writeHead(200, {
           'Content-Type': entry.image_mime,
           'Content-Length': entry.image_data.length,
@@ -1557,7 +1595,7 @@ function serve(db, port, { fallback = false, DatabaseSync } = {}) {
     for (const client of inboxEventClients) client.end();
     inboxEventClients.clear();
     eventDb.close();
-  });
+  }, () => { if (demoDirectory) rmSync(demoDirectory, { recursive: true, force: true }); });
   server.on('error', error => {
     if (fallback && error.code === 'EADDRINUSE' && activePort < 65535) {
       console.warn(`Port ${activePort} is already in use; trying ${activePort + 1}.`);
@@ -1571,6 +1609,7 @@ function serve(db, port, { fallback = false, DatabaseSync } = {}) {
     clearInterval(inboxEventHeartbeat);
     eventDb.close();
     db.close();
+    if (demoDirectory) rmSync(demoDirectory, { recursive: true, force: true });
     process.exitCode = 1;
   });
   server.listen(activePort, '127.0.0.1', () => {
@@ -1578,7 +1617,9 @@ function serve(db, port, { fallback = false, DatabaseSync } = {}) {
     activePort = typeof address === 'object' && address ? address.port : activePort;
     host = `127.0.0.1:${activePort}`;
     origin = `http://${host}`;
-    console.log(`AI QA Inbox: ${origin}/`);
+    if (demo) seedDemoEntry(db, origin);
+    console.log(`AI QA Inbox${demo ? ' demo' : ''}: ${origin}/`);
+    if (demo) console.log('Temporary queue · press Ctrl+C to close; your project is untouched.');
   });
 }
 
