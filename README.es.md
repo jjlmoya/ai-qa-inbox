@@ -51,7 +51,7 @@ npx ai-qa-inbox serve
 <table>
   <tr>
     <td width="50%" valign="top"><strong>01 → 04 / LA MESA DE REVISIÓN</strong><br><a href="#01--empezar">Empezar</a> · <a href="#02--el-ciclo-de-revisión">Seguir una entrega</a> · <a href="#03--configura-la-bandeja-a-tu-gusto">Configurar la bandeja</a> · <a href="#04--comparar-sin-perder-el-contexto">Comparar píxeles</a></td>
-    <td width="50%" valign="top"><strong>05 → 06 / LA GUÍA DE CAMPO</strong><br><a href="#05--conecta-tu-agente">Enseñar al agente</a> · <a href="#06--comandos-requisitos-y-privacidad">Usar el CLI</a> · <a href="docs/commands.md">Ver todos los comandos</a> · <a href="docs/troubleshooting.md">Resolver problemas</a></td>
+    <td width="50%" valign="top"><strong>05 → 06 / LA GUÍA DE CAMPO</strong><br><a href="#05--conecta-tu-agente">Enseñar al agente</a> · <a href="#06--comandos-requisitos-y-privacidad">Usar el CLI</a> · <a href="docs/commands.es.md">Ver todos los comandos</a> · <a href="docs/troubleshooting.es.md">Resolver problemas</a></td>
   </tr>
 </table>
 
@@ -386,7 +386,7 @@ Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init -
 
 ## 06 / Comandos, requisitos y privacidad
 
-<p>La <a href="docs/commands.md">referencia de comandos</a> documenta cada opción. El CLI incluye <code>init</code>, <code>doctor</code>, <code>feedback</code>, <code>add</code>, <code>update</code>, <code>capture</code>, <code>demo</code>, <code>serve</code> y <code>clear</code>.</p>
+<p>La <a href="docs/commands.es.md">referencia de comandos</a> documenta cada opción. El CLI incluye <code>init</code>, <code>doctor</code>, <code>feedback</code>, <code>add</code>, <code>update</code>, <code>capture</code>, <code>demo</code>, <code>serve</code> y <code>clear</code>.</p>
 
 <table>
   <tr><th align="left" width="23%">AYUDA EN TERMINAL</th><td><code>npx ai-qa-inbox --help</code><br><code>npx ai-qa-inbox doctor</code><br><code>npx ai-qa-inbox feedback --commit &lt;sha&gt;</code><br><code>npx ai-qa-inbox add --help</code><br><code>npx ai-qa-inbox update --help</code><br><code>npx ai-qa-inbox capture --help</code><br><code>npx ai-qa-inbox --version</code></td></tr>
@@ -405,7 +405,7 @@ Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init -
 
 <p align="center"><strong>Sin cuenta · sin nube · sin dependencias de ejecución</strong></p>
 
-Consulta la [guía de comandos](docs/commands.md) y la [solución de problemas](docs/troubleshooting.md). Las incidencias y pull requests son bienvenidas; el flujo de desarrollo y publicación está en [Contributing](CONTRIBUTING.md). CI ejecuta pruebas en Linux, Windows y macOS con Node.js 22.13 y 24, comprobaciones visuales y una prueba del paquete instalado. CI no publica npm; la publicación se verifica al crear una release.
+Consulta la [guía de comandos](docs/commands.es.md) y la [solución de problemas](docs/troubleshooting.es.md). Las incidencias y pull requests son bienvenidas; el flujo de desarrollo y publicación está en [Contributing](CONTRIBUTING.md). CI ejecuta pruebas en Linux, Windows y macOS con Node.js 22.13 y 24, comprobaciones visuales y una prueba del paquete instalado. CI no publica npm; la publicación se verifica al crear una release.
 
 ---
 

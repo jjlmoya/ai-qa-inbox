@@ -95,7 +95,7 @@ test('primary Inbox text colors keep readable contrast against their surfaces', 
 });
 
 test('reader-facing Markdown keeps its local links valid', () => {
-  for (const relativePath of ['README.md', 'README.es.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/troubleshooting.md', 'skills/ai-qa-inbox/SKILL.md']) {
+  for (const relativePath of ['README.md', 'README.es.md', 'CONTRIBUTING.md', 'CHANGELOG.md', 'docs/commands.md', 'docs/commands.es.md', 'docs/troubleshooting.md', 'docs/troubleshooting.es.md', 'skills/ai-qa-inbox/SKILL.md']) {
     const markdownPath = join(root, relativePath);
     const markdown = readFileSync(markdownPath, 'utf8');
     for (const match of markdown.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)) {
