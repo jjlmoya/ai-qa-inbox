@@ -2,6 +2,10 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## Unreleased
+
+- Docs: align the English agent setup and troubleshooting guides with the supported shared and native skill folders.
+
 ## [0.25.0] - 2026-12-22
 
 ### Improved
