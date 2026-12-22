@@ -63,7 +63,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--url` | Yes | Absolute `http:` or `https:` URL for the running change; embedded usernames and passwords are rejected |
 | `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in the entry and the comparison viewer's collapsed notes disclosure; if omitted, the CLI warns but still saves the handoff |
 | `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
-| `--preview-start-command` | No | Exact one-line command to copy if the local preview server stops; do not include credentials. Existing `Preview start command: …` notes remain supported. |
+| `--preview-start-command` | No | Exact one-line command stored separately from reviewer notes and shown to copy if the local preview server stops; do not include credentials. Existing `Preview start command: …` notes are moved into this field when the queue opens. |
 | `--checks-status` | No | Visible automated check result: `passed`, `mixed`, `failed`, or `not-run` |
 | `--checks` | No | Exact automated commands and outcomes (up to 1,000 characters); requires `--checks-status`, except `not-run` must omit it |
 | `--checks-file` | No | Read automated commands and outcomes from a file instead of `--checks` |
@@ -77,7 +77,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 
 Use `--checks-status` and `--checks` to put the automated result on the row and record exact commands. Use `--checks-status not-run` to make that explicit. Keep the reviewer's manual steps in `--details`. If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` checks with `HEAD` and retries once with a one-byte-range `GET` if `HEAD` is unsupported. It prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
 
-If the reviewer may need to restart a local preview, pass its exact command with `--preview-start-command "npm run dev -- --host 127.0.0.1"`. The command is shown in the recovery panel if the preview fails, with a copy action; the Inbox never runs it. Existing handoffs can set or replace it with `ai-qa-inbox update --commit <sha> --preview-start-command "<exact command>"`; pass an empty value to clear it. Do not invent a command or include credentials.
+If the reviewer may need to restart a local preview, pass its exact command with `--preview-start-command "npm run dev -- --host 127.0.0.1"`. It is stored separately from the reviewer's test notes and shown in the recovery panel if the preview fails, with a copy action; the Inbox never runs it. Existing handoffs can set or replace it with `ai-qa-inbox update --commit <sha> --preview-start-command "<exact command>"`; pass an empty value to clear it. Do not invent a command or include credentials.
 
 The saved status is reported by the agent; AI QA Inbox does not run or verify the listed commands.
 

@@ -179,17 +179,18 @@ test('Agent Skill documents the add and update JSON fields', () => {
   assert.match(skill, /The Inbox shows it in preview recovery and offers to copy it; it never runs the command/);
 });
 
-test('preview start commands use the dedicated recovery line', () => {
+test('preview start commands use a separate field and preserve legacy note lines', () => {
   const dashboard = readDashboard();
-  const start = dashboard.indexOf('function previewStartCommand(details)');
+  const start = dashboard.indexOf('function previewStartCommand(command, details)');
   const end = dashboard.indexOf('\n    function updatePreviewCheckAvailability', start);
   assert.ok(start >= 0 && end > start);
   const previewStartCommand = runInNewContext(`${dashboard.slice(start, end)}\npreviewStartCommand`, {});
 
-  assert.equal(previewStartCommand('Check the page.\nPreview start command: npm run dev -- --host 127.0.0.1'), 'npm run dev -- --host 127.0.0.1');
-  assert.equal(previewStartCommand('Preview start command:   npm run dev   \r\n'), 'npm run dev');
-  assert.equal(previewStartCommand('Check the page. Preview start command: npm run dev'), '');
-  assert.equal(previewStartCommand('Preview start command:'), '');
+  assert.equal(previewStartCommand('', 'Check the page.\nPreview start command: npm run dev -- --host 127.0.0.1'), 'npm run dev -- --host 127.0.0.1');
+  assert.equal(previewStartCommand('', 'Preview start command:   npm run dev   \r\n'), 'npm run dev');
+  assert.equal(previewStartCommand('npm run preview', 'Check the page.'), 'npm run preview');
+  assert.equal(previewStartCommand('', 'Check the page. Preview start command: npm run dev'), '');
+  assert.equal(previewStartCommand('', 'Preview start command:'), '');
 });
 
 test('package smoke test resolves the install from its current working directory', () => {
@@ -204,10 +205,11 @@ test('package smoke test resolves the install from its current working directory
   );
 });
 
-function addEntry(summary, commit, image, beforeImage) {
+function addEntry(summary, commit, image, beforeImage, extraArgs = []) {
   const args = [cli, 'add', '--summary', summary, '--url', 'http://127.0.0.1:4317/', '--commit', commit];
   if (image) args.push('--image', image);
   if (beforeImage) args.push('--before-image', beforeImage);
+  args.push(...extraArgs);
   execFileSync(process.execPath, args, {
     cwd: project,
     stdio: 'pipe',
@@ -1970,7 +1972,7 @@ test('Markdown export matches the filtered order and safely fences test notes', 
     }
   }
   const entries = [
-    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', checks_status: 'mixed', checks: 'npm test — passed; npm run visual — failed', review_feedback: 'Check the mobile panel and ```popover```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', created_at: 2_000, visuals: [] },
+    { summary: 'Profile | card*', details: 'Check `label` and ```sample```.', preview_start_command: 'npm run dev -- --host 127.0.0.1', checks_status: 'mixed', checks: 'npm test — passed; npm run visual — failed', review_feedback: 'Check the mobile panel and ```popover```.', url: 'http://localhost:3000/profile/new?tab=overview&access_token=preview-secret&pwd=query-password&jwt=query-jwt#state=fragment-secret&mode=compact&code_verifier=fragment-verifier&private_key=fragment-key', reviewed: 0, commit_ref: 'abc123', commit_url: 'https://github.com/example/repo/commit/abc123?api_key=commit-secret', created_at: 2_000, visuals: [] },
     { summary: 'Profile button', details: 'Confirm success.', url: 'http://localhost:3000/profile/old', reviewed: 0, commit_ref: '', commit_url: '', created_at: 1_000, visuals: [] },
     { summary: 'Profile archived', details: '', url: 'http://localhost:3000/profile/archive', reviewed: 1, commit_ref: '', commit_url: '', visuals: [] },
   ];
@@ -1998,6 +2000,7 @@ test('Markdown export matches the filtered order and safely fences test notes', 
   assert.match(report, /Order: Oldest first/);
   assert.match(report, /- Automated checks: mixed results/);
   assert.match(report, /- Check commands: npm test — passed; npm run visual — failed/);
+  assert.match(report, /- Preview restart command: `npm run dev -- --host 127\.0\.0\.1`/);
   assert.match(report, /- Added: 1970-01-01T00:00:01\.000Z/);
   assert.match(report, /Filter: To review/);
   assert.match(report, /Search: "profile"/);
@@ -2158,7 +2161,7 @@ after(async () => {
 });
 
 test('delete and reviewed cleanup require same-origin action headers', async () => {
-  addEntry('Individual delete fixture', 'test-delete-fixture');
+  addEntry('Individual delete fixture', 'test-delete-fixture', undefined, undefined, ['--preview-start-command', 'npm run dev']);
   const page = await fetchWithContext(origin);
   assert.equal(page.status, 200);
   assert.equal(page.headers.get('x-ai-qa-inbox-version'), JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version);
@@ -2269,6 +2272,7 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   });
   assert.equal(restored.status, 204);
   assert.equal((await list())[0].summary, 'Individual delete fixture');
+  assert.equal((await list())[0].preview_start_command, 'npm run dev');
   assert.equal((await fetchWithContext(`${origin}/undo-delete`)).status, 404);
   assert.equal((await fetchWithContext(`${origin}/undo-delete/${token}`, {
     method: 'POST', headers: { Origin: origin, 'X-QA-Action': 'undo-delete' },
@@ -2539,9 +2543,13 @@ test('add warns about a broken local preview without blocking the inbox entry', 
   const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
   assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 10);
   assert.equal(database.prepare('SELECT details FROM entries WHERE commit_ref = ?').get('test-preview-head-unsupported').details,
-    'Open the route.\nPreview start command: npm run dev -- --host 127.0.0.1');
+    'Open the route.');
+  assert.equal(database.prepare('SELECT preview_start_command FROM entries WHERE commit_ref = ?').get('test-preview-head-unsupported').preview_start_command,
+    'npm run dev -- --host 127.0.0.1');
   assert.equal(database.prepare('SELECT details FROM entries WHERE commit_ref = ?').get('test-preview-command-only').details,
-    'Preview start command: npm run dev');
+    '');
+  assert.equal(database.prepare('SELECT preview_start_command FROM entries WHERE commit_ref = ?').get('test-preview-command-only').preview_start_command,
+    'npm run dev');
   database.close();
 });
 
@@ -2588,7 +2596,8 @@ test('update repairs a preview by commit while preserving screenshots, review st
   let updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.url, updatedUrl);
   assert.equal(updated.commit_url, 'https://github.com/acme/widget/commit/current');
-  assert.equal(updated.details, 'Check the current page.\nPreview start command: npm run dev -- --host 127.0.0.1');
+  assert.equal(updated.details, 'Check the current page.');
+  assert.equal(updated.preview_start_command, 'npm run dev -- --host 127.0.0.1');
   assert.equal(updated.reviewed, 1, 'Updating handoff details must preserve the review mark.');
   assert.equal(updated.review_feedback, 'Keep the focused capture.');
 
@@ -2611,7 +2620,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.equal(jsonUpdate.id, entry.id);
   assert.equal(jsonUpdate.commit, 'test-update-preview');
   assert.equal(jsonUpdate.commitUrl, '');
-  assert.deepEqual(jsonUpdate.updated, ['url', 'details']);
+  assert.deepEqual(jsonUpdate.updated, ['url', 'details', 'preview_start_command']);
   assert.deepEqual(jsonUpdate.warnings.map(({ code, severity, remediation }) => ({ code, severity, remediation: Boolean(remediation) })), [
     { code: 'preview_unavailable', severity: 'FAIL', remediation: true },
   ]);
@@ -2619,24 +2628,35 @@ test('update repairs a preview by commit while preserving screenshots, review st
   const clearStartCommand = JSON.parse(execFileSync(process.execPath, [
     cli, 'update', '--commit', 'test-update-preview', '--preview-start-command', '', '--json',
   ], { cwd: project, encoding: 'utf8' }));
-  assert.deepEqual(clearStartCommand.updated, ['details']);
+  assert.deepEqual(clearStartCommand.updated, ['preview_start_command']);
   assert.deepEqual(clearStartCommand.warnings, []);
   updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.details, 'Check the current page.');
+  assert.equal(updated.preview_start_command, '');
 
   const setStartCommandOnly = JSON.parse(execFileSync(process.execPath, [
     cli, 'update', '--commit', 'test-update-preview', '--preview-start-command', 'npm run preview -- --host 127.0.0.1', '--json',
   ], { cwd: project, encoding: 'utf8' }));
-  assert.deepEqual(setStartCommandOnly.updated, ['details']);
+  assert.deepEqual(setStartCommandOnly.updated, ['preview_start_command']);
   updated = (await list()).find(item => item.id === entry.id);
-  assert.equal(updated.details, 'Check the current page.\nPreview start command: npm run preview -- --host 127.0.0.1');
+  assert.equal(updated.details, 'Check the current page.');
+  assert.equal(updated.preview_start_command, 'npm run preview -- --host 127.0.0.1');
 
   const clearCommandOnly = JSON.parse(execFileSync(process.execPath, [
     cli, 'update', '--commit', 'test-update-preview', '--preview-start-command', '', '--json',
   ], { cwd: project, encoding: 'utf8' }));
-  assert.deepEqual(clearCommandOnly.updated, ['details']);
+  assert.deepEqual(clearCommandOnly.updated, ['preview_start_command']);
   updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.details, 'Check the current page.');
+  assert.equal(updated.preview_start_command, '');
+
+  const legacyNotes = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--details', 'Check the route.\nPreview start command: npm run legacy-preview', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.deepEqual(legacyNotes.updated, ['details', 'preview_start_command']);
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.details, 'Check the route.');
+  assert.equal(updated.preview_start_command, 'npm run legacy-preview');
 
   const clearedNotes = execFileSync(process.execPath, [cli, 'update', '--commit', 'test-update-preview', '--details', ''], {
     cwd: project, encoding: 'utf8',
@@ -2644,6 +2664,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.match(clearedNotes, /WARN No test steps are saved on this handoff\. Add --details or --details-file so the reviewer knows what to check/);
   updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.details, '', 'An empty --details value clears the existing notes.');
+  assert.equal(updated.preview_start_command, 'npm run legacy-preview', 'Clearing reviewer notes must preserve the separate preview restart command.');
   assert.equal(updated.url, updatedUrl, 'Updating notes alone must preserve the preview URL.');
   assert.equal(updated.reviewed, 1);
   assert.equal(updated.review_feedback, 'Keep the focused capture.');
@@ -3098,9 +3119,17 @@ test('upgrades an existing queue schema without losing entries', () => {
       commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
       image_mime TEXT NOT NULL, image_data BLOB
     );
-    INSERT INTO entries (id, summary, url, commit_ref, commit_url, reviewed, details)
-    VALUES ('legacy-entry', 'Existing queued change', 'http://127.0.0.1:4317/', 'legacy-commit', '', 0, 'Keep this note.');
   `);
+  database.prepare(`INSERT INTO entries (id, summary, url, commit_ref, commit_url, reviewed, details)
+    VALUES (?, ?, ?, ?, ?, ?, ?)`).run(
+    'legacy-entry', 'Existing queued change', 'http://127.0.0.1:4317/', 'legacy-commit', '', 0,
+    'Keep this note.\nPreview start command: npm run legacy-preview -- --host 127.0.0.1',
+  );
+  database.prepare(`INSERT INTO undo_entry (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+    1, 'legacy-token', Date.now(), 'legacy-undo', 'Deleted queued change', 'http://127.0.0.1:4317/', null, '', 0,
+    'Keep undo note.\nPreview start command: npm run undo-preview', '', null,
+  );
   database.close();
 
   const beforePath = join(legacyProject, 'before.png');
@@ -3115,13 +3144,14 @@ test('upgrades an existing queue schema without losing entries', () => {
 
   const upgraded = new DatabaseSync(join(queueDirectory, 'queue.sqlite'));
   try {
-    const entries = upgraded.prepare('SELECT summary, details, before_image_data, image_data, image_label, review_feedback, created_at, checks_status, checks FROM entries ORDER BY rowid').all();
+    const entries = upgraded.prepare('SELECT summary, details, preview_start_command, before_image_data, image_data, image_label, review_feedback, created_at, checks_status, checks FROM entries ORDER BY rowid').all();
     const entryColumns = upgraded.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
     const undoColumns = upgraded.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
     const visualTables = upgraded.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('entry_visuals', 'undo_visuals')").all().map(row => row.name);
     assert.equal(entries.length, 2);
     assert.equal(entries[0].summary, 'Existing queued change');
     assert.equal(entries[0].details, 'Keep this note.');
+    assert.equal(entries[0].preview_start_command, 'npm run legacy-preview -- --host 127.0.0.1');
     assert.equal(entries[0].image_label, 'Before / after');
     assert.equal(entries[0].review_feedback, '');
     assert.equal(entries[0].checks_status, '');
@@ -3143,6 +3173,9 @@ test('upgrades an existing queue schema without losing entries', () => {
     assert.ok(entryColumns.includes('preview_checked_at'));
     assert.ok(undoColumns.includes('preview_status'));
     assert.ok(undoColumns.includes('preview_checked_at'));
+    const legacyUndo = upgraded.prepare('SELECT details, preview_start_command FROM undo_entry WHERE slot = 1').get();
+    assert.equal(legacyUndo.details, 'Keep undo note.');
+    assert.equal(legacyUndo.preview_start_command, 'npm run undo-preview');
     assert.deepEqual(visualTables.sort(), ['entry_visuals', 'undo_visuals']);
   } finally {
     upgraded.close();
