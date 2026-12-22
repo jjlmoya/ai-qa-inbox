@@ -122,8 +122,8 @@ test('English and Spanish support guides keep their CLI coverage aligned', () =>
   assert.match(spanishCommands, /Es una comprobación de toda la cola, por lo que un servidor detenido de una entrega antigua/);
   assert.match(englishCommands, /`add` or `update` checks only the supplied local URL/);
   assert.match(spanishCommands, /`add` o `update` comprueba únicamente la URL local indicada/);
-  assert.match(englishTroubleshooting, /select the preview badge on that handoff to check just its URL/);
-  assert.match(spanishTroubleshooting, /selecciona la insignia de preview de esa entrega para comprobar solo su URL/);
+  assert.match(englishTroubleshooting, /If that handoff already has a preview badge, select it to check just its URL\. For a first check, choose \*\*Check previews\*\*/);
+  assert.match(spanishTroubleshooting, /Si esa entrega ya tiene una insignia de preview, selecciónala para comprobar solo su URL\. Para la primera comprobación, pulsa \*\*Comprobar previews\*\*/);
   assert.match(englishTroubleshooting, /it checks the whole queue, so an older stopped server/);
   assert.match(spanishTroubleshooting, /revisa toda la cola, así que también puede señalar un servidor detenido/);
 });

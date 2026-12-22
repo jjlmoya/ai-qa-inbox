@@ -6,7 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
-- Keep an offline preview from an older handoff from blocking a new agent handoff; document per-entry checks for handoffs and reserve `doctor --previews` for queue-wide audits.
+- Keep an offline preview from an older handoff from blocking a new agent handoff; distinguish the first visible batch check, per-entry rechecks, and queue-wide `doctor --previews` audits.
 
 ## [0.29.0] - 2026-12-22
 
