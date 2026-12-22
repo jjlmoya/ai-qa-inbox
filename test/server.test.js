@@ -479,7 +479,10 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(doctorHelp, /flag wildcard bind addresses/);
   assert.match(doctorHelp, /optional Playwright\/Chromium capture setup and queue integrity/);
   assert.match(doctorHelp, /Unreachable routes and most HTTP errors fail/);
-  assert.match(doctorHelp, /HTTP 401\/403, redirects, and 405\/501 are warnings/);
+  assert.match(doctorHelp, /HTTP 401\/403, redirects, and previews that reject both checks are warnings/);
+  assert.match(doctorHelp, /retry once with a one-byte-range GET/);
+  const addHelp = execFileSync(process.execPath, [cli, 'add', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(addHelp, /if HEAD is unsupported, the CLI retries with a one-byte-range GET/);
   assert.match(doctorHelp, /--json\s+Include stable check codes and optional recovery steps in the JSON output/);
   const demoHelp = execFileSync(process.execPath, [cli, 'demo', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(demoHelp, /temporary, prefilled Inbox with a working sample preview and screenshot comparison/);
@@ -2414,10 +2417,14 @@ test('add reminds the agent to include test steps without blocking the handoff',
 test('add warns about a broken local preview without blocking the inbox entry', async () => {
   const fixture = join(project, 'preview-health-fixture');
   mkdirSync(fixture);
+  const fallbackRequests = [];
   const preview = createServer((request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
+    if (request.method === 'GET') fallbackRequests.push({ path, range: request.headers.range, accept: request.headers.accept });
     if (path === '/redirect') response.writeHead(302, { Location: '/' }).end();
-    else response.writeHead({ '/missing': 404, '/private': 401, '/head-unsupported': 405 }[path] || 200).end();
+    else if (path === '/head-unsupported' && request.method === 'HEAD') response.writeHead(405).end();
+    else if (path === '/methods-unsupported') response.writeHead(request.method === 'HEAD' ? 501 : 405).end();
+    else response.writeHead({ '/missing': 404, '/private': 401 }[path] || 200).end();
   });
   await new Promise((resolve, reject) => {
     preview.once('error', reject);
@@ -2463,7 +2470,11 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     }]);
     assert.match(await add('/private', 'test-preview-auth'), /WARN Local preview returned HTTP 401/);
     assert.match(await add('/redirect', 'test-preview-redirect'), /WARN Local preview redirected/);
-    assert.match(await add('/head-unsupported', 'test-preview-head-unsupported'), /WARN Local preview returned HTTP 405/);
+    const headFallback = await add('/head-unsupported', 'test-preview-head-unsupported');
+    assert.match(headFallback, /Added to the QA inbox/);
+    assert.doesNotMatch(headFallback, /WARN Local preview/);
+    assert.ok(fallbackRequests.some(request => request.path === '/head-unsupported' && request.range === 'bytes=0-0' && request.accept === 'text/html'));
+    assert.match(await add('/methods-unsupported', 'test-preview-methods-unsupported'), /WARN Local preview returned HTTP 405/);
     await add('/?token=qa-secret-must-not-appear', 'test-preview-private-query');
 
     const queuedChecks = await runCli('doctor', '--previews');
@@ -2472,7 +2483,8 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     assert.match(queuedChecks.output, new RegExp(`FAIL Local preview http://127\\.0\\.0\\.1:${port}/missing for .*Local preview returned HTTP 404\\. Check the route`));
     assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/private for .*Local preview returned HTTP 401/);
     assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/redirect for .*redirected/);
-    assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/head-unsupported for .*Local preview returned HTTP 405/);
+    assert.match(queuedChecks.output, new RegExp(`PASS Local preview http://127\\.0\\.0\\.1:${port}/head-unsupported for Check local preview: responded successfully\\.`));
+    assert.match(queuedChecks.output, /WARN Local preview http:\/\/127\.0\.0\.1:\d+\/methods-unsupported for .*Local preview returned HTTP 405/);
     assert.doesNotMatch(queuedChecks.output, /qa-secret-must-not-appear/);
     const queuedChecksJson = await runCli('doctor', '--previews', '--json');
     assert.equal(queuedChecksJson.code, 1);
@@ -2494,7 +2506,7 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     assert.equal(diagnostics.status, 'warning');
     assert.equal(diagnostics.summary.warn, diagnostics.checks.filter(check => check.status === 'warn').length);
     assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.code === 'preview.authentication_required' && check.remediation.includes('reviewer')));
-    assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.code === 'preview.head_unsupported' && check.remediation.includes('HEAD checks')));
+    assert.ok(diagnostics.checks.some(check => check.status === 'warn' && check.code === 'preview.head_unsupported' && check.remediation.includes('both lightweight health-check methods')));
     assert.doesNotMatch(warningOnlyJson.output, /qa-secret-must-not-appear/);
   } finally {
     await new Promise((resolve, reject) => preview.close(error => error ? reject(error) : resolve()));
@@ -2515,7 +2527,7 @@ test('add warns about a broken local preview without blocking the inbox entry', 
   assert.doesNotMatch(allChecks.output, /example\.test/);
   assert.match(allChecks.output, /FAIL Local preview http:\/\/0\.0\.0\.0:4321\/ for Wildcard preview: Preview URL uses a wildcard bind address/);
   const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
-  assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 8);
+  assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 9);
   database.close();
 });
 

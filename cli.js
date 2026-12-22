@@ -52,7 +52,8 @@ Also check optional Playwright/Chromium capture setup and queue integrity.
              Must be the root URL on 127.0.0.1, localhost, or [::1].
 --previews   Check pending local preview links; flag wildcard bind addresses.
              External hosts are skipped. Unreachable routes and most HTTP errors fail.
-             HTTP 401/403, redirects, and 405/501 are warnings.
+             If HEAD is unsupported, retry once with a one-byte-range GET.
+             HTTP 401/403, redirects, and previews that reject both checks are warnings.
 --json       Include stable check codes and optional recovery steps in the JSON output.
 This command is read-only; it never creates or changes project files.`,
   add: `Usage: ai-qa-inbox add --summary <text> --url <http(s)://…> [options]
@@ -75,7 +76,7 @@ Options:
 --git-context          Snapshot the branch, base-to-HEAD paths, and line counts (never source code)
 --json                 Print the result and structured warnings with recovery steps
 
-Local preview URLs get a brief reachability check; warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
+Local preview URLs get a brief reachability check; if HEAD is unsupported, the CLI retries with a one-byte-range GET. Warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
   update: `Usage: ai-qa-inbox update --commit <sha> [options]
 
 Update an existing inbox change without replacing its screenshots or review state.
@@ -93,7 +94,8 @@ Options:
 --json                 Print the update result and structured warnings for agents
 
 Provide at least one of --url or --details. Local preview URLs get a brief reachability check;
-warnings do not block the update. If the handoff has no test steps, the CLI warns but still saves it.`,
+if HEAD is unsupported, the CLI retries with a one-byte-range GET. Warnings do not block the update.
+If the handoff has no test steps, the CLI warns but still saves it.`,
   feedback: `Usage: ai-qa-inbox feedback [--commit <sha>] [--json]
 
 Read reviewer feedback on pending inbox changes in this project.
@@ -1093,11 +1095,20 @@ async function checkLocalPreview(value) {
   }
   if (!isLocalPreview(url)) return { severity: 'PASS', code: 'preview.external_skipped', message: 'external preview was not checked.' };
   try {
-    const response = await fetch(url, {
+    let response = await fetch(url, {
       method: 'HEAD',
       redirect: 'manual',
       signal: AbortSignal.timeout(1_500),
     });
+    if ([405, 501].includes(response.status)) {
+      await response.body?.cancel();
+      response = await fetch(url, {
+        method: 'GET',
+        headers: { Range: 'bytes=0-0', Accept: 'text/html' },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(1_500),
+      });
+    }
     const status = response.status;
     await response.body?.cancel();
     if ([401, 403, 405, 501].includes(status)) {
@@ -1108,7 +1119,7 @@ async function checkLocalPreview(value) {
         message: `Local preview returned HTTP ${status}; confirm it opens for the reviewer.`,
         remediation: authenticationRequired
           ? 'Open the preview in the browser with the reviewer’s expected sign-in state and confirm the page loads.'
-          : 'Open the preview in the reviewer’s browser and confirm the page loads; this server does not support HEAD checks.',
+          : 'Open the preview in the reviewer’s browser and confirm the page loads; this server rejected both lightweight health-check methods.',
       };
     }
     if (status >= 400) return { severity: 'FAIL', code: 'preview.http_error', message: `Local preview returned HTTP ${status}. Check the route before handing it to QA.`, remediation: 'Start the app server, correct the preview route, and verify that it returns a successful response.' };
