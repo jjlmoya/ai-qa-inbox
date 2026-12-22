@@ -20,7 +20,13 @@
 
 </div>
 
-<blockquote><strong>¿Quieres entrar ya?</strong> Node.js 22.13 o posterior. Desde la carpeta de tu proyecto, copia este recorrido completo:</blockquote>
+<blockquote><strong>Prueba el flujo antes de añadirlo a tu proyecto.</strong> Ejecuta una muestra completa desde cualquier carpeta. Pulsa <strong>Ctrl+C</strong> para cerrar la demo y eliminar su cola temporal; no se modifican archivos del proyecto.</blockquote>
+
+```sh
+npx ai-qa-inbox demo
+```
+
+<blockquote><strong>¿Listo para usarlo en tu proyecto?</strong> Node.js 22.13 o posterior. Desde la carpeta de tu proyecto, copia este recorrido completo:</blockquote>
 
 ```sh
 npm install --save-dev ai-qa-inbox
@@ -28,8 +34,6 @@ npx ai-qa-inbox init
 npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
-
-¿Quieres ver la bandeja antes de configurar tu proyecto? Ejecuta `npx ai-qa-inbox demo` desde cualquier carpeta: no requiere configuración y no toca los archivos del proyecto.
 
 <p align="center"><a href="#01--empezar"><strong>Qué hace cada paso ↓</strong></a>　·　<a href="#02--el-ciclo-de-revisión">Ver primero cómo funciona ↗</a></p>
 
@@ -401,7 +405,7 @@ El botón **Copiar instrucciones para el agente** de la bandeja vacía también 
 
 Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init --update-all-skills` para actualizarlas de una vez. Este comando reemplaza las personalizaciones locales dentro de esos archivos; revísalas antes.
 
-## 06 / Comandos, requisitos y privacidad
+## 06 / Comandos
 
 <p>La <a href="docs/commands.es.md">referencia de comandos</a> documenta cada opción. El CLI incluye <code>init</code>, <code>doctor</code>, <code>feedback</code>, <code>add</code>, <code>update</code>, <code>capture</code>, <code>demo</code>, <code>serve</code> y <code>clear</code>.</p>
 
@@ -411,6 +415,8 @@ Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init -
   <tr><th align="left">AUTOMATIZACIÓN</th><td><code>add --json</code> y <code>update --json</code> devuelven la URL final del commit junto con campos y códigos de aviso estables; <code>doctor --json</code> devuelve códigos de comprobación estables. <code>add</code> y <code>update</code> también devuelven códigos estructurados si fallan.</td></tr>
   <tr><th align="left">LIMPIEZA</th><td><code>clear --dry-run</code> cuenta las filas revisadas que se borrarían; <code>clear</code> las elimina y mantiene las pendientes.</td></tr>
 </table>
+
+## 07 / Requisitos y privacidad
 
 <table>
   <tr><td><strong>REQUISITOS</strong><br>Node.js <strong>22.13+</strong>, que incluye el módulo <code>node:sqlite</code>.</td></tr>
@@ -422,7 +428,22 @@ Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init -
 
 <p align="center"><strong>Sin cuenta · sin nube · sin dependencias de ejecución</strong></p>
 
-Consulta la [guía de comandos](docs/commands.es.md) y la [solución de problemas](docs/troubleshooting.es.md). Las incidencias y pull requests son bienvenidas; el flujo de desarrollo y publicación está en [Contributing](CONTRIBUTING.md). CI ejecuta pruebas en Linux, Windows y macOS con Node.js 22.13 y 24, comprobaciones visuales y una prueba del paquete instalado. CI no publica npm; la publicación se verifica al crear una release.
+## 08 / Contribuir y publicar
+
+Las incidencias y pull requests son bienvenidas. Consulta [Contributing](CONTRIBUTING.md) para ver cómo desarrollar y publicar. También tienes la [guía de comandos](docs/commands.es.md) y la [solución de problemas](docs/troubleshooting.es.md).
+
+<details>
+<summary><strong>Qué comprueba el proyecto antes de publicar</strong> · CI y npm</summary>
+
+<ul>
+  <li><strong>Pull request hacia <code>main</code> o push a <code>main</code></strong><br>CI ejecuta pruebas en Linux, Windows y macOS con Node.js 22.13 y 24, comprobaciones visuales y una prueba del paquete instalado. Los pushes de ramas de feature no inician otra ejecución de CI.</li>
+  <li><strong>Etiqueta de release <code>vX.Y.Z</code></strong><br>CI, publicación en npm, verificación de la instalación desde el registro y creación del GitHub Release.</li>
+  <li><strong>Ejecución manual del workflow en <code>main</code></strong><br>CI, publicación en npm y verificación de la instalación desde el registro.</li>
+</ul>
+
+CI no publica el paquete por sí sola.
+
+</details>
 
 ---
 

@@ -6,6 +6,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Put the no-setup interactive demo ahead of project installation in both READMEs, so developers can try the review loop before adding a dependency.
+- Match the README release tables to the workflow triggers and give the Spanish README the same separate contribution and publishing guide.
 - Add `capture --scroll X,Y` for repeatable full-viewport screenshots of the same lower-page section before and after a frontend change.
 - Keep Search and Refresh visible while grouping export, bulk cleanup, and preview checks in one accessible Actions menu; return keyboard focus and keep the menu inside narrow viewports.
 - Return keyboard focus to the visible row control after Edit, feedback, or delete confirmation closes, including after saving changes.
