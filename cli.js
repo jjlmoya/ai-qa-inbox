@@ -359,6 +359,12 @@ async function main() {
         message: previewWarning.message,
         remediation: previewWarning.remediation,
       });
+    } else {
+      warnings.push({
+        code: 'duplicate_commit',
+        message: 'A handoff for this commit is already in the QA inbox.',
+        remediation: 'Use `update --commit <sha>` when retrying the same change. For separate uncommitted work at the same HEAD, run `add` without `--commit` and keep `--git-context` if useful.',
+      });
     }
     if (values.json) {
       const existing = result.changes ? null : db.prepare('SELECT id, commit_url FROM entries WHERE commit_ref = ?').get(entry.commit);
@@ -372,7 +378,7 @@ async function main() {
     } else {
       console.log(result.changes
         ? 'Added to the QA inbox.'
-        : 'This commit is already in the QA inbox. Use `ai-qa-inbox update --commit <sha>` to change its preview URL, test notes, or check result.');
+        : 'This commit already has a handoff. Use `ai-qa-inbox update --commit <sha>` to retry the same change; for separate uncommitted work at the same HEAD, run `add` without `--commit` and keep `--git-context` if useful.');
       warnings.forEach(warning => console.log(`${warning.severity === 'INFO' ? 'INFO' : 'WARN'} ${warning.message}`));
     }
   }
