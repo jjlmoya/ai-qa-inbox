@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Recheck visible local previews when their health result expires during enabled auto refresh, and schedule the next expiry after each successful check.
 - Put the no-setup interactive demo ahead of project installation in both READMEs, so developers can try the review loop before adding a dependency.
 - Match the README release tables to the workflow triggers and give the Spanish README the same separate contribution and publishing guide.
 - Add `capture --scroll X,Y` for repeatable full-viewport screenshots of the same lower-page section before and after a frontend change.
