@@ -4,6 +4,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+### Improved
+
+- Add Spanish command and troubleshooting guides, linked from the Spanish README and checked against the English guide for CLI coverage.
+
 ## [0.27.0] - 2026-12-22
 
 ### Added
