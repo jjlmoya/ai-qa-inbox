@@ -113,6 +113,8 @@ test('Agent Skill documents the add and update JSON fields', () => {
   const skill = readFileSync(join(root, 'skills/ai-qa-inbox/SKILL.md'), 'utf8');
   assert.match(skill, /Read the stable `result`, `id`, `commit`, and `commitUrl` fields/);
   assert.match(skill, /For duplicate adds, `commitUrl` is the link already saved on that entry/);
+  assert.match(skill, /expanded code details link to the committed base-to-`HEAD` comparison/);
+  assert.match(skill, /that link does not include uncommitted edits/);
 });
 
 test('package smoke test resolves the install from its current working directory', () => {
