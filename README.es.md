@@ -159,7 +159,7 @@ La bandeja vacía también incluye **Probar una entrega sin agente**: abre el bl
   <tr><th align="left" width="50%">01 / EL CAMBIO</th><th align="left" width="50%">02 / LA PRUEBA</th></tr>
   <tr><td>Resumen breve y enlace exacto a la vista previa.</td><td>Pasos que puedes seguir. En los cambios visuales, capturas de la misma zona antes y después, con parejas etiquetadas para escritorio y móvil.</td></tr>
   <tr><th align="left">03 / EL RASTRO</th><th align="left">04 / LA PRIMERA COMPROBACIÓN</th></tr>
-  <tr><td>Capturas opcionales, referencia al commit y hora de llegada. Elige el orden más nuevo o más antiguo en Ajustes.</td><td><code>add</code> comprueba las vistas previas locales y avisa si el servidor está parado, redirige o devuelve un error. Guarda la entrega de todas formas.</td></tr>
+  <tr><td>Capturas opcionales, referencia al commit y hora de llegada. Elige el orden más nuevo o más antiguo en Ajustes.</td><td><code>add</code> comprueba las vistas previas locales con <code>HEAD</code> y, si hace falta, con un <code>GET</code> de un byte. Avisa si el servidor está parado, redirige o devuelve un error, pero guarda la entrega.</td></tr>
 </table>
 
 <details>

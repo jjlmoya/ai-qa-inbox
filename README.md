@@ -181,7 +181,7 @@ Keep `serve` open while you review: new handoffs appear in the Inbox as soon as 
   <tr><th align="left" width="50%">01 / THE CHANGE</th><th align="left" width="50%">02 / THE PROOF</th></tr>
   <tr><td>A short summary, the exact preview URL, and clear test steps.</td><td>Optional screenshots and a commit reference. Visual work can include matching before/after captures plus labelled desktop or mobile pairs.</td></tr>
   <tr><th align="left">03 / THE TIMELINE</th><th align="left">04 / THE FIRST CHECK</th></tr>
-  <tr><td>Arrival time stays visible. Choose newest-first or oldest-first order in Settings.</td><td><code>add</code> checks local previews and warns about a stopped server, redirect, or HTTP error. The handoff is saved either way.</td></tr>
+  <tr><td>Arrival time stays visible. Choose newest-first or oldest-first order in Settings.</td><td><code>add</code> checks local previews with <code>HEAD</code>, then a one-byte-range <code>GET</code> when needed. It warns about a stopped server, redirect, or HTTP error but saves the handoff either way.</td></tr>
 </table>
 
 <details>
