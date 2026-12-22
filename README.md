@@ -156,7 +156,7 @@ Use the ai-qa-inbox skill in this project. After each finished change, leave a h
 **Three ways to get a feel for the workflow:**
 
 - **Explore the Inbox:** Run `npx ai-qa-inbox demo` from any folder. It opens a prefilled sample with a temporary queue; press **Ctrl+C** to remove it.
-- **Try it on your app:** In an empty Inbox, expand **Try a handoff without an agent**. Copy its `add` command and replace the preview URL. The handoff appears immediately in connected Inbox tabs; use **Refresh** if the connection drops.
+- **Try it on your app:** In an empty Inbox, expand **Try a handoff without an agent**. Copy its `add` command and replace the preview URL. The handoff appears immediately in connected Inbox tabs. If the live connection drops, the selected refresh interval takes over; choose **Refresh** to check immediately.
 - **Connect an agent:** Choose **Copy agent setup prompt** in the empty Inbox. If clipboard access is blocked, the prompt is selected for manual copying.
 
 Prefer to try the review flow without an agent? Start your app's preview server, then add an entry from a second terminal. Replace the example URL with the actual page you want to review:
