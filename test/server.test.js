@@ -44,6 +44,28 @@ test('shared server failure diagnostics include process state and bounded output
   assert.equal(bounded.split('stdout:\n')[1].split('\nstderr:')[0].length, 2_000);
 });
 
+test('busy SQLite cleanup does not escape its background maintenance task', () => {
+  const source = readFileSync(cli, 'utf8');
+  const start = source.indexOf('function runDatabaseMaintenance(');
+  const end = source.indexOf('\nfunction registerGracefulShutdown(', start);
+  assert.ok(start >= 0 && end > start);
+  const helper = source.slice(start, end);
+  const errors = [];
+  const run = runInNewContext(`${helper}; runDatabaseMaintenance`, {
+    console: { error: message => errors.push(message) },
+    terminalText: value => value,
+  });
+  let busyAttempted = false;
+  assert.equal(run(() => {
+    busyAttempted = true;
+    throw Object.assign(new Error('database is locked'), { code: 'ERR_SQLITE_ERROR', errcode: 5 });
+  }, 'expired undo cleanup'), undefined);
+  assert.equal(busyAttempted, true);
+  assert.deepEqual(errors, []);
+  run(() => { throw Object.assign(new Error('disk I/O error'), { code: 'ERR_SQLITE_ERROR', errcode: 10 }); }, 'expired undo cleanup');
+  assert.deepEqual(errors, ['Could not complete expired undo cleanup: disk I/O error']);
+});
+
 test('dashboard inline script parses as JavaScript', () => {
   const dashboard = readDashboard();
   const scriptStart = dashboard.indexOf('<script>');
