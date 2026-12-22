@@ -11,8 +11,8 @@ import { spawnSync } from 'node:child_process';
 const help = `AI QA Inbox
   ai-qa-inbox init [--agent agents|codex|gemini|antigravity|roo|devin|opencode|claude|copilot|cursor|cline] [--update-skill | --update-all-skills]
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]
-  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file steps.md] [--checks-status passed|mixed|failed|not-run --checks "Command and result"] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--git-context] [--json]
-  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--commit-url <http(s)://…>] [--details <text> | --details-file <path>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
+  ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file steps.md] [--preview-start-command <command>] [--checks-status passed|mixed|failed|not-run --checks "Command and result"] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--git-context] [--json]
+  ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--commit-url <http(s)://…>] [--details <text> | --details-file <path>] [--preview-start-command <command>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
   ai-qa-inbox feedback [--commit <sha>] [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css>] [--viewport 1280x800]
   ai-qa-inbox demo [--port <port>]
@@ -65,6 +65,7 @@ Required:
 Options:
 --details <text>       Test notes (up to 1,000 characters)
 --details-file <path>  Read test notes from a file instead
+--preview-start-command <command>  Exact one-line command to copy if the preview server stops
 --checks-status <state> Outcome of automated checks: passed, mixed, failed, or not-run
 --checks <text>         Exact commands run and their outcomes (up to 1,000 characters)
 --checks-file <path>    Read automated check results from a file instead
@@ -88,6 +89,7 @@ Options:
 --commit-url <url>     Replace its HTTP or HTTPS commit link (empty clears it)
 --details <text>       Replace its test notes (an empty string clears them)
 --details-file <path>  Read replacement test notes from a file instead
+--preview-start-command <command>  Set or replace its one-line preview restart command (empty clears it)
 --checks-status <state> Outcome of automated checks: passed, mixed, failed, or not-run
 --checks <text>         Exact commands run and their outcomes (up to 1,000 characters)
 --checks-file <path>    Read automated check results from a file instead
@@ -179,8 +181,8 @@ async function main() {
   const commands = {
     init: { agent: { type: 'string', default: 'agents' }, 'update-skill': { type: 'boolean' }, 'update-all-skills': { type: 'boolean' } },
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' }, json: { type: 'boolean' } },
-    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
-    update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
+    add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
+    update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
     feedback: { commit: { type: 'string' }, json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     demo: { port: { type: 'string', default: '0' } },
@@ -291,6 +293,10 @@ async function main() {
         'entry.not_found',
         'Check the exact commit reference shown on the Inbox card, then retry the update.',
       );
+      const details = update.previewStartCommand !== undefined
+        ? mergePreviewStartCommand(update.details ?? entry.details, update.previewStartCommand)
+        : update.details;
+      if (details !== undefined && details.length > 1000) throw new CliError('Keep details under 1,000 characters.', 'input.invalid');
       const fields = [];
       const params = [];
       const updatedFields = [];
@@ -303,9 +309,9 @@ async function main() {
         }
       }
       if (update.commitUrl !== undefined) { fields.push('commit_url = ?'); params.push(update.commitUrl); updatedFields.push('commit_url'); }
-      if (update.details !== undefined) {
+      if (details !== undefined) {
         fields.push('details = ?');
-        params.push(update.details);
+        params.push(details);
         updatedFields.push('details');
       }
       if (update.checksStatus !== undefined) { fields.push('checks_status = ?'); params.push(update.checksStatus); updatedFields.push('checks_status'); }
@@ -313,7 +319,7 @@ async function main() {
       params.push(update.commit);
       db.prepare(`UPDATE entries SET ${fields.join(', ')} WHERE commit_ref = ?`).run(...params);
       const warnings = [];
-      if (!(update.details ?? entry.details)) warnings.push({
+      if (!hasReviewerSteps(details ?? entry.details)) warnings.push({
         code: 'missing_test_steps',
         severity: 'WARN',
         message: 'No test steps are saved on this handoff. Add --details or --details-file so the reviewer knows what to check.',
@@ -363,7 +369,7 @@ async function main() {
     const warnings = [];
     if (result.changes) {
       if (entry.gitContextWarning) warnings.push({ code: 'git_context_unavailable', message: entry.gitContextWarning });
-      if (!entry.details) warnings.push({ code: 'missing_test_steps', message: 'No test steps were provided. Add --details or --details-file so the reviewer knows what to check.' });
+      if (!hasReviewerSteps(entry.details)) warnings.push({ code: 'missing_test_steps', message: 'No test steps were provided. Add --details or --details-file so the reviewer knows what to check.' });
       if (entry.checksStatus === 'not-run') warnings.push({ code: 'checks_not_run', severity: 'INFO', message: 'Automated checks were marked as not run.' });
       entry.visualWarnings.forEach(warning => warnings.push({ code: 'visual_dimensions_differ', message: `Screenshot dimensions differ: ${terminalText(warning)}` }));
       const previewWarning = await checkLocalPreview(entry.url);
@@ -419,12 +425,38 @@ function parsePort(value) {
   return port;
 }
 
+function parsePreviewStartCommand(value, { allowEmpty = false } = {}) {
+  if (value === undefined) return undefined;
+  const command = value.trim();
+  if (!command && !allowEmpty) throw new Error('Provide a non-empty --preview-start-command on one line.');
+  if (/[\r\n]/.test(command)) throw new Error('Keep --preview-start-command on one line.');
+  if (command.length > 500) throw new Error('Keep --preview-start-command under 500 characters.');
+  return command;
+}
+
+function removePreviewStartCommand(details) {
+  return String(details || '')
+    .replace(/^[ \t]*Preview start command:[ \t]*.*(?:\r?\n|$)/gim, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function mergePreviewStartCommand(details, command) {
+  const notes = removePreviewStartCommand(details);
+  return [notes, command ? `Preview start command: ${command}` : ''].filter(Boolean).join('\n');
+}
+
+function hasReviewerSteps(details) {
+  return Boolean(removePreviewStartCommand(details));
+}
+
 function parseUpdate(values) {
   const commit = values.commit?.trim();
   if (!commit) throw new Error('Provide the existing commit reference with --commit.');
   if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
+  const previewStartCommand = parsePreviewStartCommand(values['preview-start-command'], { allowEmpty: true });
   const checkResult = parseCheckResult(values);
-  if (values.url === undefined && values['commit-url'] === undefined && values.details === undefined && values['details-file'] === undefined && checkResult.status === undefined) throw new Error('Provide --url, --commit-url, --details, or --checks-status to update.');
+  if (values.url === undefined && values['commit-url'] === undefined && values.details === undefined && values['details-file'] === undefined && previewStartCommand === undefined && checkResult.status === undefined) throw new Error('Provide --url, --commit-url, --details, --preview-start-command, or --checks-status to update.');
   const url = values.url === undefined ? undefined : parseHttpUrl(values.url.trim(), 'Preview URL');
   const commitUrl = values['commit-url'] === undefined ? undefined : values['commit-url'].trim();
   if (commitUrl) {
@@ -436,8 +468,11 @@ function parseUpdate(values) {
     ? readFileSync(values['details-file'], 'utf8').trim()
     : values.details?.trim();
   if (values['details-file'] !== undefined && !details) throw new Error('The details file is empty.');
-  if (details !== undefined && details.length > 1000) throw new Error('Keep details under 1,000 characters.');
-  return { commit, url, commitUrl, details, checksStatus: checkResult.status, checks: checkResult.status === undefined ? undefined : checkResult.checks };
+  const updatedDetails = details !== undefined && previewStartCommand !== undefined
+    ? mergePreviewStartCommand(details, previewStartCommand)
+    : details;
+  if (updatedDetails !== undefined && updatedDetails.length > 1000) throw new Error('Keep details under 1,000 characters.');
+  return { commit, url, commitUrl, details: updatedDetails, previewStartCommand, checksStatus: checkResult.status, checks: checkResult.status === undefined ? undefined : checkResult.checks };
 }
 
 function parseCheckResult(values) {
@@ -555,8 +590,10 @@ function parseAdd(values) {
   if (!summary) throw new Error('Provide a summary with --summary.');
   if (summary.length > 500) throw new Error('Keep the summary under 500 characters.');
   if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
-  const details = values['details-file'] ? readFileSync(values['details-file'], 'utf8').trim() : values.details?.trim() || '';
-  if (values['details-file'] && !details) throw new Error('The details file is empty.');
+  const providedDetails = values['details-file'] ? readFileSync(values['details-file'], 'utf8').trim() : values.details?.trim() || '';
+  const previewStartCommand = parsePreviewStartCommand(values['preview-start-command']);
+  const details = previewStartCommand === undefined ? providedDetails : mergePreviewStartCommand(providedDetails, previewStartCommand);
+  if (values['details-file'] && !providedDetails) throw new Error('The details file is empty.');
   if (details.length > 1000) throw new Error('Keep details under 1,000 characters.');
   const url = URL.parse(values.url ?? '');
   if (!url || !['http:', 'https:'].includes(url.protocol)) {

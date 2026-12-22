@@ -54,7 +54,7 @@ Add `--json` when a script or agent needs to consume the result without parsing 
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--checks-status passed|mixed|failed|not-run --checks "Command and result" | --checks-file ./qa/checks.txt] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>] [--git-context] [--json]
+npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [--details "What to check" | --details-file ./qa/steps.md] [--preview-start-command "npm run dev -- --host 127.0.0.1"] [--checks-status passed|mixed|failed|not-run --checks "Command and result" | --checks-file ./qa/checks.txt] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>] [--git-context] [--json]
 ```
 
 | Option | Required | Details |
@@ -63,6 +63,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 | `--url` | Yes | Absolute `http:` or `https:` URL for the running change; embedded usernames and passwords are rejected |
 | `--details` | No | Plain-text description or test steps (up to 1,000 characters), shown in the entry and the comparison viewer's collapsed notes disclosure; if omitted, the CLI warns but still saves the handoff |
 | `--details-file` | No | Read up to 1,000 characters of plain-text notes from a project file; use instead of `--details` for multiline instructions |
+| `--preview-start-command` | No | Exact one-line command to copy if the local preview server stops; do not include credentials. Existing `Preview start command: …` notes remain supported. |
 | `--checks-status` | No | Visible automated check result: `passed`, `mixed`, `failed`, or `not-run` |
 | `--checks` | No | Exact automated commands and outcomes (up to 1,000 characters); requires `--checks-status`, except `not-run` must omit it |
 | `--checks-file` | No | Read automated commands and outcomes from a file instead of `--checks` |
@@ -76,7 +77,7 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 
 Use `--checks-status` and `--checks` to put the automated result on the row and record exact commands. Use `--checks-status not-run` to make that explicit. Keep the reviewer's manual steps in `--details`. If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` checks with `HEAD` and retries once with a one-byte-range `GET` if `HEAD` is unsupported. It prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
 
-If the reviewer may need to restart a local preview, add a separate plain-text line to `--details` in this format: `Preview start command: npm run dev -- --host 127.0.0.1`. Replace the example with the exact command for the project; never invent it or include credentials. If the preview later fails, the Inbox shows and offers to copy this command in the recovery panel. It never runs the command.
+If the reviewer may need to restart a local preview, pass its exact command with `--preview-start-command "npm run dev -- --host 127.0.0.1"`. The command is shown in the recovery panel if the preview fails, with a copy action; the Inbox never runs it. Existing handoffs can set or replace it with `ai-qa-inbox update --commit <sha> --preview-start-command "<exact command>"`; pass an empty value to clear it. Do not invent a command or include credentials.
 
 The saved status is reported by the agent; AI QA Inbox does not run or verify the listed commands.
 
@@ -104,10 +105,10 @@ When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a n
 ## `update`
 
 ```sh
-npx ai-qa-inbox update --commit <sha> [--url http://localhost:4321/new-page/] [--commit-url https://github.com/org/project/commit/<sha>] [--details "What to check" | --details-file ./qa/steps.md] [--checks-status passed|mixed|failed|not-run --checks "Command and result" | --checks-file ./qa/checks.txt] [--json]
+npx ai-qa-inbox update --commit <sha> [--url http://localhost:4321/new-page/] [--commit-url https://github.com/org/project/commit/<sha>] [--details "What to check" | --details-file ./qa/steps.md] [--preview-start-command "<exact command>"] [--checks-status passed|mixed|failed|not-run --checks "Command and result" | --checks-file ./qa/checks.txt] [--json]
 ```
 
-Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--commit-url`, `--details`, an automated check result, or a combination. `--commit-url` accepts an absolute HTTP or HTTPS link and rejects embedded credentials; pass `--commit-url ""` to clear a link. Use an empty `--details ""` to clear the notes; the command then warns that the handoff has no test steps but still saves it. Replacement notes and check results are limited to 1,000 characters; `--details` and `--details-file` cannot be combined, and the same is true of `--checks` and `--checks-file`. `--checks-status not-run` clears any saved check commands. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, reviewer feedback, and review state.
+Updates an existing entry selected by its exact `--commit` reference. Supply `--url`, `--commit-url`, `--details`, `--preview-start-command`, an automated check result, or a combination. `--commit-url` accepts an absolute HTTP or HTTPS link and rejects embedded credentials; pass `--commit-url ""` to clear a link. Use an empty `--details ""` to clear the notes; the command then warns that the handoff has no test steps but still saves it. Pass an empty `--preview-start-command ""` to clear the restart command. Replacement notes and check results are limited to 1,000 characters; `--details` and `--details-file` cannot be combined, and the same is true of `--checks` and `--checks-file`. `--checks-status not-run` clears any saved check commands. The command warns if a new local preview URL is unreachable, but saves it so you can correct it after starting the server. It does not create an entry when the commit cannot be found, and it preserves the entry's screenshots, reviewer feedback, and review state.
 
 For scripts and agent integrations, add `--json` to print one object with `result: "updated"`, the entry `id`, `commit`, its resulting `commitUrl`, changed field names, and structured `warnings`. Each warning has a stable `code`, `severity`, and `message`; supported warnings also include `remediation`. A successful update with an unavailable local preview, for example, returns `preview_unavailable` and the recovery guidance used by `add --json`.
 

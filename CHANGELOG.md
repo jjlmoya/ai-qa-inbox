@@ -6,7 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
-- Show a handoff's exact preview restart command in local preview recovery, with a copy action that never runs it.
+- Add `--preview-start-command` so agents can save an exact restart command that reviewers can copy from local preview recovery; the Inbox never runs it.
 - Add Spanish command and troubleshooting guides, linked from the Spanish README and checked against the English guide for CLI coverage.
 
 ### Reliability

@@ -54,7 +54,7 @@ Añade `--json` si un script o agente necesita procesar el resultado sin interpr
 ## `add`
 
 ```sh
-npx ai-qa-inbox add --summary "Qué ha cambiado" --url http://localhost:3000/page/ [--details "Qué comprobar" | --details-file ./qa/steps.md] [--checks-status passed|mixed|failed|not-run --checks "Comando y resultado" | --checks-file ./qa/checks.txt] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>] [--git-context] [--json]
+npx ai-qa-inbox add --summary "Qué ha cambiado" --url http://localhost:3000/page/ [--details "Qué comprobar" | --details-file ./qa/steps.md] [--preview-start-command "npm run dev -- --host 127.0.0.1"] [--checks-status passed|mixed|failed|not-run --checks "Comando y resultado" | --checks-file ./qa/checks.txt] [--before-image ./artifacts/before.png --image ./artifacts/after.png | --visuals-file ./qa/captures.json] [--commit <sha> --commit-url https://github.com/org/project/commit/<sha>] [--git-context] [--json]
 ```
 
 | Opción | Obligatoria | Detalles |
@@ -63,6 +63,7 @@ npx ai-qa-inbox add --summary "Qué ha cambiado" --url http://localhost:3000/pag
 | `--url` | Sí | URL absoluta `http:` o `https:` de la vista previa del cambio; se rechazan usuarios y contraseñas incrustados |
 | `--details` | No | Descripción en texto plano o pasos de prueba (hasta 1.000 caracteres), visibles en la entrega y en los detalles plegados del comparador; si se omite, el CLI avisa, pero guarda la entrega |
 | `--details-file` | No | Lee hasta 1.000 caracteres de notas en texto plano desde un archivo del proyecto; úsalo en lugar de `--details` para instrucciones en varias líneas |
+| `--preview-start-command` | No | Comando exacto de una línea para copiar si se detiene el servidor local de preview; no incluyas credenciales. También se admiten notas existentes con `Preview start command: …`. |
 | `--checks-status` | No | Resultado visible de las pruebas automáticas: `passed`, `mixed`, `failed` o `not-run` |
 | `--checks` | No | Comandos y resultados exactos (hasta 1.000 caracteres); requiere `--checks-status`, salvo que `not-run` deba ir sin este parámetro |
 | `--checks-file` | No | Lee los comandos y resultados desde un archivo en lugar de `--checks` |
@@ -76,7 +77,7 @@ npx ai-qa-inbox add --summary "Qué ha cambiado" --url http://localhost:3000/pag
 
 Usa `--checks-status` y `--checks` para mostrar el resultado automático en la fila y registrar los comandos exactos. Usa `--checks-status not-run` para dejar claro que no se ejecutaron. Anota en `--details` los pasos manuales para el revisor. Si omites `--details` y `--details-file`, `add` avisa de que faltan pasos de prueba, pero guarda la entrega. Para URL en `localhost`, `127.0.0.1` y `[::1]`, `add` comprueba con `HEAD` y, si el servidor lo rechaza, reintenta una vez con un `GET` de un byte. Muestra un aviso no bloqueante si el servidor no responde, redirige o devuelve un error HTTP. No consulta vistas previas externas y conserva la entrega incluso si falla la comprobación local.
 
-Si quizá haya que reiniciar una vista previa local, añade a `--details` una línea de texto independiente con este formato: `Preview start command: npm run dev -- --host 127.0.0.1`. Sustituye el ejemplo por el comando exacto del proyecto; no lo inventes ni incluyas credenciales. Si la vista previa falla más adelante, la bandeja muestra el comando en el panel de recuperación y permite copiarlo. Nunca lo ejecuta.
+Si quizá haya que reiniciar una vista previa local, pasa el comando exacto con `--preview-start-command "npm run dev -- --host 127.0.0.1"`. Si la vista previa falla, la bandeja muestra el comando en el panel de recuperación y permite copiarlo; nunca lo ejecuta. Para una entrega existente, puedes añadirlo o cambiarlo con `ai-qa-inbox update --commit <sha> --preview-start-command "<comando exacto>"`; pasa un valor vacío para eliminarlo. No inventes el comando ni incluyas credenciales. También se siguen admitiendo las notas antiguas con el formato `Preview start command: …`.
 
 El agente informa el estado guardado; AI QA Inbox no ejecuta ni verifica los comandos indicados.
 
@@ -104,10 +105,10 @@ Al añadir una pareja, el CLI lee sus dimensiones y avisa si no coinciden. El av
 ## `update`
 
 ```sh
-npx ai-qa-inbox update --commit <sha> [--url http://localhost:4321/new-page/] [--commit-url https://github.com/org/project/commit/<sha>] [--details "Qué comprobar" | --details-file ./qa/steps.md] [--checks-status passed|mixed|failed|not-run --checks "Comando y resultado" | --checks-file ./qa/checks.txt] [--json]
+npx ai-qa-inbox update --commit <sha> [--url http://localhost:4321/new-page/] [--commit-url https://github.com/org/project/commit/<sha>] [--details "Qué comprobar" | --details-file ./qa/steps.md] [--preview-start-command "<comando exacto>"] [--checks-status passed|mixed|failed|not-run --checks "Comando y resultado" | --checks-file ./qa/checks.txt] [--json]
 ```
 
-Actualiza una entrega existente seleccionada por su referencia exacta `--commit`. Pasa `--url`, `--commit-url`, `--details`, un resultado de pruebas automáticas o una combinación. `--commit-url` acepta un enlace HTTP o HTTPS absoluto y rechaza credenciales incrustadas; pasa `--commit-url ""` para borrar un enlace. Usa `--details ""` para borrar las notas; el comando avisará de que faltan pasos de prueba, pero las guardará vacías. Las notas nuevas y los resultados de pruebas tienen un máximo de 1.000 caracteres. No se pueden combinar `--details` y `--details-file`, ni `--checks` y `--checks-file`. `--checks-status not-run` borra los comandos de pruebas guardados. Se avisa si una nueva URL local no responde, pero se guarda para que puedas corregirla cuando arranque el servidor. No se crea una entrega si no se encuentra el commit; se conservan las capturas, los comentarios del revisor y el estado de revisión.
+Actualiza una entrega existente seleccionada por su referencia exacta `--commit`. Pasa `--url`, `--commit-url`, `--details`, `--preview-start-command`, un resultado de pruebas automáticas o una combinación. `--commit-url` acepta un enlace HTTP o HTTPS absoluto y rechaza credenciales incrustadas; pasa `--commit-url ""` para borrar un enlace. Usa `--details ""` para borrar las notas; el comando avisará de que faltan pasos de prueba, pero las guardará vacías. Pasa `--preview-start-command ""` para borrar el comando de inicio. Las notas nuevas y los resultados de pruebas tienen un máximo de 1.000 caracteres. No se pueden combinar `--details` y `--details-file`, ni `--checks` y `--checks-file`. `--checks-status not-run` borra los comandos de pruebas guardados. Se avisa si una nueva URL local no responde, pero se guarda para que puedas corregirla cuando arranque el servidor. No se crea una entrega si no se encuentra el commit; se conservan las capturas, los comentarios del revisor y el estado de revisión.
 
 Para scripts e integraciones de agentes, añade `--json` para imprimir un objeto con `result: "updated"`, el `id` de la entrega, `commit`, su `commitUrl` final, los nombres de los campos actualizados y `warnings` estructurados. Cada aviso tiene `code`, `severity` y `message` estables; algunos también incluyen `remediation`. Por ejemplo, si la vista previa local no está disponible, una actualización correcta devuelve `preview_unavailable` y las indicaciones de recuperación que también devuelve `add --json`.
 
