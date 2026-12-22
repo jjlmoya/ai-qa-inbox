@@ -800,8 +800,8 @@
       if (summary) return `Abrir vista previa de «${summary[1]}»`;
       const commit = value.match(/^Commit (.+)$/);
       if (commit) return `Commit ${commit[1]}`;
-      const codeChangesLink = value.match(/^Open committed code changes for (.+) on GitHub$/);
-      if (codeChangesLink) return `Abrir cambios de código confirmados de ${codeChangesLink[1]} en GitHub`;
+      const codeChangesLink = value.match(/^Open committed code comparison for (.+)$/);
+      if (codeChangesLink) return `Abrir comparación de código confirmada de ${codeChangesLink[1]}`;
       const remaining = value.match(/^Show (\d+) more changes \((\d+) remaining\)$/);
       if (remaining) return `Mostrar ${remaining[1]} cambios más (quedan ${remaining[2]})`;
       const previewCheck = value.match(/^Checking (\d+) local previews?…$/);
@@ -1351,7 +1351,7 @@
           const git = entry.git_context;
           const revisionRange = git.base ? `from \`${markdownText(git.base)}\` to \`${markdownText(git.head)}\`` : `worktree at \`${markdownText(git.head)}\``;
           lines.push(`- Code changes: \`${markdownText(git.branch)}\`, ${revisionRange} (${git.files.length}${git.truncated ? '+' : ''} changed paths; +${git.additions}/−${git.deletions} tracked lines)`);
-          if (git.compare_url) lines.push(`- Committed changes: [Open GitHub comparison](<${safeReportUrl(git.compare_url)}>)`);
+          if (git.compare_url) lines.push(`- Committed changes: [Open code comparison](<${safeReportUrl(git.compare_url)}>)`);
           for (const file of git.files) lines.push(`  - \`${markdownText(file.status)}\` \`${markdownText(file.path)}\``);
         }
         if (entry.checks_status) {
@@ -2465,7 +2465,7 @@
             const compare = document.createElement('a'); compare.className = 'git-context-compare';
             compare.href = git.compare_url; compare.target = '_blank'; compare.rel = 'noopener noreferrer';
             compare.textContent = 'Open committed changes ↗';
-            compare.setAttribute('aria-label', `Open committed code changes for ${entry.summary} on GitHub`);
+            compare.setAttribute('aria-label', `Open committed code comparison for ${entry.summary}`);
             details.append(compare);
           }
           const paths = document.createElement('ul'); paths.className = 'git-context-paths';

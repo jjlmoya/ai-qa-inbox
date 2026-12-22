@@ -2741,6 +2741,21 @@ test('add --git-context includes committed branch changes from the default branc
   assert.equal(context.deletions, 1);
   assert.equal(stored.includes('committed line one'), false);
   assert.equal(stored.includes('private changed line one'), false);
+
+  const providerCases = [
+    ['git@GitLab.com:acme/group/widget.git', 'https://gitlab.com/acme/group/widget/-/compare/'],
+    ['git@bitbucket.org:acme/widget.git', 'https://bitbucket.org/acme/widget/branches/compare/'],
+  ];
+  for (const [remote, expectedPrefix] of providerCases) {
+    execFileSync('git', ['config', 'remote.origin.url', remote], { cwd: fixture, stdio: 'pipe' });
+    const summary = `Compare provider ${remote}`;
+    execFileSync(process.execPath, [cli, 'add', '--summary', summary, '--url', 'https://example.test/', '--details', 'Open the committed code comparison.', '--git-context'], { cwd: fixture, stdio: 'pipe' });
+    const providerDatabase = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+    const providerContext = JSON.parse(providerDatabase.prepare('SELECT git_context FROM entries WHERE summary = ?').get(summary).git_context);
+    providerDatabase.close();
+    const suffix = remote.includes('bitbucket.org') ? `${execFileSync('git', ['rev-parse', 'HEAD^'], { cwd: fixture, encoding: 'utf8' }).trim()}..${headCommit}#diff` : `${execFileSync('git', ['rev-parse', 'HEAD^'], { cwd: fixture, encoding: 'utf8' }).trim()}...${headCommit}`;
+    assert.equal(providerContext.compare_url, `${expectedPrefix}${suffix}`);
+  }
 });
 
 test('add --git-context is optional when the project has no Git repository', () => {

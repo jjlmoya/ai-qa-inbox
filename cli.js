@@ -707,14 +707,21 @@ function inferCompareUrl(baseCommit, headCommit, cwd = process.cwd()) {
   } else {
     remoteUrl = URL.parse(remote);
   }
-  if (!remoteUrl || remoteUrl.hostname.toLowerCase() !== 'github.com' || remoteUrl.port) return '';
+  if (!remoteUrl || remoteUrl.port) return '';
   if (!['https:', 'http:', 'ssh:'].includes(remoteUrl.protocol)) return '';
   if (remoteUrl.protocol !== 'ssh:' && (remoteUrl.username || remoteUrl.password)) return '';
   const repositoryPath = remoteUrl.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
   const segments = repositoryPath.split('/').filter(Boolean);
   if (segments.length < 2) return '';
   const safePath = segments.map(segment => encodeURIComponent(segment)).join('/');
-  return `https://github.com/${safePath}/compare/${encodeURIComponent(baseCommit)}...${encodeURIComponent(headCommit)}`;
+  const host = remoteUrl.hostname.toLowerCase();
+  const base = `https://${host}/${safePath}`;
+  const from = encodeURIComponent(baseCommit);
+  const to = encodeURIComponent(headCommit);
+  if (host === 'github.com') return `${base}/compare/${from}...${to}`;
+  if (host === 'gitlab.com') return `${base}/-/compare/${from}...${to}`;
+  if (host === 'bitbucket.org') return `${base}/branches/compare/${from}..${to}#diff`;
+  return '';
 }
 
 function parseGitContext(value) {
@@ -723,9 +730,18 @@ function parseGitContext(value) {
     const context = JSON.parse(value);
     if (!context || typeof context !== 'object' || !Array.isArray(context.files)) return null;
     const compareUrl = typeof context.compare_url === 'string' ? URL.parse(context.compare_url) : null;
-    const safeCompareUrl = compareUrl?.protocol === 'https:' && compareUrl.hostname === 'github.com'
-      && !compareUrl.username && !compareUrl.password && !compareUrl.port
-      && /^\/[A-Za-z0-9_.%-]+\/[A-Za-z0-9_.%-]+\/compare\/[\da-f%]+\.\.\.[\da-f%]+$/i.test(compareUrl.pathname)
+    const host = compareUrl?.hostname;
+    const validHost = ['github.com', 'gitlab.com', 'bitbucket.org'].includes(host);
+    const validPath = host === 'github.com'
+      ? /^\/[A-Za-z0-9_.%-]+\/[A-Za-z0-9_.%-]+\/compare\/[\da-f%]+\.\.\.[\da-f%]+$/i.test(compareUrl.pathname)
+      : host === 'gitlab.com'
+        ? /^\/(?:[A-Za-z0-9_.%-]+\/){2,}-\/compare\/[\da-f%]+\.\.\.[\da-f%]+$/i.test(compareUrl.pathname)
+        : host === 'bitbucket.org'
+          ? /^\/[A-Za-z0-9_.%-]+\/[A-Za-z0-9_.%-]+\/branches\/compare\/[\da-f%]+\.\.[\da-f%]+$/i.test(compareUrl.pathname)
+          : false;
+    const validTail = !compareUrl?.search && (host === 'bitbucket.org' ? compareUrl?.hash === '#diff' : !compareUrl?.hash);
+    const safeCompareUrl = compareUrl?.protocol === 'https:' && validHost
+      && !compareUrl.username && !compareUrl.password && !compareUrl.port && validPath && validTail
       ? compareUrl.href : '';
     return { ...context, compare_url: safeCompareUrl };
   } catch { return null; }

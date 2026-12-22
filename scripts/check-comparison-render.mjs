@@ -219,7 +219,7 @@ try {
     assert.ok((await checksDetails.innerText()).includes('npm test — passed'), `${viewport.name}: the exact automated command must be available in the expanded details`);
     assert.ok((await checksDetails.innerText()).includes('a1b2c3d4e5f6 → f6e5d4c3b2a1'), `${viewport.name}: committed Git changes must show their base-to-HEAD range`);
     assert.ok((await checksDetails.innerText()).includes('src/profile-card.css'), `${viewport.name}: committed changed paths must be available with the handoff`);
-    const codeCompare = checksDetails.getByRole('link', { name: 'Open committed code changes for Check profile colors <img src="x" onerror="window.__qaInboxXss = true"> on GitHub' });
+    const codeCompare = checksDetails.getByRole('link', { name: 'Open committed code comparison for Check profile colors <img src="x" onerror="window.__qaInboxXss = true">' });
     assert.equal(await codeCompare.getAttribute('href'), fixture[0].git_context.compare_url, `${viewport.name}: Git context must link to the committed GitHub comparison`);
     assert.equal(await codeCompare.getAttribute('rel'), 'noopener noreferrer', `${viewport.name}: the external comparison must not receive the Inbox window handle`);
     const recovery = checksDetails.locator('.preview-recovery');
