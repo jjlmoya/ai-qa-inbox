@@ -14,7 +14,7 @@ const help = `AI QA Inbox
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file steps.md] [--preview-start-command <command>] [--checks-status passed|mixed|failed|not-run --checks "Command and result"] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--git-context] [--json]
   ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--commit-url <http(s)://…>] [--details <text> | --details-file <path>] [--preview-start-command <command>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
   ai-qa-inbox feedback [--commit <sha>] [--json]
-  ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css> | --scroll <x,y>] [--viewport 1280x800]
+  ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css> | --scroll <x,y>] [--mask <css>] [--viewport 1280x800]
   ai-qa-inbox demo [--port <port>]
   ai-qa-inbox serve [--port <port>]
   ai-qa-inbox clear [--dry-run]
@@ -109,6 +109,7 @@ This command is read-only. Mark a change reviewed in the Inbox when its feedback
 Capture a preview using Playwright installed in the current project.
 --selector <css>       Capture only the matching element
 --wait-for <css>       Wait for a visible element before capturing
+--mask <css>           Cover volatile elements with a visible magenta overlay
 --viewport <WxH>       Browser viewport (default 1280x800)
 --scroll <x,y>         Set page scroll for a viewport capture, in CSS pixels
 --storage-state <file> Playwright storage state for an authenticated preview
@@ -185,7 +186,7 @@ async function main() {
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
     update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
     feedback: { commit: { type: 'string' }, json: { type: 'boolean' } },
-    capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, scroll: { type: 'string' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
+    capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, mask: { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, scroll: { type: 'string' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     demo: { port: { type: 'string', default: '0' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
@@ -528,8 +529,10 @@ function parseCapture(values) {
   if (!['chromium', 'chrome'].includes(browser)) throw new Error('Choose --browser chromium or --browser chrome.');
   const selector = values.selector?.trim() || '';
   const waitFor = values['wait-for']?.trim() || '';
+  const mask = values.mask?.trim() || '';
   if (values.selector !== undefined && !selector) throw new Error('Provide a non-empty CSS selector with --selector.');
   if (values['wait-for'] !== undefined && !waitFor) throw new Error('Provide a non-empty CSS selector with --wait-for.');
+  if (values.mask !== undefined && !mask) throw new Error('Provide a non-empty CSS selector with --mask.');
   let scroll = null;
   if (values.scroll !== undefined) {
     const position = /^(\d{1,7}),(\d{1,7})$/.exec(values.scroll);
@@ -539,7 +542,7 @@ function parseCapture(values) {
   }
   const storageState = values['storage-state'] ? resolve(values['storage-state']) : null;
   if (storageState && !existsSync(storageState)) throw new Error(`Storage state file not found: ${values['storage-state']}`);
-  return { url: url.href, output: resolve(output), width, height, selector, waitFor, scroll, storageState, browser, timeout };
+  return { url: url.href, output: resolve(output), width, height, selector, waitFor, mask, scroll, storageState, browser, timeout };
 }
 
 function loadProjectPlaywright() {
@@ -598,6 +601,10 @@ async function captureScreenshot(options) {
       }), options.scroll);
     }
     const screenshotOptions = { type: 'png', animations: 'disabled', timeout: options.timeout };
+    if (options.mask) {
+      screenshotOptions.mask = [page.locator(options.mask)];
+      screenshotOptions.maskColor = '#ff00ff';
+    }
     let screenshot;
     if (options.selector) {
       const target = page.locator(options.selector);

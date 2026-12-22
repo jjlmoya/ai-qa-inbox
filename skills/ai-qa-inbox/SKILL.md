@@ -40,7 +40,7 @@ Inspect the saved **Before** capture on its own before attaching it. The compari
 
 For one pair, pass `--before-image` and `--image`. For responsive work, capture matching desktop and mobile views and label each pair in a `--visuals-file` manifest. The inbox supports up to four viewport pairs per entry. Each image must be PNG, JPEG, or WebP under 3 MB.
 
-When Playwright is installed in the project, use `capture` to keep the route, selector, and viewport consistent between screenshots. For full-viewport captures below the top of a long page, pass the same `--scroll X,Y` coordinates before and after the change; omit it with `--selector`, which scrolls its target into view. For authenticated apps, pass `--storage-state` and keep that file out of Git.
+When Playwright is installed in the project, use `capture` to keep the route, selector, and viewport consistent between screenshots. For full-viewport captures below the top of a long page, pass the same `--scroll X,Y` coordinates before and after the change; omit it with `--selector`, which scrolls its target into view. If a clock, blinking cursor, or similar volatile element creates noise, pass the same `--mask <css>` selector before and after; its pixels are covered in magenta and excluded from review, so never mask content the reviewer should assess. For authenticated apps, pass `--storage-state` and keep that file out of Git.
 
 ```sh
 npx --no-install ai-qa-inbox capture --url http://localhost:4321/profiles/ --output ./artifacts/profiles-before.png --selector '[data-qa="profile-list"]' --viewport 1280x900

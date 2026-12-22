@@ -336,7 +336,7 @@ npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --outp
 npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-after.png --selector '[data-qa="profile-card"]' --viewport 1280x900
 ```
 
-Usa `--storage-state ./playwright/.auth/state.json` para una vista previa autenticada y `--wait-for '[data-qa="profile-ready"]'` si el área necesita terminar de cargar. No incluyas el archivo de sesión en Git.
+Usa `--storage-state ./playwright/.auth/state.json` para una vista previa autenticada y `--wait-for '[data-qa="profile-ready"]'` si el área necesita terminar de cargar. Usa `--mask '[data-volatile]'` con el mismo selector antes y después para cubrir en magenta un reloj, un cursor parpadeante u otro movimiento irrelevante. Las máscaras ocultan esos píxeles de la revisión; deja fuera de ellas el contenido importante. No incluyas el archivo de sesión en Git.
 
 Para capturar la ventana completa más abajo en una página larga, usa la misma posición `--scroll X,Y` antes y después, en lugar de `--selector`:
 

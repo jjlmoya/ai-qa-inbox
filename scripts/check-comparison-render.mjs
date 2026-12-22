@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { execFile } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const dashboardPath = fileURLToPath(new URL('../dashboard.html', import.meta.url));
+const cliPath = fileURLToPath(new URL('../cli.js', import.meta.url));
+const execFileAsync = promisify(execFile);
 const entryId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
 const nextEntryId = '381d504b-4d92-4ad7-85d8-25d38104c972';
 let emptyFixture = false;
@@ -38,7 +46,11 @@ const image = (color, width = 320, height = 200) => `<svg xmlns="http://www.w3.o
 
 async function sample(locator, xPercent, yPercent) {
   const screenshot = await locator.screenshot();
-  return locator.page().evaluate(async ({ base64, xPercent: x, yPercent: y }) => {
+  return sampleScreenshot(locator.page(), screenshot, xPercent, yPercent);
+}
+
+async function sampleScreenshot(page, screenshot, xPercent, yPercent) {
+  return page.evaluate(async ({ base64, xPercent: x, yPercent: y }) => {
     const blob = await fetch(`data:image/png;base64,${base64}`).then(response => response.blob());
     const bitmap = await createImageBitmap(blob);
     const canvas = document.createElement('canvas');
@@ -75,6 +87,35 @@ async function waitForImage(page, selector) {
   }, selector);
 }
 
+async function verifyCaptureMasks(browser) {
+  const server = createServer((_request, response) => response.end(`<!doctype html>
+    <style>html,body{margin:0;width:100%;height:100%;background:#ff0000}.volatile{position:absolute;left:40px;top:20px;width:50px;height:40px;background:#00ff00}</style>
+    <div class="volatile">clock</div>`));
+  const temporaryDirectory = mkdtempSync(join(tmpdir(), 'ai-qa-inbox-mask-'));
+  try {
+    await new Promise((resolve, reject) => {
+      server.once('error', reject);
+      server.listen(0, '127.0.0.1', resolve);
+    });
+    const url = `http://127.0.0.1:${server.address().port}/`;
+    const output = join(temporaryDirectory, 'masked.png');
+    await execFileAsync(process.execPath, [
+      cliPath, 'capture', '--url', url, '--output', output, '--viewport', '200x200', '--mask', '.volatile',
+    ], { cwd: process.cwd(), encoding: 'utf8' });
+    const page = await browser.newPage();
+    try {
+      const screenshot = readFileSync(output);
+      assert.equal(isMagenta(await sampleScreenshot(page, screenshot, 0.325, 0.2)), true, 'capture --mask should cover the selected volatile content in magenta');
+      assert.equal(colorIs(await sampleScreenshot(page, screenshot, 0.8, 0.8), 'red'), true, 'capture --mask should preserve the rest of the screenshot');
+    } finally {
+      await page.close();
+    }
+  } finally {
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+    rmSync(temporaryDirectory, { recursive: true, force: true });
+  }
+}
+
 function readStoredZipFile(bytes, expectedName) {
   for (let offset = 0; offset + 30 <= bytes.length && bytes.readUInt32LE(offset) === 0x04034b50;) {
     const method = bytes.readUInt16LE(offset + 8);
@@ -97,6 +138,9 @@ const html = await readFile(dashboardPath, 'utf8');
 const browser = await chromium.launch({ headless: true });
 
 try {
+  await verifyCaptureMasks(browser);
+  console.log('CLI capture masks only the requested volatile screenshot area.');
+
   for (const viewport of [
     { name: 'desktop', width: 1280, height: 900, isMobile: false, hasTouch: false },
     { name: 'short desktop', width: 1280, height: 720, isMobile: false, hasTouch: false },

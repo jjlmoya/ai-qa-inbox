@@ -4,10 +4,15 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.30.0] - 2026-12-22
+
+### Added
+
+- Let agents mask volatile screenshot elements with `capture --mask <css>` so visual comparisons can focus on the intended change.
+
 ### Improved
 
-- Refresh the English and Spanish README screenshots to show the current v0.29.0 Inbox, Settings, comparison, and first-run flows.
-- Keep an offline preview from an older handoff from blocking a new agent handoff; distinguish the first visible batch check, per-entry rechecks, and queue-wide `doctor --previews` audits.
+- Refresh the English and Spanish README screenshots to show the current v0.30.0 Inbox, Settings, comparison, and first-run flows.
 
 ## [0.29.0] - 2026-12-22
 

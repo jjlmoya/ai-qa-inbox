@@ -160,13 +160,14 @@ npx playwright install chromium
 | `--output` | Sí | Ruta de salida PNG; crea las carpetas necesarias y rechaza archivos de más de 3 MB |
 | `--selector` | No | Captura el elemento visible que coincida con este selector CSS; debe coincidir con uno solo. Si se omite, captura la ventana |
 | `--wait-for` | No | Espera a que un selector CSS sea visible antes de capturar |
+| `--mask` | No | Cubre los elementos coincidentes con una máscara magenta visible en el PNG |
 | `--viewport` | No | `ANCHOxALTO` en píxeles, de 200 a 8192; predeterminado `1280x800` |
 | `--scroll` | No | Fija el desplazamiento de la página como coordenadas CSS no negativas `X,Y`, por ejemplo `0,640`; úsalo sin `--selector`, que desplaza automáticamente el elemento al área visible |
 | `--storage-state` | No | Estado JSON de Playwright para una vista autenticada; mantén el archivo fuera del control de versiones |
 | `--browser` | No | `chromium` (predeterminado) o `chrome` para usar un Google Chrome instalado |
 | `--timeout` | No | Tiempo límite de navegación y del selector, en milisegundos, de 500 a 120000; predeterminado `10000` |
 
-Antes y después del cambio, captura la misma ruta, selector o posición de desplazamiento, vista y estado de interfaz. Usa `--scroll 0,640` para capturar una sección de la ventana completa situada más abajo en la página, y repite las mismas coordenadas en ambas capturas. Usa `--storage-state` si se requiere autenticación. Si el proyecto ya tiene Google Chrome, `--browser chrome` evita instalar otro navegador. Guarda ambos PNG y pásalos a `add` con `--before-image` y `--image`, o inclúyelos en un manifiesto `--visuals-file` etiquetado.
+Antes y después del cambio, captura la misma ruta, selector o posición de desplazamiento, vista y estado de interfaz. Usa `--scroll 0,640` para capturar una sección de la ventana completa situada más abajo en la página, y repite las mismas coordenadas en ambas capturas. Usa el mismo selector CSS con `--mask` antes y después para cubrir elementos variables, como un reloj o un cursor parpadeante, con un bloque magenta visible. Esto excluye esos píxeles de la revisión: no enmascares contenido cuyos cambios importen. Usa `--storage-state` si se requiere autenticación. Si el proyecto ya tiene Google Chrome, `--browser chrome` evita instalar otro navegador. Guarda ambos PNG y pásalos a `add` con `--before-image` y `--image`, o inclúyelos en un manifiesto `--visuals-file` etiquetado.
 
 ## `serve`
 
