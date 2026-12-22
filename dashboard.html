@@ -1567,6 +1567,13 @@
       confirmDialog.showModal();
     }
 
+    function restoreDialogFocus(target) {
+      window.setTimeout(() => {
+        const available = target?.isConnected && !target.closest('[hidden]') ? target : searchControl;
+        available.focus({ preventScroll: true });
+      }, 0);
+    }
+
     function renderEntries(entries) {
       for (const entry of entries) {
         if (!entry.preview_status || !entry.preview_checked_at || !isLocalPreviewUrl(entry.url)) continue;
@@ -2679,7 +2686,7 @@
         editPreviewStatus.hidden = true;
         editPreviewStatus.textContent = '';
         editPreviewStatus.removeAttribute('data-state');
-        focusAfterClose = editButton;
+        focusAfterClose = editButton.closest('.entry-actions')?.querySelector('.entry-more-trigger') || editButton;
         editDialog.showModal();
         editForm.elements.summary.focus();
         return;
@@ -2694,7 +2701,7 @@
         feedbackError.hidden = true;
         feedbackError.textContent = '';
         feedbackSave.textContent = entry.review_feedback ? 'Save feedback' : 'Send feedback';
-        focusAfterClose = feedbackButton;
+        focusAfterClose = feedbackButton.closest('.entry-actions')?.querySelector('.entry-more-trigger') || feedbackButton;
         feedbackDialog.showModal();
         feedbackForm.elements.feedback.focus();
         return;
@@ -2708,6 +2715,7 @@
         deleteEntry(entry.id);
         return;
       }
+      focusAfterClose = button.closest('.entry-actions')?.querySelector('.entry-more-trigger') || searchControl;
       askForConfirmation({
         title: 'Delete this change?',
         description: 'This removes the change from your inbox. Undo is available for 30 seconds.',
@@ -2779,8 +2787,8 @@
     editDialog.addEventListener('close', () => {
       previewCheckRequest++;
       const returnFocus = focusAfterClose?.isConnected ? focusAfterClose
-        : editingId ? list.querySelector(`[data-id="${editingId}"] .entry-edit`) : null;
-      (returnFocus || searchControl).focus({ preventScroll: true });
+        : editingId ? list.querySelector(`[data-id="${editingId}"] .entry-more-trigger`) : null;
+      restoreDialogFocus(returnFocus);
       focusAfterClose = null;
       editingId = null;
     });
@@ -2808,7 +2816,7 @@
         if (entry) Object.assign(entry, payload, { commit_ref: payload.commit_ref || null, image_url: entry.image_url });
         renderedSignature = null;
         renderEntries(currentEntries);
-        focusAfterClose = list.querySelector(`[data-id="${id}"] .entry-edit`) || searchControl;
+        focusAfterClose = list.querySelector(`[data-id="${id}"] .entry-more-trigger`) || searchControl;
         status.classList.remove('error'); status.textContent = 'Change updated';
         editDialog.close();
       } catch (error) {
@@ -2826,8 +2834,8 @@
     });
     feedbackDialog.addEventListener('close', () => {
       const returnFocus = focusAfterClose?.isConnected ? focusAfterClose
-        : feedbackEditingId ? list.querySelector(`[data-id="${feedbackEditingId}"] .entry-feedback`) : null;
-      (returnFocus || searchControl).focus({ preventScroll: true });
+        : feedbackEditingId ? list.querySelector(`[data-id="${feedbackEditingId}"] .entry-more-trigger`) : null;
+      restoreDialogFocus(returnFocus);
       focusAfterClose = null;
       feedbackEditingId = null;
     });
@@ -2856,7 +2864,7 @@
         }
         renderedSignature = null;
         renderEntries(currentEntries);
-        focusAfterClose = list.querySelector(`[data-id="${id}"] .entry-feedback`) || searchControl;
+        focusAfterClose = list.querySelector(`[data-id="${id}"] .entry-more-trigger`) || searchControl;
         status.classList.remove('error');
         status.textContent = feedback ? 'Feedback sent; this change is back in the review queue.' : 'Reviewer feedback cleared.';
         feedbackDialog.close();
@@ -2988,7 +2996,7 @@
     });
     confirmDialog.addEventListener('close', () => {
       pendingConfirmation = null;
-      focusAfterClose?.focus({ preventScroll: true });
+      restoreDialogFocus(focusAfterClose);
       focusAfterClose = null;
     });
     const initialDashboardRevision = document.querySelector('meta[name="ai-qa-inbox-dashboard-revision"]')?.content || '';

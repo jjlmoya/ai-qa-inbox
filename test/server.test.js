@@ -1664,10 +1664,13 @@ test('single-row delete modes stay separate from confirmed bulk cleanup', () => 
     let click;
     const confirmations = [];
     const deletions = [];
+    const moreTrigger = { id: 'more-actions' };
     const entry = { id: 'change-1', summary: 'Profile update' };
     const list = { addEventListener(type, handler) { if (type === 'click') click = handler; } };
     const context = {
       list,
+      searchControl: {},
+      focusAfterClose: null,
       HTMLButtonElement: FakeButton,
       currentEntries: [entry],
       deleteMode: () => mode,
@@ -1676,19 +1679,21 @@ test('single-row delete modes stay separate from confirmed bulk cleanup', () => 
     };
     runInNewContext(deleteHandler, context);
     const row = { dataset: { id: entry.id } };
+    const actions = { querySelector: selector => selector === '.entry-more-trigger' ? moreTrigger : null };
     const button = new FakeButton();
-    button.closest = selector => selector === '.row' ? row : null;
+    button.closest = selector => selector === '.row' ? row : selector === '.entry-actions' ? actions : null;
     const target = { closest: selector => selector === '.entry-delete' ? button : null };
     click({ target });
-    return { confirmations, deletions };
+    return { confirmations, deletions, focusAfterClose: context.focusAfterClose };
   };
 
   const confirmMode = runSingleDelete('confirm');
   assert.equal(confirmMode.confirmations.length, 1);
   assert.deepEqual(confirmMode.deletions, []);
   assert.equal(confirmMode.confirmations[0].actionLabel, 'Delete change');
-  assert.deepEqual(runSingleDelete('immediate'), { confirmations: [], deletions: ['change-1'] });
-  assert.deepEqual(runSingleDelete('reviewed'), { confirmations: [], deletions: ['change-1'] });
+  assert.equal(confirmMode.focusAfterClose.id, 'more-actions');
+  assert.deepEqual(runSingleDelete('immediate'), { confirmations: [], deletions: ['change-1'], focusAfterClose: null });
+  assert.deepEqual(runSingleDelete('reviewed'), { confirmations: [], deletions: ['change-1'], focusAfterClose: null });
 
   let clear;
   const confirmations = [];
