@@ -2708,6 +2708,7 @@ test('add --git-context includes committed branch changes from the default branc
   execFileSync('git', ['init', '-b', 'main'], { cwd: fixture, stdio: 'pipe' });
   execFileSync('git', ['config', 'user.name', 'AI QA Test'], { cwd: fixture, stdio: 'pipe' });
   execFileSync('git', ['config', 'user.email', 'qa@example.test'], { cwd: fixture, stdio: 'pipe' });
+  execFileSync('git', ['config', 'remote.origin.url', 'git@github.com:acme/widget.git'], { cwd: fixture, stdio: 'pipe' });
   writeFileSync(join(fixture, 'changed.txt'), 'original line\n');
   mkdirSync(join(fixture, '.ai-qa-inbox'), { recursive: true });
   writeFileSync(join(fixture, '.ai-qa-inbox', 'internal.txt'), 'private original line\n');
@@ -2731,6 +2732,8 @@ test('add --git-context includes committed branch changes from the default branc
   assert.equal(context.branch, 'feature/committed-change');
   assert.equal(context.base, base);
   assert.notEqual(context.head, context.base);
+  const headCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: fixture, encoding: 'utf8' }).trim();
+  assert.equal(context.compare_url, `https://github.com/acme/widget/compare/${execFileSync('git', ['rev-parse', 'HEAD^'], { cwd: fixture, encoding: 'utf8' }).trim()}...${headCommit}`);
   assert.deepEqual(context.files, [{ path: 'changed.txt', status: 'M' }]);
   assert.equal(context.additions, 2);
   assert.equal(context.deletions, 1);

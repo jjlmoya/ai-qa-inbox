@@ -20,6 +20,7 @@ const fixture = [{
     branch: 'feat/profile-colors',
     base: 'a1b2c3d4e5f6',
     head: 'f6e5d4c3b2a1',
+    compare_url: 'https://github.com/acme/widget/compare/a1b2c3d4e5f6...f6e5d4c3b2a1',
     files: [{ path: 'src/profile-card.css', status: 'M' }],
     additions: 12,
     deletions: 4,
@@ -218,6 +219,9 @@ try {
     assert.ok((await checksDetails.innerText()).includes('npm test — passed'), `${viewport.name}: the exact automated command must be available in the expanded details`);
     assert.ok((await checksDetails.innerText()).includes('a1b2c3d4e5f6 → f6e5d4c3b2a1'), `${viewport.name}: committed Git changes must show their base-to-HEAD range`);
     assert.ok((await checksDetails.innerText()).includes('src/profile-card.css'), `${viewport.name}: committed changed paths must be available with the handoff`);
+    const codeCompare = checksDetails.getByRole('link', { name: 'Open committed code changes for Check profile colors <img src="x" onerror="window.__qaInboxXss = true"> on GitHub' });
+    assert.equal(await codeCompare.getAttribute('href'), fixture[0].git_context.compare_url, `${viewport.name}: Git context must link to the committed GitHub comparison`);
+    assert.equal(await codeCompare.getAttribute('rel'), 'noopener noreferrer', `${viewport.name}: the external comparison must not receive the Inbox window handle`);
     const recovery = checksDetails.locator('.preview-recovery');
     assert.ok(await recovery.isVisible(), `${viewport.name}: a failed preview should show recovery guidance inside expanded details`);
     assert.match(await recovery.innerText(), /Start its app server and recheck/);
@@ -655,6 +659,7 @@ try {
     assert.equal(await page.locator('#inbox-page h1').textContent(), 'Bandeja', `${viewport.name}: Spanish Inbox heading`);
     assert.equal(await page.locator('.row').first().locator('.summary').textContent(), fixture[0].summary, `${viewport.name}: keep agent-authored summaries unchanged`);
     assert.equal(await page.locator('#status').textContent(), '1 pendiente · 1 cambio', `${viewport.name}: localize the dynamic Inbox summary`);
+    assert.equal(await page.locator('.git-context-compare').textContent(), 'Abrir cambios confirmados ↗', `${viewport.name}: localize the GitHub comparison link`);
     assert.equal(await page.locator('.entry-compare').first().textContent(), 'Comparar');
     await page.locator('.entry-compare').first().click();
     assert.equal(await page.locator('#comparison-before').textContent(), 'Antes');

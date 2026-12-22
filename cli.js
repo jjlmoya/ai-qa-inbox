@@ -648,6 +648,8 @@ function collectGitContext() {
   // Without a known branch base, retain the previous worktree-only behavior and say so in the details.
   const comparisonBase = baseCommit || run(['rev-parse', 'HEAD'], root);
   if (!comparisonBase) return null;
+  const headCommit = run(['rev-parse', 'HEAD'], root);
+  if (!headCommit) return null;
   const rawStatus = run(['status', '--porcelain=v1', '--untracked-files=all'], root) || '';
   const rawStats = run(['diff', '--numstat', comparisonBase, '--'], root) || '';
   const statusByPath = new Map();
@@ -682,6 +684,7 @@ function collectGitContext() {
     branch: branch.slice(0, 240),
     base: baseCommit ? run(['rev-parse', '--short=12', baseCommit], root) : '',
     head,
+    compare_url: baseCommit && baseCommit !== headCommit ? inferCompareUrl(baseCommit, headCommit, root) : '',
     files,
     additions,
     deletions,
@@ -689,11 +692,42 @@ function collectGitContext() {
   };
 }
 
+function inferCompareUrl(baseCommit, headCommit, cwd = process.cwd()) {
+  if (!/^[\da-f]{7,40}$/i.test(baseCommit) || !/^[\da-f]{7,40}$/i.test(headCommit)) return '';
+  const result = spawnSync('git', ['config', '--get', 'remote.origin.url'], {
+    cwd, encoding: 'utf8', windowsHide: true, timeout: 3000,
+  });
+  if (result.error || result.status !== 0) return '';
+  const remote = result.stdout.trim();
+  let remoteUrl;
+  if (/^[^/@:\s]+@[^/:\s]+:.+/.test(remote)) {
+    const [, host, path] = remote.match(/^[^/@:\s]+@([^/:\s]+):(.+)$/) || [];
+    if (!host || !path) return '';
+    remoteUrl = URL.parse(`https://${host}/${path}`);
+  } else {
+    remoteUrl = URL.parse(remote);
+  }
+  if (!remoteUrl || remoteUrl.hostname.toLowerCase() !== 'github.com' || remoteUrl.port) return '';
+  if (!['https:', 'http:', 'ssh:'].includes(remoteUrl.protocol)) return '';
+  if (remoteUrl.protocol !== 'ssh:' && (remoteUrl.username || remoteUrl.password)) return '';
+  const repositoryPath = remoteUrl.pathname.replace(/^\/+|\/+$/g, '').replace(/\.git$/i, '');
+  const segments = repositoryPath.split('/').filter(Boolean);
+  if (segments.length < 2) return '';
+  const safePath = segments.map(segment => encodeURIComponent(segment)).join('/');
+  return `https://github.com/${safePath}/compare/${encodeURIComponent(baseCommit)}...${encodeURIComponent(headCommit)}`;
+}
+
 function parseGitContext(value) {
   if (!value) return null;
   try {
     const context = JSON.parse(value);
-    return context && typeof context === 'object' && Array.isArray(context.files) ? context : null;
+    if (!context || typeof context !== 'object' || !Array.isArray(context.files)) return null;
+    const compareUrl = typeof context.compare_url === 'string' ? URL.parse(context.compare_url) : null;
+    const safeCompareUrl = compareUrl?.protocol === 'https:' && compareUrl.hostname === 'github.com'
+      && !compareUrl.username && !compareUrl.password && !compareUrl.port
+      && /^\/[A-Za-z0-9_.%-]+\/[A-Za-z0-9_.%-]+\/compare\/[\da-f%]+\.\.\.[\da-f%]+$/i.test(compareUrl.pathname)
+      ? compareUrl.href : '';
+    return { ...context, compare_url: safeCompareUrl };
   } catch { return null; }
 }
 

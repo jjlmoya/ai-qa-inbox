@@ -4,6 +4,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+### Improved
+
+- Add a direct GitHub comparison link to expanded Git context, so reviewers can inspect committed branch changes while local edits remain clearly separate.
+
 ### Reliability
 
 - Cancel an in-flight push check when a pull-request run starts for the same branch, avoiding duplicate full CI matrices while keeping manual release runs independent.
