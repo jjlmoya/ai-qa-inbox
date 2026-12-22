@@ -92,6 +92,10 @@ try {
       static now() { return timestamp; }
     }
     window.Date = StableDate;
+    class ScreenshotNotification {}
+    ScreenshotNotification.permission = 'default';
+    ScreenshotNotification.requestPermission = async () => 'default';
+    Object.defineProperty(window, 'Notification', { configurable: true, value: ScreenshotNotification });
   }, Date.UTC(2026, 11, 19, 20, 20));
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
@@ -155,22 +159,29 @@ try {
     const after = document.querySelector('#comparison-wipe-after');
     return before?.complete && before.naturalWidth && after?.complete && after.naturalWidth;
   });
+  await page.locator('#comparison-wipe-before, #comparison-wipe-after').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: `${screenshotDirectory}comparison.png`, animations: 'disabled' });
 
   await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
   await page.locator('#settings-page:not([hidden])').waitFor();
+  assert.equal(await page.locator('#enable-notifications').isEnabled(), true, 'the README settings screenshot should show desktop alerts available to enable');
+  assert.match(await page.locator('#notifications-status').textContent(), /Desktop alerts are off/);
   await page.screenshot({ path: `${screenshotDirectory}settings.png`, fullPage: true, animations: 'disabled' });
 
   showEmptyInbox = true;
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.empty-command').waitFor();
-  await page.locator('.empty-command > summary').click();
+  await page.locator('.empty-command').evaluate(details => { details.open = true; });
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: `${screenshotDirectory}first-run.png`, fullPage: true, animations: 'disabled' });
 
   showEmptyInbox = false;
   await page.evaluate(() => localStorage.setItem('ai-qa-inbox.language', 'es'));
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent?.trim() === 'Bandeja');
   try { await page.locator('.row').first().waitFor({ timeout: 5000 }); }
   catch (error) { console.error('Spanish Inbox diagnostics:', { url: page.url(), pageErrors, showEmptyInbox }); throw error; }
   assert.equal(await page.locator('.brand').isVisible(), true, 'the Spanish mobile Inbox should keep its brand and home link visible');
@@ -187,6 +198,7 @@ try {
   await page.screenshot({ path: `${screenshotDirectory}dashboard-mobile-es.png`, fullPage: true, animations: 'disabled' });
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent?.trim() === 'Bandeja');
   await page.locator('.row').first().waitFor();
   await page.locator('.row').first().locator('.details > summary').click();
   await page.locator('.row').first().locator('.details-image').first().waitFor();
@@ -195,22 +207,30 @@ try {
 
   await page.locator('.entry-compare').first().click();
   await page.locator('#comparison-before').waitFor();
+  await page.waitForFunction(() => document.querySelector('#comparison-title')?.textContent === 'Comparativa visual');
   await page.locator('#comparison-reveal').click();
   await page.waitForFunction(() => {
     const before = document.querySelector('#comparison-wipe-before');
     const after = document.querySelector('#comparison-wipe-after');
     return before?.complete && before.naturalWidth && after?.complete && after.naturalWidth;
   });
+  await page.locator('#comparison-wipe-before, #comparison-wipe-after').evaluateAll(images => Promise.all(images.map(image => image.decode())));
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: `${screenshotDirectory}comparison-es.png`, animations: 'disabled' });
 
   await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
   await page.locator('#settings-page:not([hidden])').waitFor();
+  assert.equal(await page.locator('#enable-notifications').isEnabled(), true, 'the Spanish README settings screenshot should show desktop alerts available to enable');
+  assert.match(await page.locator('#notifications-status').textContent(), /Los avisos están desactivados/);
   await page.screenshot({ path: `${screenshotDirectory}settings-es.png`, fullPage: true, animations: 'disabled' });
 
   showEmptyInbox = true;
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
+  await page.waitForFunction(() => document.querySelector('h1')?.textContent?.trim() === 'Bandeja');
   await page.locator('.empty-command').waitFor();
-  await page.locator('.empty-command > summary').click();
+  await page.locator('.empty-command').evaluate(details => { details.open = true; });
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: `${screenshotDirectory}first-run-es.png`, fullPage: true, animations: 'disabled' });
 
   assert.deepEqual(pageErrors, [], 'README screenshot pages should render without browser errors');
