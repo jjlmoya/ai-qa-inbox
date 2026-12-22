@@ -4,6 +4,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.29.0] - 2026-12-22
+
 ### Improved
 
 - Keep Compare and More beside each handoff summary, with preview details following the metadata instead of a vertically centered action row.
