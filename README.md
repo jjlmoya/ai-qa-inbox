@@ -22,7 +22,13 @@ For developers using Codex, Claude Code, Cursor, Gemini CLI, Google Antigravity,
 
 </div>
 
-<blockquote><strong>Want to get in right away?</strong> Node.js 22.13 or newer. From your project root, copy this whole first run:</blockquote>
+<blockquote><strong>Try the workflow before adding it to your project.</strong> Run a complete sample from any folder. Press <strong>Ctrl+C</strong> to close the demo and remove its temporary queue; your project files stay untouched.</blockquote>
+
+```sh
+npx ai-qa-inbox demo
+```
+
+<blockquote><strong>Ready to use it in your project?</strong> Node.js 22.13 or newer. From your project root, copy this whole first run:</blockquote>
 
 ```sh
 npm install --save-dev ai-qa-inbox
@@ -30,8 +36,6 @@ npx ai-qa-inbox init
 npx ai-qa-inbox doctor
 npx ai-qa-inbox serve
 ```
-
-Want to inspect the Inbox before setup? Run `npx ai-qa-inbox demo` from any folder; it needs no setup and leaves your project files untouched.
 
 <p align="center"><a href="#01--get-started"><strong>What each step does ↓</strong></a>　·　<a href="#02--your-review-loop">See the loop first ↗</a></p>
 
@@ -462,10 +466,11 @@ Issues and pull requests are welcome. See [Contributing](CONTRIBUTING.md) for th
 <details>
 <summary><strong>What the project checks before a release</strong> · CI and publishing</summary>
 
-| Change | What runs |
-| --- | --- |
-| Push to any branch or pull request | CI on Linux, Windows, and macOS with Node.js 22.13 and 24, visual checks, and a packed-package smoke test. |
-| Matching `vX.Y.Z` tag or manual release run on `main` | Publish to npm, verify the registry installation, and create the GitHub release. |
+<ul>
+  <li><strong>Pull request into <code>main</code> or push to <code>main</code></strong><br>CI runs on Linux, Windows, and macOS with Node.js 22.13 and 24, visual checks, and a packed-package smoke test. Feature branch pushes do not start a separate CI run.</li>
+  <li><strong>Matching <code>vX.Y.Z</code> tag</strong><br>Run CI, publish to npm, verify the registry installation, and create the GitHub release.</li>
+  <li><strong>Manual workflow run on <code>main</code></strong><br>Run CI, publish to npm, and verify the registry installation.</li>
+</ul>
 
 CI checks do not publish the package.
 
