@@ -13,7 +13,7 @@ Include:
 - The exact, reachable preview URL for the changed page. Never invent a URL.
 - Clear, actionable steps in `--details` or `--details-file` (up to 1,000 characters). Say what to click, change, or confirm; do not repeat the summary.
 - Report automated checks with `--checks-status passed|mixed|failed --checks "exact commands and outcomes"`. Use `--checks-status not-run` when none ran. Keep the results separate from the short manual review steps in `--details`; never claim an unrun check passed.
-- `--commit` so a retry for the same commit is ignored instead of creating a duplicate. Add `--commit-url` for an exact commit link when known; otherwise `add` can infer one from a GitHub, GitLab, or Bitbucket `origin` remote for a hexadecimal SHA.
+- `--commit` when the handoff is for a distinct committed change, so a retry for that commit is ignored instead of creating a duplicate. Omit `--commit` for new uncommitted work when `HEAD` is still the same as an earlier handoff; `--git-context` can still describe the branch and worktree. Add `--commit-url` for an exact commit link when known; otherwise `add` can infer one from a GitHub, GitLab, or Bitbucket `origin` remote for a hexadecimal SHA.
 - `--git-context` when the current project is a Git worktree, so the reviewer can see the branch, common base and `HEAD` commits, changed paths, and line counts beside the preview. It includes committed branch changes and local edits, and stores metadata and paths, never source code or diff text. On GitHub, GitLab, and Bitbucket, the expanded code details link to the committed base-to-`HEAD` comparison; that link does not include uncommitted edits. Mention the link in the handoff summary when it will help the reviewer open the code change quickly.
 
 Keep the app's preview server running while the entry waits for review. If the reviewer must start it, include the exact command in the test notes.
@@ -22,7 +22,7 @@ Keep the app's preview server running while the entry waits for review. If the r
 npx --no-install ai-qa-inbox add --summary "Show the new profile filter" --url http://localhost:4321/profiles/ --details "Filter by role and confirm every result matches." --checks-status passed --checks "npm test" --commit abc123 --git-context
 ```
 
-When another tool needs to consume the result, pass `--json` to `add` or `update`. Read the stable `result`, `id`, `commit`, and `commitUrl` fields; `update` also returns the changed field names in `updated`. For duplicate adds, `commitUrl` is the link already saved on that entry. If `result` is `error`, use its stable `code` and optional `remediation` to decide what to do. Handle successful warnings by their `code` and optional `remediation` instead of parsing `message`. Use `doctor --previews --json` for a structured check of all pending local preview links.
+When another tool needs to consume the result, pass `--json` to `add` or `update`. Read the stable `result`, `id`, `commit`, and `commitUrl` fields; `update` also returns the changed field names in `updated`. For duplicate adds, `commitUrl` is the link already saved on that entry and the `duplicate_commit` warning explains whether to update the same handoff or omit `--commit` for separate uncommitted work. If `result` is `error`, use its stable `code` and optional `remediation` to decide what to do. Handle successful warnings by their `code` and optional `remediation` instead of parsing `message`. Use `doctor --previews --json` for a structured check of all pending local preview links.
 
 ## Check the preview link
 

@@ -52,7 +52,7 @@ The preview server may have stopped after the agent finished. Recover the link w
 1. Run `npx ai-qa-inbox doctor --previews` to check every pending loopback preview link. Expand **Details** and run the provided start command if available.
 2. Before reviewing, choose **Check previews** in the Inbox. It checks visible local links together and adds a ready, attention, or manual-check badge with its check time. Select a badge to recheck just that handoff. If a link needs attention, expand that row's **Details** for recovery steps and use **Update preview URL** if its route or port has moved. After one minute the result becomes **Recheck**, so check again before relying on an old result. External hosts are skipped; open them yourself to confirm access and authentication.
 3. If the preview server moved to another port, use its exact printed URL and run `npx ai-qa-inbox update --commit <sha> --url <new-url>`. This repairs the existing entry and preserves its screenshots and review state. If there is no commit reference, choose **Edit** on the Inbox row instead.
-4. If you use `add` to create the handoff, it warns when a local URL is unreachable or returns an HTTP error but keeps the entry. Repeating `add` with the same commit will not replace it; refresh the Inbox after correcting the link.
+4. If you use `add` to create the handoff, it warns when a local URL is unreachable or returns an HTTP error but keeps the entry. Repeating `add` with the same commit will not replace it; use `update --commit <sha>` after correcting the link. If you have a separate uncommitted handoff at the same `HEAD`, omit `--commit` and keep `--git-context` if useful.
 
 Ask the agent to keep its preview server running while changes wait for QA, or to add the exact command and URL to the test notes.
 
@@ -62,4 +62,4 @@ Review marks are stored in `.ai-qa-inbox/queue.sqlite`. Make sure you are using 
 
 ## A commit was not added twice
 
-When `--commit` matches an existing entry, the retry is ignored to prevent duplicate rows. Use a new commit identifier for a different change.
+When `--commit` matches an existing entry, the retry is ignored to prevent duplicate rows. Use `update --commit <sha>` to correct the existing handoff. For a separate, uncommitted change at that same `HEAD`, omit `--commit` so it receives its own row; `--git-context` can still capture the current branch and worktree.

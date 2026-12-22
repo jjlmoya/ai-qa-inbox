@@ -156,6 +156,8 @@ test('Agent Skill documents the add and update JSON fields', () => {
   const skill = readFileSync(join(root, 'skills/ai-qa-inbox/SKILL.md'), 'utf8');
   assert.match(skill, /Read the stable `result`, `id`, `commit`, and `commitUrl` fields/);
   assert.match(skill, /For duplicate adds, `commitUrl` is the link already saved on that entry/);
+  assert.match(skill, /Omit `--commit` for new uncommitted work when `HEAD` is still the same as an earlier handoff/);
+  assert.match(skill, /the `duplicate_commit` warning explains whether to update the same handoff or omit `--commit`/);
   assert.match(skill, /expanded code details link to the committed base-to-`HEAD` comparison/);
   assert.match(skill, /that link does not include uncommitted edits/);
 });
@@ -2290,7 +2292,20 @@ test('add reminds the agent to include test steps without blocking the handoff',
     cli, 'add', '--summary', 'Ignored duplicate', '--url', 'https://example.test/other/',
     '--commit', 'test-structured-add', '--json',
   ], { cwd: structuredFixture, encoding: 'utf8' }));
-  assert.deepEqual(duplicate, { result: 'duplicate', id: added.id, commit: 'test-structured-add', commitUrl: '', warnings: [] });
+  assert.deepEqual(duplicate, {
+    result: 'duplicate', id: added.id, commit: 'test-structured-add', commitUrl: '',
+    warnings: [{
+      code: 'duplicate_commit',
+      message: 'A handoff for this commit is already in the QA inbox.',
+      remediation: 'Use `update --commit <sha>` when retrying the same change. For separate uncommitted work at the same HEAD, run `add` without `--commit` and keep `--git-context` if useful.',
+    }],
+  });
+  const separateHandoff = JSON.parse(execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Separate uncommitted handoff', '--url', 'https://example.test/other/', '--json',
+  ], { cwd: structuredFixture, encoding: 'utf8' }));
+  assert.equal(separateHandoff.result, 'added');
+  assert.equal(separateHandoff.commit, null);
+  assert.notEqual(separateHandoff.id, added.id);
 });
 
 test('add warns about a broken local preview without blocking the inbox entry', async () => {
@@ -2494,7 +2509,9 @@ test('update repairs a preview by commit while preserving screenshots, review st
     cli, 'add', '--summary', 'Replacement summary should be ignored', '--url', `${origin}/`,
     '--details', 'Replacement notes should be ignored.', '--commit', 'test-update-preview',
   ], { cwd: project, encoding: 'utf8' });
-  assert.match(duplicate, /already in the QA inbox.*ai-qa-inbox update --commit <sha>/);
+  assert.match(duplicate, /already has a handoff.*ai-qa-inbox update --commit <sha>/);
+  assert.match(duplicate, /separate uncommitted work at the same HEAD, run `add` without `--commit`/);
+  assert.match(duplicate, /WARN A handoff for this commit is already in the QA inbox/);
   updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.summary, 'Updateable preview');
   assert.equal(updated.url, updatedUrl);
@@ -2735,6 +2752,8 @@ test('add infers safe commit links for supported remotes and prefers an explicit
     ], { cwd: fixture, encoding: 'utf8' }));
     assert.equal(duplicate.result, 'duplicate');
     assert.equal(duplicate.commitUrl, `${expectedPrefix}${commit}`);
+    assert.equal(duplicate.warnings[0].code, 'duplicate_commit');
+    assert.match(duplicate.warnings[0].remediation, /separate uncommitted work at the same HEAD/);
   }
 
   const explicitFixture = join(project, 'commit-link-explicit');

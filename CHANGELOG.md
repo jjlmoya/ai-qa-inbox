@@ -5,6 +5,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ## Unreleased
 
 - Docs: align the English agent setup and troubleshooting guides with the supported shared and native skill folders.
+- Reliability: make duplicate-commit handoffs return a structured recovery hint, and clarify when agents should omit `--commit` for new uncommitted work at the same `HEAD`.
 
 ## [0.25.0] - 2026-12-22
 
