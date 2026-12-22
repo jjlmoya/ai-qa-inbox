@@ -132,7 +132,7 @@ Requires **Node.js 22.13 or newer** and a terminal at your project root. The ful
 
 <blockquote><strong>Then you’re in.</strong> Open the address printed by <code>serve</code> (usually <a href="http://127.0.0.1:4317/">127.0.0.1:4317</a>). Leave that terminal running while you review; press <strong>Ctrl+C</strong> there to stop it cleanly. After a package upgrade, restart <code>serve</code>; the version badge and browser tab title show which version it loaded.</blockquote>
 
-For scripts or agents that need to act on setup problems, run `npx ai-qa-inbox doctor --previews --json`. Each check includes a stable code and optional recovery step so automation can act without interpreting message text; failures still exit with code 1.
+For scripts or agents auditing the whole review queue, run `npx ai-qa-inbox doctor --previews --json`. It checks every pending local preview, so a stopped server from an older handoff can fail the audit. For one new handoff, `add` checks only that URL and saves it with a structured warning if the preview is unavailable. Each diagnostic includes a stable code and optional recovery step so automation can act without interpreting message text.
 
 <details>
 <summary><strong>Teach your agent the handoff</strong> · supported folders, kickoff prompt, and a no-agent demo</summary>

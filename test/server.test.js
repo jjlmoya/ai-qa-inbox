@@ -118,6 +118,10 @@ test('English and Spanish support guides keep their CLI coverage aligned', () =>
   assert.deepEqual(commandHeadings(spanishCommands), commandHeadings(englishCommands));
   assert.deepEqual(flags(spanishCommands), flags(englishCommands));
   assert.equal(troubleshootingSections(spanishTroubleshooting), troubleshootingSections(englishTroubleshooting));
+  assert.match(englishCommands, /This is a queue-wide check, so a stopped server from an older handoff can make the command exit nonzero/);
+  assert.match(spanishCommands, /Es una comprobación de toda la cola, por lo que un servidor detenido de una entrega antigua/);
+  assert.match(englishCommands, /`add` or `update` checks only the supplied local URL/);
+  assert.match(spanishCommands, /`add` o `update` comprueba únicamente la URL local indicada/);
 });
 
 test('English and Spanish READMEs label the workflow badge as CI', () => {
@@ -177,6 +181,8 @@ test('Agent Skill documents the add and update JSON fields', () => {
   assert.match(skill, /pass its exact command with `--preview-start-command/);
   assert.match(skill, /Older handoffs may still contain the equivalent `Preview start command:/);
   assert.match(skill, /The Inbox shows it in preview recovery and offers to copy it; it never runs the command/);
+  assert.match(skill, /Do not run `doctor --previews` as a gate for each handoff/);
+  assert.match(skill, /a stopped server from an older entry can fail an unrelated new handoff/);
 });
 
 test('preview start commands use a separate field and preserve legacy note lines', () => {
@@ -3338,14 +3344,24 @@ test('batch preview checks only local handoffs and deduplicate requests', async 
   preview.listen(0, '127.0.0.1');
   await once(preview, 'listening');
   const url = `http://127.0.0.1:${preview.address().port}/profile/`;
-  const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
-  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run(url, first.id);
-  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run(url, second.id);
-  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run('https://example.test/profile/', external.id);
-  database.close();
-  const headers = { Origin: origin, 'X-QA-Action': 'check-previews', 'Content-Type': 'application/json' };
-  const endpoint = `${origin}/previews/check`;
   try {
+    const editHeaders = { Origin: origin, 'X-QA-Action': 'edit', 'Content-Type': 'application/json' };
+    for (const [entry, entryUrl] of [[first, url], [second, url], [external, 'https://example.test/profile/']]) {
+      const edited = await fetchWithContext(`${origin}/entries/${entry.id}`, {
+        method: 'PATCH',
+        headers: editHeaders,
+        body: JSON.stringify({
+          summary: entry.summary,
+          url: entryUrl,
+          details: entry.details || '',
+          commit_ref: entry.commit_ref,
+          commit_url: entry.commit_url || '',
+        }),
+      });
+      assert.equal(edited.status, 204);
+    }
+    const headers = { Origin: origin, 'X-QA-Action': 'check-previews', 'Content-Type': 'application/json' };
+    const endpoint = `${origin}/previews/check`;
     assert.equal((await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [first.id] }) })).status, 403);
     assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ ids: ['invalid'] }) })).status, 400);
     assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ ids: Array.from({ length: 51 }, () => first.id) }) })).status, 400);

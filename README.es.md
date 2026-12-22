@@ -121,7 +121,7 @@ Necesitas Node.js **22.13 o posterior** y ejecutar los comandos desde la carpeta
 
 Deja <code>serve</code> abierto mientras revisas: las entregas nuevas aparecen en la bandeja en cuanto cambia la cola local, sin esperar al intervalo de actualización. Si se pierde la conexión en tiempo real, el intervalo elegido toma el relevo; pulsa <strong>Actualizar</strong> si quieres comprobarlo al momento. Al desarrollar AI QA Inbox, la interfaz también se recarga sola cuando cambia <code>dashboard.html</code>.
 
-Para scripts o agentes que necesiten actuar sobre problemas de configuración, usa `npx ai-qa-inbox doctor --previews --json`. Cada comprobación devuelve un código estable y un paso de recuperación opcional; si hay fallos, el comando termina con código 1.
+Para scripts o agentes que auditen toda la cola, usa `npx ai-qa-inbox doctor --previews --json`. Comprueba todas las vistas previas locales pendientes, así que un servidor detenido de una entrega antigua puede hacer que falle la auditoría. Para una sola entrega nueva, `add` comprueba solo esa URL y la guarda con un aviso estructurado si la vista previa no está disponible. Cada diagnóstico devuelve un código estable y un paso de recuperación opcional.
 
 <details>
 <summary><strong>Prueba el ciclo sin un agente</strong> · deja tu primer recibo a mano</summary>
