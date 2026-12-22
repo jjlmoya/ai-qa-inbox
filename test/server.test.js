@@ -18,10 +18,31 @@ const temporaryRoot = resolve(tmpdir()).toLowerCase() + sep;
 const dashboardPath = join(root, 'dashboard.html');
 let server;
 let origin;
+let serverStdout = '';
+let serverStderr = '';
 
 function readDashboard() {
   return readFileSync(dashboardPath, 'utf8').replace(/\r\n/g, '\n');
 }
+
+function sharedServerFailureDiagnostics(child, stdout, stderr) {
+  if (!child || child.exitCode === null) return '';
+  return `\nShared test server diagnostics (exit=${child.exitCode}, signal=${child.signalCode ?? 'none'}):\nstdout:\n${stdout.slice(-2_000)}\nstderr:\n${stderr.slice(-2_000)}`;
+}
+
+test('shared server failure diagnostics include process state and bounded output', () => {
+  const diagnostics = sharedServerFailureDiagnostics(
+    { exitCode: 1, signalCode: null },
+    'server output',
+    'server error',
+  );
+  assert.match(diagnostics, /exit=1, signal=none/);
+  assert.match(diagnostics, /stdout:\nserver output/);
+  assert.match(diagnostics, /stderr:\nserver error/);
+  assert.equal(sharedServerFailureDiagnostics({ exitCode: null, signalCode: null }, '', ''), '');
+  const bounded = sharedServerFailureDiagnostics({ exitCode: 1, signalCode: null }, 'x'.repeat(2_500), '');
+  assert.equal(bounded.split('stdout:\n')[1].split('\nstderr:')[0].length, 2_000);
+});
 
 test('dashboard inline script parses as JavaScript', () => {
   const dashboard = readDashboard();
@@ -190,30 +211,30 @@ function imageFixture(format, width, height) {
 }
 
 function startServer() {
+  serverStdout = '';
+  serverStderr = '';
   server = spawn(process.execPath, [cli, 'serve', '--port', '0'], {
     cwd: project,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   return new Promise((resolveOrigin, reject) => {
-    let output = '';
-    let errors = '';
-    const timer = setTimeout(() => reject(new Error(`Server did not start. ${errors}`)), 10_000);
+    const timer = setTimeout(() => reject(new Error(`Server did not start. ${serverStderr.slice(-4_000)}`)), 10_000);
     server.stdout.setEncoding('utf8');
     server.stderr.setEncoding('utf8');
     server.stdout.on('data', chunk => {
-      output += chunk;
-      const match = /AI QA Inbox: (http:\/\/127\.0\.0\.1:\d+)\//.exec(output);
+      serverStdout = `${serverStdout}${chunk}`.slice(-4_000);
+      const match = /AI QA Inbox: (http:\/\/127\.0\.0\.1:\d+)\//.exec(serverStdout);
       if (match) {
         clearTimeout(timer);
         resolveOrigin(match[1]);
       }
     });
-    server.stderr.on('data', chunk => { errors += chunk; });
+    server.stderr.on('data', chunk => { serverStderr = `${serverStderr}${chunk}`.slice(-4_000); });
     server.once('error', error => { clearTimeout(timer); reject(error); });
     server.once('exit', code => {
       if (!origin) {
         clearTimeout(timer);
-        reject(new Error(`Server exited before it reported a URL (code ${code}). ${errors}`));
+        reject(new Error(`Server exited before it reported a URL (code ${code}, signal ${server.signalCode}). ${serverStderr.slice(-4_000)}`));
       }
     });
   });
@@ -233,7 +254,8 @@ async function fetchWithContext(...args) {
       await new Promise(resolveRetry => setTimeout(resolveRetry, 25));
     }
   }
-  lastError.message = `${lastError.message} [${String(input)}]`;
+  const diagnostics = sharedServerFailureDiagnostics(server, serverStdout, serverStderr);
+  lastError.message = `${lastError.message} [${String(input)}]${diagnostics}`;
   throw lastError;
 }
 
