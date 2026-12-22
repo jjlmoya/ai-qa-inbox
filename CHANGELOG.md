@@ -10,7 +10,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Reliability
 
-- Cancel an in-flight push check when a pull-request run starts for the same branch, avoiding duplicate full CI matrices while keeping manual release runs independent.
+- Separate push and pull-request concurrency groups so neither event cancels the other; skip the full push matrix when the branch already has an open pull request.
 
 ## [0.24.0] - 2026-12-21
 
