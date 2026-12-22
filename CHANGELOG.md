@@ -6,7 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
-- Add a direct GitHub comparison link to expanded Git context, so reviewers can inspect committed branch changes while local edits remain clearly separate.
+- Add direct GitHub, GitLab, and Bitbucket comparison links to expanded Git context, so reviewers can inspect committed branch changes while local edits remain clearly separate.
 
 ### Reliability
 
