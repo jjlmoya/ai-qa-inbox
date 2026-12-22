@@ -54,7 +54,7 @@ The preview server may have stopped after the agent finished. Recover the link w
 3. If the preview server moved to another port, use its exact printed URL and run `npx ai-qa-inbox update --commit <sha> --url <new-url>`. This repairs the existing entry and preserves its screenshots and review state. If there is no commit reference, choose **Edit** on the Inbox row instead.
 4. If you use `add` to create the handoff, it warns when a local URL is unreachable or returns an HTTP error but keeps the entry. Repeating `add` with the same commit will not replace it; use `update --commit <sha>` after correcting the link. If you have a separate uncommitted handoff at the same `HEAD`, omit `--commit` and keep `--git-context` if useful.
 
-Ask the agent to keep its preview server running while changes wait for QA. If you may need to restart it, ask for a separate plain-text line in the test notes in this exact format: `Preview start command: npm run dev -- --host 127.0.0.1`. The Inbox shows and can copy that command in the recovery panel when the local preview fails; inspect it before running it. The Inbox never executes commands.
+Ask the agent to keep its preview server running while changes wait for QA. If you may need to restart it, ask the agent to pass the exact command with `--preview-start-command "npm run dev -- --host 127.0.0.1"`. The Inbox shows and can copy that command in the recovery panel when the local preview fails; inspect it before running it. The Inbox never executes commands. Older entries can keep using a separate `Preview start command: …` line in their test notes.
 
 ## A review mark disappeared
 

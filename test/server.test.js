@@ -174,8 +174,9 @@ test('Agent Skill documents the add and update JSON fields', () => {
   assert.match(skill, /the `duplicate_commit` warning explains whether to update the same handoff or omit `--commit`/);
   assert.match(skill, /expanded code details link to the committed base-to-`HEAD` comparison/);
   assert.match(skill, /that link does not include uncommitted edits/);
-  assert.match(skill, /Preview start command: npm run dev -- --host 127\.0\.0\.1/);
-  assert.match(skill, /The Inbox shows this line in preview recovery and offers to copy it; it never runs the command/);
+  assert.match(skill, /pass its exact command with `--preview-start-command/);
+  assert.match(skill, /Older handoffs may still contain the equivalent `Preview start command:/);
+  assert.match(skill, /The Inbox shows it in preview recovery and offers to copy it; it never runs the command/);
 });
 
 test('preview start commands use the dedicated recovery line', () => {
@@ -483,6 +484,9 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(doctorHelp, /retry once with a one-byte-range GET/);
   const addHelp = execFileSync(process.execPath, [cli, 'add', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(addHelp, /if HEAD is unsupported, the CLI retries with a one-byte-range GET/);
+  assert.match(addHelp, /--preview-start-command <command>/);
+  assert.match(updateHelp, /--preview-start-command <command>/);
+  assert.match(updateHelp, /empty clears it/);
   assert.match(doctorHelp, /--json\s+Include stable check codes and optional recovery steps in the JSON output/);
   const demoHelp = execFileSync(process.execPath, [cli, 'demo', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(demoHelp, /temporary, prefilled Inbox with a working sample preview and screenshot comparison/);
@@ -2447,8 +2451,9 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     if (result.code !== 0) throw new Error(`${args[0]} exited ${result.code}: ${result.errors}`);
     return result.output;
   };
-  const add = (path, commit) => runSuccessful(
+  const add = (path, commit, extraArgs = []) => runSuccessful(
     'add', '--summary', 'Check local preview', '--url', `http://127.0.0.1:${port}${path}`, '--commit', commit,
+    ...extraArgs,
   );
 
   try {
@@ -2470,10 +2475,15 @@ test('add warns about a broken local preview without blocking the inbox entry', 
     }]);
     assert.match(await add('/private', 'test-preview-auth'), /WARN Local preview returned HTTP 401/);
     assert.match(await add('/redirect', 'test-preview-redirect'), /WARN Local preview redirected/);
-    const headFallback = await add('/head-unsupported', 'test-preview-head-unsupported');
+    const headFallback = await add('/head-unsupported', 'test-preview-head-unsupported', [
+      '--details', 'Open the route.\nPreview start command: old command',
+      '--preview-start-command', 'npm run dev -- --host 127.0.0.1',
+    ]);
     assert.match(headFallback, /Added to the QA inbox/);
     assert.doesNotMatch(headFallback, /WARN Local preview/);
     assert.ok(fallbackRequests.some(request => request.path === '/head-unsupported' && request.range === 'bytes=0-0' && request.accept === 'text/html'));
+    const commandOnly = await add('/', 'test-preview-command-only', ['--preview-start-command', 'npm run dev']);
+    assert.match(commandOnly, /WARN No test steps were provided/);
     assert.match(await add('/methods-unsupported', 'test-preview-methods-unsupported'), /WARN Local preview returned HTTP 405/);
     await add('/?token=qa-secret-must-not-appear', 'test-preview-private-query');
 
@@ -2527,7 +2537,11 @@ test('add warns about a broken local preview without blocking the inbox entry', 
   assert.doesNotMatch(allChecks.output, /example\.test/);
   assert.match(allChecks.output, /FAIL Local preview http:\/\/0\.0\.0\.0:4321\/ for Wildcard preview: Preview URL uses a wildcard bind address/);
   const database = new DatabaseSync(join(fixture, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
-  assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 9);
+  assert.equal(database.prepare('SELECT count(*) AS count FROM entries').get().count, 10);
+  assert.equal(database.prepare('SELECT details FROM entries WHERE commit_ref = ?').get('test-preview-head-unsupported').details,
+    'Open the route.\nPreview start command: npm run dev -- --host 127.0.0.1');
+  assert.equal(database.prepare('SELECT details FROM entries WHERE commit_ref = ?').get('test-preview-command-only').details,
+    'Preview start command: npm run dev');
   database.close();
 });
 
@@ -2563,6 +2577,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
   const updatedUrl = 'http://127.0.0.1:1/current/';
   const output = execFileSync(process.execPath, [
     cli, 'update', '--commit', 'test-update-preview', '--url', updatedUrl, '--details', 'Check the current page.',
+    '--preview-start-command', 'npm run dev -- --host 127.0.0.1',
     '--commit-url', 'https://github.com/acme/widget/commit/current',
   ], { cwd: project, encoding: 'utf8' });
   assert.match(output, /Updated the existing QA inbox entry/);
@@ -2573,7 +2588,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
   let updated = (await list()).find(item => item.id === entry.id);
   assert.equal(updated.url, updatedUrl);
   assert.equal(updated.commit_url, 'https://github.com/acme/widget/commit/current');
-  assert.equal(updated.details, 'Check the current page.');
+  assert.equal(updated.details, 'Check the current page.\nPreview start command: npm run dev -- --host 127.0.0.1');
   assert.equal(updated.reviewed, 1, 'Updating handoff details must preserve the review mark.');
   assert.equal(updated.review_feedback, 'Keep the focused capture.');
 
@@ -2590,7 +2605,7 @@ test('update repairs a preview by commit while preserving screenshots, review st
 
   const jsonUpdate = JSON.parse(execFileSync(process.execPath, [
     cli, 'update', '--commit', 'test-update-preview', '--url', updatedUrl,
-    '--details', 'Check the current page.', '--json',
+    '--details', 'Check the current page.', '--preview-start-command', 'npm run dev -- --host 127.0.0.1', '--json',
   ], { cwd: project, encoding: 'utf8' }));
   assert.equal(jsonUpdate.result, 'updated');
   assert.equal(jsonUpdate.id, entry.id);
@@ -2600,6 +2615,28 @@ test('update repairs a preview by commit while preserving screenshots, review st
   assert.deepEqual(jsonUpdate.warnings.map(({ code, severity, remediation }) => ({ code, severity, remediation: Boolean(remediation) })), [
     { code: 'preview_unavailable', severity: 'FAIL', remediation: true },
   ]);
+
+  const clearStartCommand = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--preview-start-command', '', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.deepEqual(clearStartCommand.updated, ['details']);
+  assert.deepEqual(clearStartCommand.warnings, []);
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.details, 'Check the current page.');
+
+  const setStartCommandOnly = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--preview-start-command', 'npm run preview -- --host 127.0.0.1', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.deepEqual(setStartCommandOnly.updated, ['details']);
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.details, 'Check the current page.\nPreview start command: npm run preview -- --host 127.0.0.1');
+
+  const clearCommandOnly = JSON.parse(execFileSync(process.execPath, [
+    cli, 'update', '--commit', 'test-update-preview', '--preview-start-command', '', '--json',
+  ], { cwd: project, encoding: 'utf8' }));
+  assert.deepEqual(clearCommandOnly.updated, ['details']);
+  updated = (await list()).find(item => item.id === entry.id);
+  assert.equal(updated.details, 'Check the current page.');
 
   const clearedNotes = execFileSync(process.execPath, [cli, 'update', '--commit', 'test-update-preview', '--details', ''], {
     cwd: project, encoding: 'utf8',
