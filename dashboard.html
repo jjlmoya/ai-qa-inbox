@@ -230,6 +230,9 @@
     .preview-recovery p { max-width: 62ch; margin: 0; color: #7f302b; font-size: .82rem; line-height: 1.5; }
     .preview-recovery .button { flex: 0 0 auto; min-height: 36px; }
     .git-context-heading { margin-top: 12px !important; font-weight: 700; }
+    .git-context-compare { display: inline-flex; min-height: 34px; align-items: center; margin: 3px 0 8px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--green); font-size: .78rem; font-weight: 700; text-decoration: none; }
+    .git-context-compare:hover { background: #f1f7f3; }
+    .git-context-compare:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
     .git-context-paths { display: grid; gap: 5px; max-height: 180px; overflow: auto; margin: 8px 0; padding: 0; list-style: none; }
     .git-context-paths li { display: flex; gap: 9px; align-items: baseline; font-size: .78rem; }
     .git-context-paths code { overflow-wrap: anywhere; }
@@ -673,6 +676,7 @@
       'BEFORE': 'ANTES', 'AFTER': 'DESPUÉS',
       'Show pixel differences': 'Mostrar diferencias de píxeles', 'Diff': 'Diferencias', 'Mark reviewed': 'Marcar como revisado',
       'Details & code changes': 'Detalles y cambios de código', 'Code changes': 'Cambios de código',
+      'Open committed changes ↗': 'Abrir cambios confirmados ↗',
       'Checks & details': 'Pruebas y detalles', 'Automated checks': 'Pruebas automatizadas',
       'Checks & visual comparison': 'Pruebas y comparativa visual', 'Checks & screenshot': 'Pruebas y captura',
       'Checks & code changes': 'Pruebas y cambios de código',
@@ -796,6 +800,8 @@
       if (summary) return `Abrir vista previa de «${summary[1]}»`;
       const commit = value.match(/^Commit (.+)$/);
       if (commit) return `Commit ${commit[1]}`;
+      const codeChangesLink = value.match(/^Open committed code changes for (.+) on GitHub$/);
+      if (codeChangesLink) return `Abrir cambios de código confirmados de ${codeChangesLink[1]} en GitHub`;
       const remaining = value.match(/^Show (\d+) more changes \((\d+) remaining\)$/);
       if (remaining) return `Mostrar ${remaining[1]} cambios más (quedan ${remaining[2]})`;
       const previewCheck = value.match(/^Checking (\d+) local previews?…$/);
@@ -1345,6 +1351,7 @@
           const git = entry.git_context;
           const revisionRange = git.base ? `from \`${markdownText(git.base)}\` to \`${markdownText(git.head)}\`` : `worktree at \`${markdownText(git.head)}\``;
           lines.push(`- Code changes: \`${markdownText(git.branch)}\`, ${revisionRange} (${git.files.length}${git.truncated ? '+' : ''} changed paths; +${git.additions}/−${git.deletions} tracked lines)`);
+          if (git.compare_url) lines.push(`- Committed changes: [Open GitHub comparison](<${safeReportUrl(git.compare_url)}>)`);
           for (const file of git.files) lines.push(`  - \`${markdownText(file.status)}\` \`${markdownText(file.path)}\``);
         }
         if (entry.checks_status) {
@@ -2454,6 +2461,13 @@
           const revisionRange = git.base ? `${git.base} → ${git.head}` : `worktree from ${git.head}`;
           heading.textContent = `Code changes · ${git.branch} · ${revisionRange} · +${git.additions}/−${git.deletions}`;
           details.append(heading);
+          if (git.compare_url) {
+            const compare = document.createElement('a'); compare.className = 'git-context-compare';
+            compare.href = git.compare_url; compare.target = '_blank'; compare.rel = 'noopener noreferrer';
+            compare.textContent = 'Open committed changes ↗';
+            compare.setAttribute('aria-label', `Open committed code changes for ${entry.summary} on GitHub`);
+            details.append(compare);
+          }
           const paths = document.createElement('ul'); paths.className = 'git-context-paths';
           for (const file of git.files) {
             const item = document.createElement('li');
