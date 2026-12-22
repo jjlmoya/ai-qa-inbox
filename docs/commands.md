@@ -76,6 +76,8 @@ npx ai-qa-inbox add --summary "What changed" --url http://localhost:3000/page/ [
 
 Use `--checks-status` and `--checks` to put the automated result on the row and record exact commands. Use `--checks-status not-run` to make that explicit. Keep the reviewer's manual steps in `--details`. If `--details` and `--details-file` are both omitted, `add` warns that the reviewer has no test steps; the handoff is still saved. For `localhost`, `127.0.0.1`, and `[::1]` URLs, `add` sends a short `HEAD` request and prints a non-blocking warning if the server cannot be reached, redirects, or returns an HTTP error. It does not probe external preview URLs, and it keeps the entry even when a local preview check fails.
 
+If the reviewer may need to restart a local preview, add a separate plain-text line to `--details` in this format: `Preview start command: npm run dev -- --host 127.0.0.1`. Replace the example with the exact command for the project; never invent it or include credentials. If the preview later fails, the Inbox shows and offers to copy this command in the recovery panel. It never runs the command.
+
 The saved status is reported by the agent; AI QA Inbox does not run or verify the listed commands.
 
 With `--json`, these conditions are returned in `warnings` instead of human-readable log lines. Warning objects have a stable `code` and `message`; local preview warnings also include their `severity` and suggested `remediation`. A duplicate commit returns the existing entry ID and does not replace the saved handoff. Its `duplicate_commit` warning suggests `update --commit <sha>` for a retry of the same change, or omitting `--commit` when a separate uncommitted handoff shares the current `HEAD`.

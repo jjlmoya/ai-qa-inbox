@@ -174,6 +174,21 @@ test('Agent Skill documents the add and update JSON fields', () => {
   assert.match(skill, /the `duplicate_commit` warning explains whether to update the same handoff or omit `--commit`/);
   assert.match(skill, /expanded code details link to the committed base-to-`HEAD` comparison/);
   assert.match(skill, /that link does not include uncommitted edits/);
+  assert.match(skill, /Preview start command: npm run dev -- --host 127\.0\.0\.1/);
+  assert.match(skill, /The Inbox shows this line in preview recovery and offers to copy it; it never runs the command/);
+});
+
+test('preview start commands use the dedicated recovery line', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function previewStartCommand(details)');
+  const end = dashboard.indexOf('\n    function updatePreviewCheckAvailability', start);
+  assert.ok(start >= 0 && end > start);
+  const previewStartCommand = runInNewContext(`${dashboard.slice(start, end)}\npreviewStartCommand`, {});
+
+  assert.equal(previewStartCommand('Check the page.\nPreview start command: npm run dev -- --host 127.0.0.1'), 'npm run dev -- --host 127.0.0.1');
+  assert.equal(previewStartCommand('Preview start command:   npm run dev   \r\n'), 'npm run dev');
+  assert.equal(previewStartCommand('Check the page. Preview start command: npm run dev'), '');
+  assert.equal(previewStartCommand('Preview start command:'), '');
 });
 
 test('package smoke test resolves the install from its current working directory', () => {
@@ -2149,6 +2164,8 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /placeholder="Summary, notes, paths, commit or URL"/);
   assert.match(html, /'Summary, notes, paths, commit or URL': 'Resumen, notas, rutas, commit o URL'/);
   assert.match(html, /'This local preview did not respond\. Start its app server and recheck; if the port or route changed, update the URL\.': 'La vista previa local no respondió\. Inicia el servidor de la app y vuelve a comprobarla; si cambió el puerto o la ruta, actualiza la URL\.'/);
+  assert.match(html, /'Preview start command': 'Comando para iniciar la vista previa'/);
+  assert.match(html, /'Copy start command': 'Copiar comando de inicio'/);
   assert.match(html, /'Update preview URL': 'Actualizar URL de vista previa'/);
   assert.match(html, /entry\.image_label,[\s\S]*\.\.\.\(entry\.visuals \|\| \[\]\)\.map\(capture => capture\.label\)/);
   assert.match(html, /normalizeSearch\(searchControl\.value\)\.split\(\/\\s\+\/\)\.filter\(Boolean\)/);
