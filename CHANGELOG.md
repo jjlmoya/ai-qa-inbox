@@ -2,7 +2,7 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
-## Unreleased
+## [0.28.0] - 2026-12-22
 
 ### Improved
 
@@ -11,6 +11,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Reliability
 
+- Avoid a browser-context race after the visual Settings export check; the following navigation already restores the page storage methods.
 - Run feature branch CI from the pull request instead of also running a duplicate push matrix; keep checks on pushes to `main` and release tags.
 - Retry local preview health checks with a one-byte-range `GET` when a server does not support `HEAD`, avoiding false manual-review warnings.
 
