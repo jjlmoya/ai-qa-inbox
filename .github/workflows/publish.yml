@@ -115,7 +115,7 @@ jobs:
   publish:
     needs: package
     if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    timeout-minutes: 15
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -137,16 +137,33 @@ jobs:
       - name: Verify registry installation
         run: |
           version=$(node -p "require('./package.json').version")
-          cd "$(mktemp -d)"
-          for attempt in {1..40}; do
-            if npm install --save-dev "ai-qa-inbox@$version" --no-audit --no-fund --prefer-online --fetch-retries=0; then
-              test -f node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md
-              node "$GITHUB_WORKSPACE/scripts/smoke-test-installed-package.mjs"
-              exit 0
+          registry_ready=false
+          deadline=$((SECONDS + 600))
+          attempt=0
+          while (( SECONDS < deadline )); do
+            attempt=$((attempt + 1))
+            if npm view "ai-qa-inbox@$version" version --prefer-online --fetch-retries=0 --fetch-timeout=10000 >/dev/null 2>&1; then
+              registry_ready=true
+              break
             fi
-            sleep 15
+            if (( attempt % 4 == 0 )); then
+              elapsed=$((600 - (deadline - SECONDS)))
+              echo "Waiting for ai-qa-inbox@$version to appear in npm (${elapsed}s elapsed)."
+            fi
+            remaining=$((deadline - SECONDS))
+            if (( remaining > 0 )); then
+              sleep $((remaining < 15 ? remaining : 15))
+            fi
           done
-          exit 1
+          if [[ "$registry_ready" != true ]]; then
+            echo "::error::ai-qa-inbox@$version did not appear in npm after 10 minutes."
+            exit 1
+          fi
+          echo "ai-qa-inbox@$version is visible in npm; installing the published package."
+          cd "$(mktemp -d)"
+          npm install --save-dev "ai-qa-inbox@$version" --no-audit --no-fund --prefer-online --fetch-retries=0
+          test -f node_modules/ai-qa-inbox/skills/ai-qa-inbox/SKILL.md
+          node "$GITHUB_WORKSPACE/scripts/smoke-test-installed-package.mjs"
       - name: Create GitHub release
         if: github.ref_type == 'tag'
         run: |
