@@ -43,6 +43,7 @@ jobs:
   test:
     needs: prepare
     if: needs.prepare.outputs.run_checks == 'true'
+    timeout-minutes: 12
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -90,6 +91,7 @@ jobs:
   visual:
     needs: prepare
     if: needs.prepare.outputs.run_checks == 'true'
+    timeout-minutes: 12
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -107,6 +109,7 @@ jobs:
   package:
     needs: [prepare, test, visual]
     if: needs.prepare.outputs.run_checks == 'true'
+    timeout-minutes: 12
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -140,6 +143,7 @@ jobs:
   publish:
     needs: [prepare, package]
     if: needs.prepare.outputs.run_checks == 'true' && (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
       contents: write
