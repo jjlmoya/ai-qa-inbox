@@ -9,6 +9,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Show a handoff's exact preview restart command in local preview recovery, with a copy action that never runs it.
 - Add Spanish command and troubleshooting guides, linked from the Spanish README and checked against the English guide for CLI coverage.
 
+### Reliability
+
+- Run feature branch CI from the pull request instead of also running a duplicate push matrix; keep checks on pushes to `main` and release tags.
+
 ## [0.27.0] - 2026-12-22
 
 ### Added
