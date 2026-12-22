@@ -670,8 +670,6 @@ try {
     const exported = JSON.parse(await readFile(downloadPath, 'utf8'));
     assert.deepEqual(exported.preferences, backup.preferences);
     assert.equal('search' in exported.preferences, false, 'Export must exclude the saved search.');
-    await page.evaluate(() => { delete localStorage.getItem; });
-
     await page.evaluate(() => localStorage.setItem('ai-qa-inbox.language', 'es'));
     await page.goto('http://qa-inbox.test/settings', { waitUntil: 'load' });
     assert.equal(await page.locator('#settings-page h1').textContent(), 'Ajustes', `${viewport.name}: Spanish Settings heading`);
