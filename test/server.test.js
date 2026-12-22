@@ -122,6 +122,10 @@ test('English and Spanish support guides keep their CLI coverage aligned', () =>
   assert.match(spanishCommands, /Es una comprobación de toda la cola, por lo que un servidor detenido de una entrega antigua/);
   assert.match(englishCommands, /`add` or `update` checks only the supplied local URL/);
   assert.match(spanishCommands, /`add` o `update` comprueba únicamente la URL local indicada/);
+  assert.match(englishTroubleshooting, /select the preview badge on that handoff to check just its URL/);
+  assert.match(spanishTroubleshooting, /selecciona la insignia de preview de esa entrega para comprobar solo su URL/);
+  assert.match(englishTroubleshooting, /it checks the whole queue, so an older stopped server/);
+  assert.match(spanishTroubleshooting, /revisa toda la cola, así que también puede señalar un servidor detenido/);
 });
 
 test('English and Spanish READMEs label the workflow badge as CI', () => {
