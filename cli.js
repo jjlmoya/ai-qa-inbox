@@ -230,6 +230,7 @@ async function main() {
       id TEXT PRIMARY KEY, summary TEXT NOT NULL, url TEXT NOT NULL,
       commit_ref TEXT UNIQUE, commit_url TEXT NOT NULL DEFAULT '', reviewed INTEGER NOT NULL DEFAULT 0,
       details TEXT NOT NULL DEFAULT '', image_mime TEXT NOT NULL DEFAULT '', image_data BLOB,
+      preview_start_command TEXT NOT NULL DEFAULT '',
       before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB,
       image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL DEFAULT 0,
       git_context TEXT NOT NULL DEFAULT '', checks_status TEXT NOT NULL DEFAULT '', checks TEXT NOT NULL DEFAULT '',
@@ -238,7 +239,7 @@ async function main() {
     CREATE TABLE IF NOT EXISTS undo_entry (
       slot INTEGER PRIMARY KEY CHECK(slot = 1), token TEXT NOT NULL, deleted_at INTEGER NOT NULL,
       id TEXT NOT NULL, summary TEXT NOT NULL, url TEXT NOT NULL, commit_ref TEXT,
-      commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL,
+      commit_url TEXT NOT NULL, reviewed INTEGER NOT NULL, details TEXT NOT NULL, preview_start_command TEXT NOT NULL DEFAULT '',
       image_mime TEXT NOT NULL, image_data BLOB,
       before_image_mime TEXT NOT NULL DEFAULT '', before_image_data BLOB, created_at INTEGER NOT NULL DEFAULT 0,
       image_label TEXT NOT NULL DEFAULT 'Before / after', review_feedback TEXT NOT NULL DEFAULT '', git_context TEXT NOT NULL DEFAULT '', checks_status TEXT NOT NULL DEFAULT '', checks TEXT NOT NULL DEFAULT ''
@@ -271,6 +272,7 @@ async function main() {
   if (!columns.includes('git_context')) db.exec("ALTER TABLE entries ADD COLUMN git_context TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('checks_status')) db.exec("ALTER TABLE entries ADD COLUMN checks_status TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('checks')) db.exec("ALTER TABLE entries ADD COLUMN checks TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('preview_start_command')) db.exec("ALTER TABLE entries ADD COLUMN preview_start_command TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('preview_status')) db.exec("ALTER TABLE entries ADD COLUMN preview_status TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('preview_checked_at')) db.exec('ALTER TABLE entries ADD COLUMN preview_checked_at INTEGER NOT NULL DEFAULT 0');
   columns = db.prepare('PRAGMA table_info(undo_entry)').all().map(column => column.name);
@@ -282,8 +284,10 @@ async function main() {
   if (!columns.includes('git_context')) db.exec("ALTER TABLE undo_entry ADD COLUMN git_context TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('checks_status')) db.exec("ALTER TABLE undo_entry ADD COLUMN checks_status TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('checks')) db.exec("ALTER TABLE undo_entry ADD COLUMN checks TEXT NOT NULL DEFAULT ''");
+  if (!columns.includes('preview_start_command')) db.exec("ALTER TABLE undo_entry ADD COLUMN preview_start_command TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('preview_status')) db.exec("ALTER TABLE undo_entry ADD COLUMN preview_status TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('preview_checked_at')) db.exec('ALTER TABLE undo_entry ADD COLUMN preview_checked_at INTEGER NOT NULL DEFAULT 0');
+  migrateLegacyPreviewStartCommands(db);
 
   if (command === 'update') {
     try {
@@ -293,9 +297,7 @@ async function main() {
         'entry.not_found',
         'Check the exact commit reference shown on the Inbox card, then retry the update.',
       );
-      const details = update.previewStartCommand !== undefined
-        ? mergePreviewStartCommand(update.details ?? entry.details, update.previewStartCommand)
-        : update.details;
+      const details = update.details;
       if (details !== undefined && details.length > 1000) throw new CliError('Keep details under 1,000 characters.', 'input.invalid');
       const fields = [];
       const params = [];
@@ -313,6 +315,11 @@ async function main() {
         fields.push('details = ?');
         params.push(details);
         updatedFields.push('details');
+      }
+      if (update.previewStartCommand !== undefined) {
+        fields.push('preview_start_command = ?');
+        params.push(update.previewStartCommand);
+        updatedFields.push('preview_start_command');
       }
       if (update.checksStatus !== undefined) { fields.push('checks_status = ?'); params.push(update.checksStatus); updatedFields.push('checks_status'); }
       if (update.checks !== undefined) { fields.push('checks = ?'); params.push(update.checks); updatedFields.push('checks'); }
@@ -354,9 +361,9 @@ async function main() {
     }
     const result = transaction(db, () => {
       const inserted = db.prepare(`
-        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, image_mime, image_data, before_image_mime, before_image_data, image_label, created_at, git_context, checks_status, checks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO entries (id, summary, url, commit_ref, commit_url, details, preview_start_command, image_mime, image_data, before_image_mime, before_image_data, image_label, created_at, git_context, checks_status, checks) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(commit_ref) DO NOTHING
-      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel, Date.now(), entry.gitContext ? JSON.stringify(entry.gitContext) : '', entry.checksStatus, entry.checks);
+      `).run(entry.id, entry.summary, entry.url, entry.commit, entry.commitUrl, entry.details, entry.previewStartCommand, entry.imageMime, entry.imageData, entry.beforeImageMime, entry.beforeImageData, entry.imageLabel, Date.now(), entry.gitContext ? JSON.stringify(entry.gitContext) : '', entry.checksStatus, entry.checks);
       if (!inserted.changes) return inserted;
       const addVisual = db.prepare(`INSERT INTO entry_visuals
         (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
@@ -434,6 +441,11 @@ function parsePreviewStartCommand(value, { allowEmpty = false } = {}) {
   return command;
 }
 
+function extractPreviewStartCommand(details) {
+  const match = String(details || '').match(/^[ \t]*Preview start command:[ \t]*(\S.*\S|\S)[ \t\r]*$/im);
+  return match?.[1]?.trim();
+}
+
 function removePreviewStartCommand(details) {
   return String(details || '')
     .replace(/^[ \t]*Preview start command:[ \t]*.*(?:\r?\n|$)/gim, '')
@@ -441,9 +453,15 @@ function removePreviewStartCommand(details) {
     .trim();
 }
 
-function mergePreviewStartCommand(details, command) {
-  const notes = removePreviewStartCommand(details);
-  return [notes, command ? `Preview start command: ${command}` : ''].filter(Boolean).join('\n');
+function migrateLegacyPreviewStartCommands(db) {
+  for (const [table, key] of [['entries', 'id'], ['undo_entry', 'slot']]) {
+    const rows = db.prepare(`SELECT ${key}, details, preview_start_command FROM ${table} WHERE details LIKE '%Preview start command:%'`).all();
+    const update = db.prepare(`UPDATE ${table} SET details = ?, preview_start_command = ? WHERE ${key} = ?`);
+    for (const row of rows) {
+      const legacyCommand = extractPreviewStartCommand(row.details);
+      update.run(removePreviewStartCommand(row.details), row.preview_start_command || legacyCommand || '', row[key]);
+    }
+  }
 }
 
 function hasReviewerSteps(details) {
@@ -454,7 +472,7 @@ function parseUpdate(values) {
   const commit = values.commit?.trim();
   if (!commit) throw new Error('Provide the existing commit reference with --commit.');
   if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
-  const previewStartCommand = parsePreviewStartCommand(values['preview-start-command'], { allowEmpty: true });
+  let previewStartCommand = parsePreviewStartCommand(values['preview-start-command'], { allowEmpty: true });
   const checkResult = parseCheckResult(values);
   if (values.url === undefined && values['commit-url'] === undefined && values.details === undefined && values['details-file'] === undefined && previewStartCommand === undefined && checkResult.status === undefined) throw new Error('Provide --url, --commit-url, --details, --preview-start-command, or --checks-status to update.');
   const url = values.url === undefined ? undefined : parseHttpUrl(values.url.trim(), 'Preview URL');
@@ -464,15 +482,15 @@ function parseUpdate(values) {
     if (!parsedCommitUrl || !['http:', 'https:'].includes(parsedCommitUrl.protocol)) throw new Error('Provide an absolute HTTP or HTTPS commit URL with --commit-url, or pass an empty value to clear it.');
     if (parsedCommitUrl.username || parsedCommitUrl.password) throw new Error('Remove embedded username or password from the commit URL.');
   }
-  const details = values['details-file'] !== undefined
+  const suppliedDetails = values['details-file'] !== undefined
     ? readFileSync(values['details-file'], 'utf8').trim()
     : values.details?.trim();
-  if (values['details-file'] !== undefined && !details) throw new Error('The details file is empty.');
-  const updatedDetails = details !== undefined && previewStartCommand !== undefined
-    ? mergePreviewStartCommand(details, previewStartCommand)
-    : details;
-  if (updatedDetails !== undefined && updatedDetails.length > 1000) throw new Error('Keep details under 1,000 characters.');
-  return { commit, url, commitUrl, details: updatedDetails, previewStartCommand, checksStatus: checkResult.status, checks: checkResult.status === undefined ? undefined : checkResult.checks };
+  if (values['details-file'] !== undefined && !suppliedDetails) throw new Error('The details file is empty.');
+  const legacyCommand = suppliedDetails === undefined ? undefined : extractPreviewStartCommand(suppliedDetails);
+  if (previewStartCommand === undefined) previewStartCommand = legacyCommand;
+  const details = suppliedDetails === undefined ? undefined : removePreviewStartCommand(suppliedDetails);
+  if (details !== undefined && details.length > 1000) throw new Error('Keep details under 1,000 characters.');
+  return { commit, url, commitUrl, details, previewStartCommand, checksStatus: checkResult.status, checks: checkResult.status === undefined ? undefined : checkResult.checks };
 }
 
 function parseCheckResult(values) {
@@ -591,8 +609,9 @@ function parseAdd(values) {
   if (summary.length > 500) throw new Error('Keep the summary under 500 characters.');
   if (values.details !== undefined && values['details-file'] !== undefined) throw new Error('Use either --details or --details-file, not both.');
   const providedDetails = values['details-file'] ? readFileSync(values['details-file'], 'utf8').trim() : values.details?.trim() || '';
-  const previewStartCommand = parsePreviewStartCommand(values['preview-start-command']);
-  const details = previewStartCommand === undefined ? providedDetails : mergePreviewStartCommand(providedDetails, previewStartCommand);
+  const explicitPreviewStartCommand = parsePreviewStartCommand(values['preview-start-command']);
+  const previewStartCommand = explicitPreviewStartCommand ?? extractPreviewStartCommand(providedDetails) ?? '';
+  const details = removePreviewStartCommand(providedDetails);
   if (values['details-file'] && !providedDetails) throw new Error('The details file is empty.');
   if (details.length > 1000) throw new Error('Keep details under 1,000 characters.');
   const url = URL.parse(values.url ?? '');
@@ -636,7 +655,7 @@ function parseAdd(values) {
       return { label, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data, imageMime: afterImage.mime, imageData: afterImage.data };
     });
     return {
-      id: randomUUID(), summary, url: url.href, details, commit, commitUrl,
+      id: randomUUID(), summary, url: url.href, details, previewStartCommand, commit, commitUrl,
       imageLabel: visuals[0].label, imageMime: visuals[0].imageMime, imageData: visuals[0].imageData,
       beforeImageMime: visuals[0].beforeImageMime, beforeImageData: visuals[0].beforeImageData,
       additionalVisuals: visuals.slice(1), visualWarnings, gitContext: null, checksStatus: checkResult.status || '', checks: checkResult.checks,
@@ -647,7 +666,7 @@ function parseAdd(values) {
   const beforeImage = readImage(values['before-image']);
   const dimensionWarning = screenshotDimensionWarning('Before / after', beforeImage.dimensions, image.dimensions);
   return {
-    id: randomUUID(), summary, url: url.href, details, commit, commitUrl, imageLabel: 'Before / after',
+    id: randomUUID(), summary, url: url.href, details, previewStartCommand, commit, commitUrl, imageLabel: 'Before / after',
     imageMime: image.mime, imageData: image.data, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data,
     additionalVisuals: [], visualWarnings: dimensionWarning ? [dimensionWarning] : [], gitContext: null, checksStatus: checkResult.status || '', checks: checkResult.checks,
   };
@@ -1413,7 +1432,7 @@ function serve(db, port, { fallback = false, DatabaseSync, queuePath = resolve('
           visualsByEntry.get(entry_id).push(capture);
         }
         const entries = db.prepare(`
-          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, image_label, review_feedback, created_at, git_context, checks_status, checks, preview_status, preview_checked_at,
+          SELECT id, summary, url, commit_ref, commit_url, reviewed, details, preview_start_command, image_label, review_feedback, created_at, git_context, checks_status, checks, preview_status, preview_checked_at,
             CASE WHEN length(image_data) > 0 THEN '/entries/' || id || '/image' ELSE NULL END AS image_url,
             CASE WHEN length(before_image_data) > 0 THEN '/entries/' || id || '/before-image' ELSE NULL END AS before_image_url
           FROM entries ORDER BY rowid DESC
@@ -1570,9 +1589,9 @@ function serve(db, port, { fallback = false, DatabaseSync, queuePath = resolve('
           db.prepare('DELETE FROM undo_visuals').run();
           db.prepare('DELETE FROM undo_entry WHERE slot = 1').run();
           db.prepare(`INSERT INTO undo_entry
-            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at, git_context, checks_status, checks, preview_status, preview_checked_at)
-            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at, entry.git_context || '', entry.checks_status || '', entry.checks || '', entry.preview_status || '', entry.preview_checked_at || 0);
+            (slot, token, deleted_at, id, summary, url, commit_ref, commit_url, reviewed, details, preview_start_command, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at, git_context, checks_status, checks, preview_status, preview_checked_at)
+            VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(token, deletedAt, entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.preview_start_command || '', entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at, entry.git_context || '', entry.checks_status || '', entry.checks || '', entry.preview_status || '', entry.preview_checked_at || 0);
           db.prepare(`INSERT INTO undo_visuals
             (slot, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT 1, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data
@@ -1606,9 +1625,9 @@ function serve(db, port, { fallback = false, DatabaseSync, queuePath = resolve('
         }
         transaction(db, () => {
           db.prepare(`INSERT INTO entries
-            (id, summary, url, commit_ref, commit_url, reviewed, details, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at, git_context, checks_status, checks, preview_status, preview_checked_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at, entry.git_context || '', entry.checks_status || '', entry.checks || '', entry.preview_status || '', entry.preview_checked_at || 0);
+            (id, summary, url, commit_ref, commit_url, reviewed, details, preview_start_command, image_mime, image_data, before_image_mime, before_image_data, image_label, review_feedback, created_at, git_context, checks_status, checks, preview_status, preview_checked_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+            .run(entry.id, entry.summary, entry.url, entry.commit_ref, entry.commit_url, entry.reviewed, entry.details, entry.preview_start_command || '', entry.image_mime, entry.image_data, entry.before_image_mime, entry.before_image_data, entry.image_label, entry.review_feedback, entry.created_at, entry.git_context || '', entry.checks_status || '', entry.checks || '', entry.preview_status || '', entry.preview_checked_at || 0);
           db.prepare(`INSERT INTO entry_visuals
             (entry_id, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data)
             SELECT ?, visual_id, label, position, before_image_mime, before_image_data, image_mime, image_data

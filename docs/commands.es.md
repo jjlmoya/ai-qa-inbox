@@ -63,7 +63,7 @@ npx ai-qa-inbox add --summary "Qué ha cambiado" --url http://localhost:3000/pag
 | `--url` | Sí | URL absoluta `http:` o `https:` de la vista previa del cambio; se rechazan usuarios y contraseñas incrustados |
 | `--details` | No | Descripción en texto plano o pasos de prueba (hasta 1.000 caracteres), visibles en la entrega y en los detalles plegados del comparador; si se omite, el CLI avisa, pero guarda la entrega |
 | `--details-file` | No | Lee hasta 1.000 caracteres de notas en texto plano desde un archivo del proyecto; úsalo en lugar de `--details` para instrucciones en varias líneas |
-| `--preview-start-command` | No | Comando exacto de una línea para copiar si se detiene el servidor local de preview; no incluyas credenciales. También se admiten notas existentes con `Preview start command: …`. |
+| `--preview-start-command` | No | Comando exacto de una línea, guardado aparte de las notas del revisor y disponible para copiar si se detiene el servidor local de preview; no incluyas credenciales. Al abrir la cola, las notas antiguas `Preview start command: …` se trasladan a este campo. |
 | `--checks-status` | No | Resultado visible de las pruebas automáticas: `passed`, `mixed`, `failed` o `not-run` |
 | `--checks` | No | Comandos y resultados exactos (hasta 1.000 caracteres); requiere `--checks-status`, salvo que `not-run` deba ir sin este parámetro |
 | `--checks-file` | No | Lee los comandos y resultados desde un archivo en lugar de `--checks` |
@@ -77,7 +77,7 @@ npx ai-qa-inbox add --summary "Qué ha cambiado" --url http://localhost:3000/pag
 
 Usa `--checks-status` y `--checks` para mostrar el resultado automático en la fila y registrar los comandos exactos. Usa `--checks-status not-run` para dejar claro que no se ejecutaron. Anota en `--details` los pasos manuales para el revisor. Si omites `--details` y `--details-file`, `add` avisa de que faltan pasos de prueba, pero guarda la entrega. Para URL en `localhost`, `127.0.0.1` y `[::1]`, `add` comprueba con `HEAD` y, si el servidor lo rechaza, reintenta una vez con un `GET` de un byte. Muestra un aviso no bloqueante si el servidor no responde, redirige o devuelve un error HTTP. No consulta vistas previas externas y conserva la entrega incluso si falla la comprobación local.
 
-Si quizá haya que reiniciar una vista previa local, pasa el comando exacto con `--preview-start-command "npm run dev -- --host 127.0.0.1"`. Si la vista previa falla, la bandeja muestra el comando en el panel de recuperación y permite copiarlo; nunca lo ejecuta. Para una entrega existente, puedes añadirlo o cambiarlo con `ai-qa-inbox update --commit <sha> --preview-start-command "<comando exacto>"`; pasa un valor vacío para eliminarlo. No inventes el comando ni incluyas credenciales. También se siguen admitiendo las notas antiguas con el formato `Preview start command: …`.
+Si quizá haya que reiniciar una vista previa local, pasa el comando exacto con `--preview-start-command "npm run dev -- --host 127.0.0.1"`. Se guarda aparte de las notas de prueba y, si falla la vista previa, aparece en el panel de recuperación con una opción para copiarlo; la bandeja nunca lo ejecuta. Para una entrega existente, puedes añadirlo o cambiarlo con `ai-qa-inbox update --commit <sha> --preview-start-command "<comando exacto>"`; pasa un valor vacío para eliminarlo. No inventes el comando ni incluyas credenciales.
 
 El agente informa el estado guardado; AI QA Inbox no ejecuta ni verifica los comandos indicados.
 
