@@ -128,12 +128,20 @@ Arranca la vista previa de tu app y, desde otro terminal en la raíz del proyect
 npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localhost:3000/profile/ --details "Filtra por rol y confirma que cada resultado coincide." --checks-status passed --checks "npm test" --git-context
 ```
 
-`add` guarda el enlace y los pasos; no inicia el servidor de vista previa. Déjalo funcionando mientras revisas la entrega. Cambia la URL del ejemplo por la dirección real de tu app. `--checks-status` muestra en una insignia el resultado informado por el agente; `--checks` guarda los comandos ejecutados. AI QA Inbox no ejecuta ni verifica esos comandos. Pon los pasos manuales en `--details`. Usa `--checks-status not-run` si no ejecutaste pruebas. `--git-context` añade al desplegable la rama, el commit base común, las rutas modificadas y las líneas añadidas o eliminadas; incluye cambios confirmados en la rama y cambios locales. En GitHub, GitLab y Bitbucket, los detalles abiertos enlazan a la comparación confirmada entre la base y `HEAD`; los cambios sin commit siguen apareciendo localmente y no se incluyen en ese enlace web. Si Git no puede identificar una base, muestra los cambios del árbol de trabajo desde `HEAD`. Excluye la cola privada `.ai-qa-inbox` y nunca guarda código fuente ni el contenido del diff. Si `--commit` es un SHA hexadecimal, el enlace al commit se infiere del remoto `origin` de GitHub, GitLab o Bitbucket; `--commit-url` tiene prioridad.
+**Vista previa.** `add` guarda el enlace, pero no inicia el servidor de tu app. Déjalo funcionando mientras la entrega espera revisión y sustituye la URL del ejemplo por la dirección real.
+
+**Pruebas automáticas.** `--checks-status` guarda el resultado informado por el agente y `--checks` conserva los comandos exactos. AI QA Inbox no los ejecuta ni verifica. Usa `--checks-status not-run` cuando no hayas ejecutado pruebas. Escribe en `--details` los pasos cortos para la comprobación manual; si faltan, el CLI avisa y guarda la entrega igualmente.
+
+**Contexto de Git.** `--git-context` añade al desplegable la rama, la base común, las rutas modificadas y las líneas añadidas o eliminadas. Incluye cambios confirmados de la rama y cambios locales. En GitHub, GitLab y Bitbucket, los detalles abiertos enlazan a la comparación confirmada entre la base y `HEAD`; los cambios locales aparecen en la bandeja, pero no forman parte del enlace. Si Git no encuentra una base, muestra los cambios del árbol de trabajo desde `HEAD`. Excluye la cola privada `.ai-qa-inbox` y no guarda código fuente ni contenido del diff. Si `--commit` es un SHA hexadecimal, el enlace se infiere del remoto `origin` de GitHub, GitLab o Bitbucket; `--commit-url` tiene prioridad.
 La insignia distingue pruebas correctas, resultados mixtos, fallos y pruebas no ejecutadas; al desplegar los detalles aparecen los comandos exactos.
 
 > **Adjunta el commit correcto.** Usa `--commit` para el cambio confirmado que representa esta entrega. Si tienes cambios nuevos sin confirmar y ese `HEAD` ya tiene una fila en la bandeja, omite `--commit` y conserva `--git-context`; si no, el control de reintentos devolverá la entrega anterior.
 
-La bandeja vacía también incluye **Probar una entrega sin agente**: abre el bloque, copia el comando de ejemplo, cambia la URL y los pasos por los de tu app y pulsa **Actualizar** al volver. Así puedes probar la revisión desde la propia interfaz sin instalar ni configurar un agente.
+**Tres formas de probar el flujo:**
+
+- **Explora la bandeja:** Ejecuta `npx ai-qa-inbox demo` desde cualquier carpeta. Abre una muestra precargada con una cola temporal; pulsa **Ctrl+C** para eliminarla.
+- **Pruébalo con tu app:** En una bandeja vacía, despliega **Probar una entrega sin agente**. Copia el comando `add` y cambia la URL por la vista previa de tu app. La entrega aparece al instante en las bandejas conectadas; usa **Actualizar** si se corta la conexión.
+- **Conecta un agente:** Elige **Copiar instrucciones para el agente** en la bandeja vacía y pega el texto en tu agente. Si el portapapeles no está disponible, el texto queda seleccionado para copiarlo manualmente.
 
 </details>
 
@@ -380,7 +388,7 @@ npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
 
-El botón **Copiar instrucciones para el agente** de la bandeja vacía también copia la configuración completa; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente. Para probar el flujo en tu proyecto, despliega **Probar una entrega sin agente**: copia un comando `add` para tu vista previa y vuelve a pulsar **Actualizar**. Para explorar AI QA Inbox sin arrancar tu app, ejecuta `npx ai-qa-inbox demo` desde cualquier carpeta; crea una cola temporal y la elimina al cerrar con **Ctrl+C**.
+El botón **Copiar instrucciones para el agente** de la bandeja vacía también copia la configuración completa; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente. Para probar el flujo en tu proyecto, despliega **Probar una entrega sin agente** y copia el comando `add` para tu vista previa. La entrega aparece al instante en las bandejas conectadas; pulsa **Actualizar** si se corta la conexión. Para explorar AI QA Inbox sin arrancar tu app, ejecuta `npx ai-qa-inbox demo` desde cualquier carpeta; crea una cola temporal y la elimina al cerrar con **Ctrl+C**.
 
 Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init --update-all-skills` para actualizarlas de una vez. Este comando reemplaza las personalizaciones locales dentro de esos archivos; revísalas antes.
 

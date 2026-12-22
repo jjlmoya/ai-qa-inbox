@@ -149,7 +149,11 @@ Then ask your agent to use the skill for this project. For a first run, paste th
 Use the ai-qa-inbox skill in this project. After each finished change, leave a handoff with the exact preview URL and clear steps I can follow to verify it. For visual frontend changes, capture the same area before and after when possible.
 ```
 
-The empty Inbox also has **Copy agent setup prompt** with the install and handoff instructions. If clipboard access is blocked, it selects the prompt for manual copying. To try the workflow in your own project, expand **Try a handoff without an agent** in the empty state: it gives you a copyable `add` command for your running app preview, then you can return and press **Refresh**. To explore AI QA Inbox without starting an app, run `npx ai-qa-inbox demo` from any folder; it uses a temporary queue and removes it when stopped with **Ctrl+C**.
+**Three ways to get a feel for the workflow:**
+
+- **Explore the Inbox:** Run `npx ai-qa-inbox demo` from any folder. It opens a prefilled sample with a temporary queue; press **Ctrl+C** to remove it.
+- **Try it on your app:** In an empty Inbox, expand **Try a handoff without an agent**. Copy its `add` command and replace the preview URL. The handoff appears immediately in connected Inbox tabs; use **Refresh** if the connection drops.
+- **Connect an agent:** Choose **Copy agent setup prompt** in the empty Inbox. If clipboard access is blocked, the prompt is selected for manual copying.
 
 Prefer to try the review flow without an agent? Start your app's preview server, then add an entry from a second terminal. Replace the example URL with the actual page you want to review:
 
@@ -157,7 +161,11 @@ Prefer to try the review flow without an agent? Start your app's preview server,
 npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhost:3000/profile/ --details "Filter by role and confirm every result matches." --checks-status passed --checks "npm test" --git-context
 ```
 
-The command records a link; it does not start your app's preview server. Keep that server running while you review the entry. `--checks-status` puts the agent-reported result on the handoff; `--checks` records the exact commands. AI QA Inbox does not execute or verify those commands. Then give short manual review steps in `--details`. Use `--checks-status not-run` when checks were not run. If review steps are missing, the CLI warns but still saves the handoff. `--git-context` adds the branch, common base commit, changed paths, and tracked line counts to the collapsed details, including committed changes on the branch and local edits. On GitHub, GitLab, and Bitbucket, expanded details link to the committed base-to-`HEAD` comparison; uncommitted edits stay listed locally and are not represented by that web link. When Git cannot identify a branch base, it reports worktree changes from `HEAD`. It excludes the private `.ai-qa-inbox` queue and never stores source code or diff text. When `--commit` is a hexadecimal SHA, its link is inferred from a GitHub, GitLab, or Bitbucket `origin` remote; an explicit `--commit-url` takes priority.
+**Preview.** This command records a link; it does not start your app's preview server. Keep that server running while the entry waits for review.
+
+**Automated checks.** `--checks-status` records the result reported by the agent, and `--checks` keeps the exact commands. AI QA Inbox does not execute or verify them. Use `--checks-status not-run` when no automated checks ran. Put short, manual review steps in `--details`; if they are missing, the CLI warns and still saves the handoff.
+
+**Git context.** `--git-context` adds the branch, common base commit, changed paths, and tracked line counts to the collapsed details. It includes committed branch changes and local edits. On GitHub, GitLab, and Bitbucket, expanded details link to the committed base-to-`HEAD` comparison; local uncommitted edits stay listed in the Inbox but are not part of that link. If Git cannot identify a branch base, context falls back to worktree changes from `HEAD`. The private `.ai-qa-inbox` queue is excluded, and no source code or diff text is stored. For a hexadecimal `--commit`, a GitHub, GitLab, or Bitbucket `origin` remote supplies the commit link unless you pass `--commit-url` explicitly.
 
 > **Attach the right commit.** Use `--commit` for the committed change represented by this handoff. If you have new uncommitted work at a `HEAD` that already has an inbox row, omit `--commit` and keep `--git-context`; otherwise the retry guard will return the older handoff.
 

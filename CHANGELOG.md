@@ -2,6 +2,12 @@
 
 Notable changes are recorded here. Versions follow the matching npm package and GitHub release.
 
+## Unreleased
+
+### Improved
+
+- Break the English and Spanish README onboarding and handoff notes into scannable blocks while preserving setup, check-reporting, and Git-context details.
+
 ## [0.28.0] - 2026-12-22
 
 ### Improved
