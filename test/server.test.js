@@ -118,6 +118,10 @@ test('English and Spanish support guides keep their CLI coverage aligned', () =>
   assert.deepEqual(commandHeadings(spanishCommands), commandHeadings(englishCommands));
   assert.deepEqual(flags(spanishCommands), flags(englishCommands));
   assert.equal(troubleshootingSections(spanishTroubleshooting), troubleshootingSections(englishTroubleshooting));
+  assert.match(englishCommands, /This is a queue-wide check, so a stopped server from an older handoff can make the command exit nonzero/);
+  assert.match(spanishCommands, /Es una comprobación de toda la cola, por lo que un servidor detenido de una entrega antigua/);
+  assert.match(englishCommands, /`add` or `update` checks only the supplied local URL/);
+  assert.match(spanishCommands, /`add` o `update` comprueba únicamente la URL local indicada/);
 });
 
 test('English and Spanish READMEs label the workflow badge as CI', () => {
@@ -177,6 +181,8 @@ test('Agent Skill documents the add and update JSON fields', () => {
   assert.match(skill, /pass its exact command with `--preview-start-command/);
   assert.match(skill, /Older handoffs may still contain the equivalent `Preview start command:/);
   assert.match(skill, /The Inbox shows it in preview recovery and offers to copy it; it never runs the command/);
+  assert.match(skill, /Do not run `doctor --previews` as a gate for each handoff/);
+  assert.match(skill, /a stopped server from an older entry can fail an unrelated new handoff/);
 });
 
 test('preview start commands use a separate field and preserve legacy note lines', () => {
