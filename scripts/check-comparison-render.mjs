@@ -143,6 +143,13 @@ try {
         entry.reviewed = Number(reviewMatch[2]);
         return route.fulfill({ status: 204 });
       }
+      const editMatch = /^\/entries\/([a-f0-9-]{36})$/.exec(pathname);
+      if (request.method() === 'PATCH' && editMatch) {
+        const entry = fixture.find(item => item.id === editMatch[1]);
+        if (!entry) return route.fulfill({ status: 404 });
+        Object.assign(entry, request.postDataJSON());
+        return route.fulfill({ status: 204 });
+      }
       if (request.method() === 'POST' && pathname === '/previews/check') {
         const { ids } = request.postDataJSON();
         await new Promise(resolve => setTimeout(resolve, 40));
@@ -555,6 +562,14 @@ try {
     await page.locator('.row').first().waitFor();
     await page.locator('.preview-health[data-state="pass"]').waitFor();
     await page.locator('.entry-more-trigger').first().click();
+    await page.locator('.entry-delete').click();
+    await page.locator('#confirm-dialog[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#confirm-dialog').waitFor({ state: 'hidden' });
+    await page.waitForFunction(id => document.activeElement.matches(`[data-id="${id}"] .entry-more-trigger`), entryId);
+    assert.equal(await page.evaluate(id => document.activeElement.matches(`[data-id="${id}"] .entry-more-trigger`), entryId), true, `${viewport.name}: cancelling a row action must restore focus to the visible More actions control`);
+
+    await page.locator('.entry-more-trigger').first().click();
     await page.locator('.entry-edit').click();
     await page.locator('#edit-dialog[open]').waitFor();
     await page.locator('#edit-form [name="url"]').fill('http://localhost:3000/profile/');
@@ -568,6 +583,16 @@ try {
     const editDialogWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     assert.ok(editDialogWidth <= viewport.width, `${viewport.name}: the preview check controls must not overflow`);
     await page.locator('#edit-cancel').click();
+    await page.locator('#edit-dialog').waitFor({ state: 'hidden' });
+    await page.waitForFunction(id => document.activeElement.matches(`[data-id="${id}"] .entry-more-trigger`), entryId);
+    assert.equal(await page.evaluate(id => document.activeElement.matches(`[data-id="${id}"] .entry-more-trigger`), entryId), true, `${viewport.name}: closing Edit must restore focus to the visible More actions control`);
+
+    await page.locator('.entry-more-trigger').first().click();
+    await page.locator('.entry-edit').click();
+    await page.locator('#edit-save').click();
+    await page.locator('#edit-dialog').waitFor({ state: 'hidden' });
+    await page.waitForFunction(id => document.activeElement.matches(`[data-id="${id}"] .entry-more-trigger`), entryId);
+    assert.equal(await page.evaluate(id => document.activeElement.matches(`[data-id="${id}"] .entry-more-trigger`), entryId), true, `${viewport.name}: saving Edit must restore focus to the visible More actions control`);
 
     await page.locator('.entry-more-trigger').first().click();
     await page.locator('.entry-feedback').click();
@@ -578,6 +603,8 @@ try {
     await page.locator('.review-feedback').waitFor();
     assert.equal(await page.locator('.review-feedback p').textContent(), 'Keep the card inside the mobile viewport.');
     assert.equal(await page.locator('.check').isChecked(), false, `${viewport.name}: requesting changes must leave the entry pending.`);
+    await page.waitForFunction(id => document.activeElement.matches(`[data-id="${id}"] .entry-more-trigger`), entryId);
+    assert.equal(await page.evaluate(id => document.activeElement.matches(`[data-id="${id}"] .entry-more-trigger`), entryId), true, `${viewport.name}: sending feedback must return focus to the visible More actions control`);
     await page.locator('.entry-more-trigger').first().click();
     await page.locator('.entry-feedback').click();
     assert.equal(await page.locator('#feedback-title').textContent(), 'Edit reviewer feedback');

@@ -7,6 +7,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 ### Improved
 
 - Keep Search and Refresh visible while grouping export, bulk cleanup, and preview checks in one accessible Actions menu; return keyboard focus and keep the menu inside narrow viewports.
+- Return keyboard focus to the visible row control after Edit, feedback, or delete confirmation closes, including after saving changes.
 - Break the English and Spanish README onboarding and handoff notes into scannable blocks while preserving setup, check-reporting, and Git-context details.
 
 ## [0.28.0] - 2026-12-22
