@@ -499,6 +499,8 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(addHelp, /--preview-start-command <command>/);
   assert.match(updateHelp, /--preview-start-command <command>/);
   assert.match(updateHelp, /empty clears it/);
+  const captureHelp = execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(captureHelp, /--mask <css>\s+Cover volatile elements with a visible magenta overlay/);
   assert.match(doctorHelp, /--json\s+Include stable check codes and optional recovery steps in the JSON output/);
   const demoHelp = execFileSync(process.execPath, [cli, 'demo', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(demoHelp, /temporary, prefilled Inbox with a working sample preview and screenshot comparison/);
@@ -842,6 +844,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
             },
             evaluate: async (_fn, position) => note('scroll', position),
             locator: selector => ({
+              selector,
               count: async () => Number(process.env.QA_CAPTURE_MATCHES || 1),
               waitFor: async options => {
                 if (process.env.QA_CAPTURE_WAIT_FAILURE) throw Object.assign(new Error('Timeout 8000ms exceeded.'), { name: 'TimeoutError' });
@@ -859,7 +862,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   const output = join(captureProject, 'artifacts', 'profile.png');
   const result = execFileSync(process.execPath, [
     cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', output,
-    '--selector', '[data-qa="profile-card"]', '--wait-for', '#profile-ready',
+    '--selector', '[data-qa="profile-card"]', '--wait-for', '#profile-ready', '--mask', '[data-volatile]',
     '--viewport', '390x844', '--storage-state', 'storage-state.json', '--timeout', '8000',
   ], { cwd: captureProject, encoding: 'utf8', env: { ...process.env, QA_CAPTURE_LOG: logPath } });
   const log = JSON.parse(readFileSync(logPath, 'utf8'));
@@ -870,6 +873,8 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   assert.deepEqual(log.waitFor, { selector: '#profile-ready', options: { state: 'visible', timeout: 8000 } });
   assert.equal(log.elementScreenshot.selector, '[data-qa="profile-card"]');
   assert.equal(log.elementScreenshot.options.timeout, 8000);
+  assert.deepEqual(log.elementScreenshot.options.mask, [{ selector: '[data-volatile]' }]);
+  assert.equal(log.elementScreenshot.options.maskColor, '#ff00ff');
   assert.equal(log.closed, true);
   assert.deepEqual(readFileSync(output), screenshot);
   assert.match(result, /Captured element/);
@@ -891,11 +896,15 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   const viewportOutput = join(captureProject, 'artifacts', 'profile-section.png');
   const viewportResult = execFileSync(process.execPath, [
     cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', viewportOutput,
-    '--scroll', '0,640', '--viewport', '1280x900',
+    '--scroll', '0,640', '--viewport', '1280x900', '--mask', '.live-timestamp, .live-cursor',
   ], { cwd: captureProject, encoding: 'utf8', env: { ...process.env, QA_CAPTURE_LOG: logPath } });
   const viewportLog = JSON.parse(readFileSync(logPath, 'utf8'));
   assert.deepEqual(viewportLog.scroll, { x: 0, y: 640 });
-  assert.deepEqual(viewportLog.pageScreenshot, { type: 'png', animations: 'disabled', timeout: 10000 });
+  assert.deepEqual(viewportLog.pageScreenshot, {
+    type: 'png', animations: 'disabled', timeout: 10000,
+    mask: [{ selector: '.live-timestamp, .live-cursor' }],
+    maskColor: '#ff00ff',
+  });
   assert.deepEqual(readFileSync(viewportOutput), screenshot);
   assert.match(viewportResult, /Captured viewport at scroll 0,640/);
 
@@ -904,6 +913,13 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath } }), error => {
     assert.equal(error.status, 1);
     assert.match(error.stderr.toString(), /non-negative pixel coordinates/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', 'empty-mask.png', '--mask', '   ',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath } }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /non-empty CSS selector with --mask/);
     return true;
   });
   assert.throws(() => execFileSync(process.execPath, [
