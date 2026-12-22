@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: ['**']
+    branches: [main]
     tags: ['v*']
 
 permissions:
@@ -17,32 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  prepare:
-    runs-on: ubuntu-latest
-    outputs:
-      run_checks: ${{ steps.decision.outputs.run_checks }}
-    steps:
-      - id: decision
-        env:
-          GH_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
-          REF_TYPE: ${{ github.ref_type }}
-          REF_NAME: ${{ github.ref_name }}
-          REPOSITORY: ${{ github.repository }}
-          REPOSITORY_OWNER: ${{ github.repository_owner }}
-        run: |
-          run_checks=true
-          if [[ "$EVENT_NAME" == "push" && "$REF_TYPE" == "branch" ]]; then
-            open_pr_count=$(gh api --method GET "repos/$REPOSITORY/pulls" -f state=open -f head="$REPOSITORY_OWNER:$REF_NAME" -f per_page=100 --jq 'length')
-            echo "Open pull requests for $REF_NAME: $open_pr_count"
-            if (( open_pr_count > 0 )); then run_checks=false; fi
-          fi
-          echo "run_checks=$run_checks" >> "$GITHUB_OUTPUT"
-          echo "Run full CI: $run_checks"
-
   test:
-    needs: prepare
-    if: needs.prepare.outputs.run_checks == 'true'
     timeout-minutes: 12
     runs-on: ${{ matrix.os }}
     strategy:
@@ -89,8 +64,6 @@ jobs:
         run: npm test
 
   visual:
-    needs: prepare
-    if: needs.prepare.outputs.run_checks == 'true'
     timeout-minutes: 12
     runs-on: ubuntu-latest
     steps:
@@ -107,8 +80,7 @@ jobs:
         run: npm run test:visual
 
   package:
-    needs: [prepare, test, visual]
-    if: needs.prepare.outputs.run_checks == 'true'
+    needs: [test, visual]
     timeout-minutes: 12
     runs-on: ubuntu-latest
     steps:
@@ -141,8 +113,8 @@ jobs:
           node "$GITHUB_WORKSPACE/scripts/smoke-test-installed-package.mjs"
 
   publish:
-    needs: [prepare, package]
-    if: needs.prepare.outputs.run_checks == 'true' && (github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
+    needs: package
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
