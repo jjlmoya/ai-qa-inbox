@@ -1349,6 +1349,7 @@ test('search shortcuts support slash and Ctrl or Command K without stealing typi
       confirmDialog: { open: openDialog === 'confirm' },
       editDialog: { open: openDialog === 'edit' },
       comparisonDialog: { open: openDialog === 'comparison' },
+      toolbarActions: { open: false },
       searchControl,
       document: { activeElement: null },
     };
@@ -1802,6 +1803,10 @@ test('Inbox announces the number of loaded and matching changes without replacin
       count: { textContent: '', setAttribute(name, value) { this[name] = value; } },
       exportViewButton: { hidden: true },
       exportBundleButton: { hidden: true },
+      toolbarActions: { hidden: true, open: false },
+      updateToolbarActionsVisibility: () => {
+        ui.toolbarActions.hidden = ![ui.exportViewButton, ui.exportBundleButton, ui.clearButton].some(button => !button.hidden);
+      },
       hasScreenshotEvidence: entry => Boolean(entry.image_url || entry.before_image_url || entry.visuals?.length),
       pendingCount: 0,
       updateDocumentTitle() {},

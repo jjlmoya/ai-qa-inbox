@@ -56,6 +56,13 @@
     .search:hover { border-color: #b6c8bc; }
     .search:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-color: var(--green); }
     .actions { display: flex; flex: 0 1 auto; flex-wrap: wrap; align-items: center; gap: 9px; margin-left: auto; }
+    .toolbar-actions { position: relative; }
+    .toolbar-actions[hidden] { display: none; }
+    .toolbar-actions > summary { list-style: none; cursor: pointer; }
+    .toolbar-actions > summary::-webkit-details-marker { display: none; }
+    .toolbar-actions-menu { position: absolute; z-index: 12; top: calc(100% + 7px); right: 0; display: grid; width: min(250px, calc(100vw - 42px)); gap: 3px; padding: 7px; border: 1px solid var(--line); border-radius: 11px; background: var(--paper); box-shadow: 0 12px 30px rgb(23 35 30 / .14); }
+    .toolbar-actions-menu .button { width: 100%; justify-content: flex-start; border-color: transparent; background: transparent; text-align: left; }
+    .toolbar-actions-menu .button:hover:not(:disabled) { border-color: var(--line); background: #f3f8f4; }
     .preview-health { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .69rem; font-weight: 680; white-space: nowrap; }
     button.preview-health { font: inherit; cursor: pointer; }
     button.preview-health:hover { border-color: #9db8a6; box-shadow: 0 1px 3px rgb(23 35 30 / .09); }
@@ -288,6 +295,7 @@
       .field.search-field { display: grid; flex: 0 1 auto; grid-column: 1 / -1; width: 100%; }
       .field.search-field .search { width: 100%; min-height: 44px; }
       .actions { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 7px; }
+      .toolbar-actions-menu { right: calc(-100% - 7px); }
       .button { min-height: 44px; padding: 0 10px; font-size: .79rem; }
       .actions .button { width: 100%; min-width: 0; padding: 0 8px; }
       .row { grid-template-columns: 44px minmax(0, 1fr); gap: 8px; padding: 18px 15px; }
@@ -370,11 +378,16 @@
           <input id="search" class="search" type="search" placeholder="Summary, notes, paths, commit or URL" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Control+K Meta+K Escape">
         </label>
         <div class="actions">
-          <button type="button" class="button" id="export-view" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 13.5v2h11v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export view</button>
-          <button type="button" class="button" id="export-bundle" hidden aria-describedby="status" aria-label="Download report with screenshot evidence">Export bundle</button>
-          <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
-          <button type="button" class="button" id="undo-delete" hidden aria-describedby="status">Undo delete</button>
-          <button type="button" class="button" id="check-previews" hidden aria-describedby="status">Check previews</button>
+          <details class="toolbar-actions" id="toolbar-actions" hidden>
+            <summary class="button" aria-label="Inbox actions" title="Inbox actions"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.5"/><circle cx="10" cy="10" r="1.5"/><circle cx="16" cy="10" r="1.5"/></svg>Actions</summary>
+            <div class="toolbar-actions-menu" id="toolbar-actions-menu" role="group" aria-label="Inbox actions">
+              <button type="button" class="button" id="export-view" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M10 3.5v9m0 0 3.5-3.5M10 12.5 6.5 9M4.5 13.5v2h11v-2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Export view</button>
+              <button type="button" class="button" id="export-bundle" hidden aria-describedby="status" aria-label="Download report with screenshot evidence">Export bundle</button>
+              <button type="button" class="button" id="clear" hidden aria-describedby="status"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6m2.5 0-.6 9.5h-7L6.3 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Clear reviewed</button>
+              <button type="button" class="button" id="undo-delete" hidden aria-describedby="status">Undo delete</button>
+              <button type="button" class="button" id="check-previews" hidden aria-describedby="status">Check previews</button>
+            </div>
+          </details>
           <button type="button" class="button" id="refresh"><svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16 8a6 6 0 0 0-10.7-2L4 7.5M4 4v3.5h3.5M4 12a6 6 0 0 0 10.7 2l1.3-1.5M16 16v-3.5h-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Refresh</button>
         </div>
       </div>
@@ -550,6 +563,7 @@
     const list = document.querySelector('#entries');
     const status = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
+    const toolbarActions = document.querySelector('#toolbar-actions');
     const checkPreviewsButton = document.querySelector('#check-previews');
     const loadMoreWrap = document.querySelector('#load-more-wrap');
     const loadMoreButton = document.querySelector('#load-more');
@@ -641,7 +655,8 @@
       'Preview start command': 'Comando para iniciar la vista previa', 'Copy start command': 'Copiar comando de inicio',
       'Start command copied': 'Comando de inicio copiado', 'Command selected. Copy it now.': 'Comando seleccionado. Cópialo ahora.',
       'Update preview URL': 'Actualizar URL de vista previa',
-      'Search inbox changes': 'Buscar cambios', 'Export view': 'Exportar vista', 'Download report with screenshot evidence': 'Descargar informe con capturas',
+      'Search inbox changes': 'Buscar cambios', 'Actions': 'Acciones', 'Inbox actions': 'Acciones de la bandeja',
+      'Export view': 'Exportar vista', 'Download report with screenshot evidence': 'Descargar informe con capturas',
       'Export bundle': 'Exportar paquete', 'Clear reviewed': 'Borrar revisados', 'Undo delete': 'Deshacer borrado',
       'Settings': 'Ajustes', 'Check previews': 'Comprobar vistas previas', 'Refresh': 'Actualizar',
       'Waiting for the first update…': 'Esperando la primera actualización…', 'Loading your inbox…': 'Cargando la bandeja…',
@@ -1622,6 +1637,13 @@
       if (isSettingsPage) return;
       const visibleIds = new Set([...list.querySelectorAll('.row')].map(row => row.dataset.id));
       checkPreviewsButton.hidden = !currentEntries.some(entry => visibleIds.has(entry.id) && isLocalPreviewUrl(entry.url));
+      updateToolbarActionsVisibility();
+    }
+
+    function updateToolbarActionsVisibility() {
+      const available = [exportViewButton, exportBundleButton, clearButton, undoDeleteButton, checkPreviewsButton].some(button => !button.hidden);
+      toolbarActions.hidden = !available;
+      if (!available) toolbarActions.open = false;
     }
 
     function schedulePreviewHealthExpiry() {
@@ -1847,6 +1869,7 @@
       undoDeleteButton.hidden = true;
       undoToken = null;
       undoEntry = null;
+      updateToolbarActionsVisibility();
       if (restoreFocus && document.activeElement === undoDeleteButton) refresh.focus({ preventScroll: true });
     }
 
@@ -1857,6 +1880,7 @@
       undoToken = result.token;
       undoEntry = { id: result.id, summary: result.summary };
       undoDeleteButton.hidden = false;
+      updateToolbarActionsVisibility();
       undoTimer = window.setTimeout(() => clearUndo(), remaining);
     }
 
@@ -1884,6 +1908,12 @@
       }
     });
     function handleKeyboardShortcut(event) {
+      if (toolbarActions.open && event.key === 'Escape') {
+        event.preventDefault();
+        toolbarActions.open = false;
+        toolbarActions.querySelector('summary').focus({ preventScroll: true });
+        return;
+      }
       if (comparisonDialog.open && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
         event.preventDefault();
         if (comparisonView === 'reveal') {
@@ -1908,6 +1938,9 @@
       }
     }
     document.addEventListener('keydown', handleKeyboardShortcut);
+    document.addEventListener('pointerdown', event => {
+      if (toolbarActions.open && !toolbarActions.contains(event.target)) toolbarActions.open = false;
+    });
     document.addEventListener('visibilitychange', () => {
       if (!isSettingsPage && document.visibilityState === 'visible' && Number(autoRefreshControl.value) > 0) load({ silent: true });
     });
@@ -2007,6 +2040,7 @@
       const visibleCount = visibleEntries.length;
       exportViewButton.hidden = visibleCount === 0;
       exportBundleButton.hidden = !visibleEntries.some(entry => hasScreenshotEvidence(entry));
+      updateToolbarActionsVisibility();
       const matches = visibleCount < entries.length ? ` · ${visibleCount} ${visibleCount === 1 ? 'match' : 'matching'}` : '';
       const pageCount = Math.min(visibleLimit, visibleCount);
       const page = visibleCount > pageCount ? ` · showing ${pageCount} of ${visibleCount}` : '';
@@ -2982,6 +3016,13 @@
     });
     exportViewButton.addEventListener('click', exportVisibleReport);
     exportBundleButton.addEventListener('click', exportEvidenceBundle);
+    toolbarActions.addEventListener('click', event => {
+      const action = event.target instanceof Element ? event.target.closest('.toolbar-actions-menu button') : null;
+      if (!action) return;
+      const dialogOpen = Boolean(document.querySelector('dialog[open]'));
+      toolbarActions.open = false;
+      if (!dialogOpen) toolbarActions.querySelector('summary').focus({ preventScroll: true });
+    });
     if (!isSettingsPage) {
       load();
       loadUndoAvailability();

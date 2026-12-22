@@ -210,6 +210,8 @@ try {
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    const toolbarActions = page.locator('#toolbar-actions');
+    const toolbarActionsTrigger = toolbarActions.locator(':scope > summary');
     await page.evaluate(id => {
       const check = previewHealth.get(id);
       previewHealth.set(id, { ...check, expired: true });
@@ -264,6 +266,8 @@ try {
     emptyFixture = true;
     await page.reload();
     await page.locator('.empty-command').waitFor();
+    assert.equal(await toolbarActions.isHidden(), true, `${viewport.name}: hide secondary actions when the Inbox has no available actions`);
+    assert.equal(await page.locator('#refresh').isVisible(), true, `${viewport.name}: keep Refresh available in an empty Inbox`);
     await page.locator('.empty-command > summary').click();
     assert.match(await page.locator('.empty-command p').textContent(), /press Refresh/);
     assert.match(await page.locator('.empty-command textarea').inputValue(), /ai-qa-inbox add --summary .*--url http:\/\/localhost:3000\//);
@@ -300,11 +304,32 @@ try {
     assert.ok((await untrustedRow.textContent()).includes(fixture[0].summary), `${viewport.name}: agent text must render literally`);
     assert.equal(await untrustedRow.locator('img[onerror], svg[onload]').count(), 0, `${viewport.name}: agent text must not create active HTML`);
     assert.equal(await page.evaluate(() => window.__qaInboxXss), undefined, `${viewport.name}: untrusted agent text must not execute`);
+    assert.equal(await toolbarActions.isVisible(), true, `${viewport.name}: show compact actions when the Inbox has available actions`);
+    assert.equal(await toolbarActionsTrigger.getAttribute('aria-label'), 'Inbox actions', `${viewport.name}: name the compact actions control for assistive technology`);
+    assert.equal(await page.locator('.actions > button:visible').count(), 1, `${viewport.name}: keep Refresh as the only always-visible toolbar action`);
+    assert.equal(await page.locator('#refresh').isVisible(), true, `${viewport.name}: keep manual Refresh easy to reach`);
+    await toolbarActionsTrigger.click();
+    assert.equal(await toolbarActions.evaluate(element => element.open), true, `${viewport.name}: open the secondary Inbox actions`);
+    await page.keyboard.press('Escape');
+    assert.equal(await toolbarActions.evaluate(element => element.open), false, `${viewport.name}: close secondary actions with Escape`);
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Inbox actions', `${viewport.name}: return keyboard focus to the actions control`);
+    await toolbarActionsTrigger.click();
+    await page.locator('#inbox-page h1').click();
+    assert.equal(await toolbarActions.evaluate(element => element.open), false, `${viewport.name}: close the actions menu after clicking outside it`);
+    await toolbarActionsTrigger.click();
+    const actionMenuBounds = await page.locator('#toolbar-actions-menu').boundingBox();
+    assert.ok(actionMenuBounds && actionMenuBounds.x >= 0 && actionMenuBounds.x + actionMenuBounds.width <= viewport.width, `${viewport.name}: keep the compact actions menu inside the viewport (${JSON.stringify(actionMenuBounds)})`);
+    if (viewport.isMobile) {
+      assert.ok(await toolbarActionsTrigger.evaluate(element => element.getBoundingClientRect().height >= 44), `${viewport.name}: keep the Actions touch target at least 44px tall`);
+      assert.ok((await page.locator('#toolbar-actions-menu .button:visible').evaluateAll(elements => elements.every(element => element.getBoundingClientRect().height >= 44))), `${viewport.name}: keep action menu touch targets at least 44px tall`);
+    }
     const exportBundle = page.locator('#export-bundle');
     assert.equal(await exportBundle.isVisible(), true, `${viewport.name}: show the portable export when screenshots are present`);
     const bundleDownloadPromise = page.waitForEvent('download');
     await exportBundle.click();
     const bundleDownload = await bundleDownloadPromise;
+    assert.equal(await toolbarActions.evaluate(element => element.open), false, `${viewport.name}: close the actions menu after running an action`);
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Inbox actions', `${viewport.name}: return focus after a non-dialog action`);
     assert.match(bundleDownload.suggestedFilename(), /^ai-qa-inbox-review-\d{4}-\d{2}-\d{2}\.zip$/, `${viewport.name}: use a dated ZIP filename for the report bundle`);
     const bundlePath = await bundleDownload.path();
     assert.ok(bundlePath, `${viewport.name}: the report bundle should be downloaded`);
@@ -356,8 +381,10 @@ try {
       assert.ok(actionLayout.buttonHeights.every(height => height >= 44), `${viewport.name}: row actions must keep touch targets at least 44px tall`);
     }
     const checkPreviews = page.locator('#check-previews');
+    await toolbarActionsTrigger.click();
     assert.equal(await checkPreviews.isVisible(), true, `${viewport.name}: show the batch action when a visible handoff has a local preview`);
     await checkPreviews.click();
+    assert.equal(await toolbarActions.evaluate(element => element.open), false, `${viewport.name}: close the menu after starting a preview check`);
     assert.equal(await checkPreviews.isDisabled(), true, `${viewport.name}: prevent duplicate preview checks while they are running`);
     await page.locator('.preview-health[data-state="pass"]').waitFor();
     await page.waitForFunction(() => document.querySelector('#status').textContent.includes('1 ready, 0 need attention, 0 need a manual check'));
@@ -371,6 +398,7 @@ try {
     });
     assert.match(await page.locator('.preview-health').textContent(), /^Recheck · .+$/);
     assert.equal(await page.locator('.preview-health').getAttribute('data-state'), 'stale', `${viewport.name}: old preview checks must not still look current`);
+    await toolbarActionsTrigger.click();
     await checkPreviews.click();
     await page.locator('.preview-health[data-state="pass"]').waitFor();
     fixture.push({
@@ -568,6 +596,7 @@ try {
     });
     await page.reload();
     await page.locator('#search').fill('plain handoff');
+    await page.locator('#toolbar-actions > summary').click();
     assert.equal(await page.locator('#export-view').isVisible(), true, `${viewport.name}: keep Markdown export available for text-only entries`);
     assert.equal(await exportBundle.isVisible(), false, `${viewport.name}: hide the evidence bundle when filtered entries have no screenshots`);
     fixture.pop();
@@ -688,6 +717,8 @@ try {
     assert.equal(await page.locator('#inbox-page h1').textContent(), 'Bandeja', `${viewport.name}: Spanish Inbox heading`);
     assert.equal(await page.locator('.row').first().locator('.summary').textContent(), fixture[0].summary, `${viewport.name}: keep agent-authored summaries unchanged`);
     assert.equal(await page.locator('#status').textContent(), '1 pendiente · 1 cambio', `${viewport.name}: localize the dynamic Inbox summary`);
+    assert.equal(await toolbarActionsTrigger.textContent(), 'Acciones', `${viewport.name}: localize the compact toolbar action label`);
+    assert.equal(await toolbarActionsTrigger.getAttribute('aria-label'), 'Acciones de la bandeja', `${viewport.name}: localize the toolbar action name for assistive technology`);
     assert.equal(await page.locator('.git-context-compare').textContent(), 'Abrir cambios confirmados ↗', `${viewport.name}: localize the GitHub comparison link`);
     assert.equal(await page.locator('.entry-compare').first().textContent(), 'Comparar');
     await page.locator('.entry-compare').first().click();
