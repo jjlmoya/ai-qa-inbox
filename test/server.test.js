@@ -3344,14 +3344,24 @@ test('batch preview checks only local handoffs and deduplicate requests', async 
   preview.listen(0, '127.0.0.1');
   await once(preview, 'listening');
   const url = `http://127.0.0.1:${preview.address().port}/profile/`;
-  const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
-  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run(url, first.id);
-  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run(url, second.id);
-  database.prepare('UPDATE entries SET url = ? WHERE id = ?').run('https://example.test/profile/', external.id);
-  database.close();
-  const headers = { Origin: origin, 'X-QA-Action': 'check-previews', 'Content-Type': 'application/json' };
-  const endpoint = `${origin}/previews/check`;
   try {
+    const editHeaders = { Origin: origin, 'X-QA-Action': 'edit', 'Content-Type': 'application/json' };
+    for (const [entry, entryUrl] of [[first, url], [second, url], [external, 'https://example.test/profile/']]) {
+      const edited = await fetchWithContext(`${origin}/entries/${entry.id}`, {
+        method: 'PATCH',
+        headers: editHeaders,
+        body: JSON.stringify({
+          summary: entry.summary,
+          url: entryUrl,
+          details: entry.details || '',
+          commit_ref: entry.commit_ref,
+          commit_url: entry.commit_url || '',
+        }),
+      });
+      assert.equal(edited.status, 204);
+    }
+    const headers = { Origin: origin, 'X-QA-Action': 'check-previews', 'Content-Type': 'application/json' };
+    const endpoint = `${origin}/previews/check`;
     assert.equal((await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids: [first.id] }) })).status, 403);
     assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ ids: ['invalid'] }) })).status, 400);
     assert.equal((await fetch(endpoint, { method: 'POST', headers, body: JSON.stringify({ ids: Array.from({ length: 51 }, () => first.id) }) })).status, 400);
