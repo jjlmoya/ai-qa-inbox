@@ -26,7 +26,7 @@ Run `npx ai-qa-inbox doctor` to check whether Playwright and its Chromium browse
 
 ## My coding agent does not add changes to the inbox
 
-Run `npx ai-qa-inbox init` from the project root, then `npx ai-qa-inbox doctor` to check the installed skill. The default `.agents/skills/ai-qa-inbox/SKILL.md` works with Codex, Gemini CLI, GitHub Copilot, and Cursor. For an explicit shared target, use `init --agent codex` or `init --agent gemini`; for a native folder, use `init --agent claude`, `copilot`, `cursor`, or `cline`. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with the matching agent option and `--update-skill`:
+Run `npx ai-qa-inbox init` from the project root, then `npx ai-qa-inbox doctor` to check the installed skill. The default `.agents/skills/ai-qa-inbox/SKILL.md` is shared by Codex and recognized by Gemini CLI, Google Antigravity, GitHub Copilot, Cursor, OpenCode, and Devin Desktop. You can name that shared target with `init --agent codex`, `gemini`, or `antigravity`. For native folders, use `init --agent claude`, `copilot`, `cursor`, `cline`, `opencode`, `roo`, or `devin`. Start a new agent session so it can discover the installed skill, then ask it to use **ai-qa-inbox** after its next finished change. If the file already existed before you installed or upgraded the package, refresh it with the matching agent option and `--update-skill`:
 
 ```sh
 npm install --save-dev ai-qa-inbox@latest

@@ -131,15 +131,15 @@ For scripts or agents that need to act on setup problems, run `npx ai-qa-inbox d
 <details>
 <summary><strong>Teach your agent the handoff</strong> · supported folders, kickoff prompt, and a no-agent demo</summary>
 
-`init` keeps the inbox database out of Git and installs the bundled Agent Skill. Choose the folder your agent discovers:
+`init` keeps the inbox database out of Git and installs the bundled Agent Skill. The default `.agents/skills/` target is shared by Codex and recognized by Gemini CLI, Google Antigravity, GitHub Copilot, Cursor, OpenCode, and Devin Desktop. Use `--agent antigravity` to name that shared target explicitly. For native skill folders, choose Claude Code, GitHub Copilot, Cursor, Cline, OpenCode, Roo Code, or Devin Desktop:
 
-- **Codex, Gemini CLI, Google Antigravity, GitHub Copilot, Cursor, OpenCode, or Devin Desktop:** the default `.agents/skills/` folder is shared by these agents; run `npx ai-qa-inbox init`.
-- **Google Antigravity by name:** use `npx ai-qa-inbox init --agent antigravity` to make the shared target explicit.
-- **Roo Code:** install into its native `.roo/skills/` folder with `npx ai-qa-inbox init --agent roo`.
-- **Devin Desktop (formerly Windsurf):** install into its native `.devin/skills/` folder with `npx ai-qa-inbox init --agent devin`.
-- **OpenCode native folder:** use `npx ai-qa-inbox init --agent opencode` to install into `.opencode/skills/`.
-- **Claude Code:** replace the `init` line above with `npx ai-qa-inbox init --agent claude`.
-- **Cline:** replace the `init` line above with `npx ai-qa-inbox init --agent cline`.
+- **Claude Code:** `npx ai-qa-inbox init --agent claude` installs into `.claude/skills/`.
+- **GitHub Copilot:** `npx ai-qa-inbox init --agent copilot` installs into `.github/skills/`.
+- **Cursor:** `npx ai-qa-inbox init --agent cursor` installs into `.cursor/skills/`.
+- **Cline:** `npx ai-qa-inbox init --agent cline` installs into `.cline/skills/`.
+- **OpenCode:** `npx ai-qa-inbox init --agent opencode` installs into `.opencode/skills/`.
+- **Roo Code:** `npx ai-qa-inbox init --agent roo` installs into `.roo/skills/`.
+- **Devin Desktop (formerly Windsurf):** `npx ai-qa-inbox init --agent devin` installs into `.devin/skills/`.
 
 Then ask your agent to use the skill for this project. For a first run, paste this kickoff:
 
