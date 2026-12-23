@@ -887,6 +887,7 @@ try {
   const liveInboxPage = await browser.newPage();
   await liveInboxPage.addInitScript(() => localStorage.setItem('ai-qa-inbox.auto-refresh', '0'));
   let liveEntries = [];
+  let liveProgress = [];
   await liveInboxPage.route('http://qa-inbox.test/dashboard-revision', route => route.fulfill({
     status: 200,
     contentType: 'application/json',
@@ -894,6 +895,7 @@ try {
   }));
   await liveInboxPage.route('http://qa-inbox.test/', route => route.fulfill({ status: 200, contentType: 'text/html', body: html.replace('@@DASHBOARD_REVISION@@', 'revision-one') }));
   await liveInboxPage.route('http://qa-inbox.test/entries', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(liveEntries) }));
+  await liveInboxPage.route('http://qa-inbox.test/progress', route => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(liveProgress) }));
   await liveInboxPage.route('http://qa-inbox.test/undo-delete', route => route.fulfill({ status: 404, contentType: 'application/json', body: '{}' }));
   await liveInboxPage.route('http://qa-inbox.test/events', async route => {
     await new Promise(resolve => setTimeout(resolve, 300));
@@ -901,9 +903,14 @@ try {
   });
   await liveInboxPage.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await liveInboxPage.getByText('You’re all caught up.', { exact: true }).waitFor();
+  assert.equal(await liveInboxPage.locator('#agent-progress').isVisible(), false, 'the live Inbox should start without reserving space for agent progress');
   liveEntries = [{ ...fixture[0], summary: 'Arrived live from the agent', url: 'https://example.com/profile/' }];
+  liveProgress = [{ agent: 'Codex', message: 'Running the final responsive checks', updated_at: Date.now() }];
   await liveInboxPage.getByText('Arrived live from the agent', { exact: true }).waitFor({ timeout: 3_000 });
-  console.log('A connected Inbox rendered a handoff immediately with periodic auto-refresh disabled.');
+  await liveInboxPage.getByText('Running the final responsive checks', { exact: true }).waitFor({ timeout: 3_000 });
+  assert.equal(await liveInboxPage.locator('.row').count(), 1, 'live progress must stay outside the review queue');
+  assert.equal(await liveInboxPage.locator('#agent-progress').isVisible(), true, 'a connected Inbox should show progress without a reload');
+  console.log('A connected Inbox rendered a handoff and agent progress immediately with periodic auto-refresh disabled.');
   await liveInboxPage.close();
 } finally {
   await browser.close();
