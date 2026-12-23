@@ -42,7 +42,7 @@ npx ai-qa-inbox serve
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox with a pending review note, before and after screenshots, and a request changes action" width="100%"></a>
+      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox with agent-reported check results, before and after screenshots, and a request changes action" width="100%"></a>
       <p align="center"><strong>One queue for finished changes</strong><br>Open previews, follow test notes, compare screenshots, and track what still needs review.</p>
     </td>
     <td width="50%" valign="top">
@@ -167,7 +167,7 @@ npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhos
 
 **Preview.** This command records a link; it does not start your app's preview server. Keep that server running while the entry waits for review.
 
-**Automated checks.** `--checks-status` records the result reported by the agent, and `--checks` keeps the exact commands. AI QA Inbox does not execute or verify them. Use `--checks-status not-run` when no automated checks ran. Put short, manual review steps in `--details`; if they are missing, the CLI warns and still saves the handoff.
+**Automated checks.** `--checks-status` records the result reported by the agent, and `--checks` keeps the exact commands. The Inbox labels this status as agent-reported; it does not execute or verify the commands. Use `--checks-status not-run` when no automated checks ran. Put short, manual review steps in `--details`; if they are missing, the CLI warns and still saves the handoff.
 
 **Git context.** `--git-context` adds the branch, common base commit, changed paths, and tracked line counts to the collapsed details. It includes committed branch changes and local edits. On GitHub, GitLab, and Bitbucket, expanded details link to the committed base-to-`HEAD` comparison; local uncommitted edits stay listed in the Inbox but are not part of that link. If Git cannot identify a branch base, context falls back to worktree changes from `HEAD`. The private `.ai-qa-inbox` queue is excluded, and no source code or diff text is stored. For a hexadecimal `--commit`, a GitHub, GitLab, or Bitbucket `origin` remote supplies the commit link unless you pass `--commit-url` explicitly.
 

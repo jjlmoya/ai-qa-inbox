@@ -261,6 +261,11 @@ try {
     });
     await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
     await page.locator('.row').first().waitFor();
+    const checksBadge = page.locator('.checks-badge').first();
+    assert.equal(await checksBadge.textContent(), 'Agent: passed', `${viewport.name}: make the agent-reported source visible in the check badge`);
+    assert.equal(await checksBadge.getAttribute('aria-label'), 'Reported by agent: Checks passed', `${viewport.name}: announce who reported the check result`);
+    assert.match(await checksBadge.getAttribute('title'), /does not run or verify these commands/);
+    const checksDetails = page.locator('.details').first();
     const rowActionLayout = await page.locator('.row').first().evaluate(row => {
       const bounds = selector => {
         const element = row.querySelector(selector);
@@ -304,17 +309,18 @@ try {
       renderedSignature = null;
       renderEntries(currentEntries);
     }, entryId);
-    assert.equal(await page.locator('.checks-badge').getAttribute('data-state'), 'passed', `${viewport.name}: the automated check result must be visible in the Inbox`);
-    assert.match(await page.locator('.checks-badge').textContent(), /Checks passed/);
+    assert.equal(await page.locator('.checks-badge').getAttribute('data-state'), 'passed', `${viewport.name}: the agent-reported check result must be visible in the Inbox`);
+    assert.equal(await page.locator('.checks-badge').textContent(), 'Agent: passed');
     assert.match(await page.locator('.preview-health').textContent(), /Recheck/, `${viewport.name}: a stale failed preview must still be marked for recheck`);
     await page.keyboard.press('Tab');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'skip-link', `${viewport.name}: the skip link must be the first keyboard stop`);
     assert.equal(await page.locator('#skip-link').textContent(), 'Skip to inbox');
     await page.keyboard.press('Enter');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'inbox-page', `${viewport.name}: the Inbox skip link must focus its destination`);
-    const checksDetails = page.locator('.details').first();
     assert.match(await checksDetails.locator('summary').textContent(), /Checks & visual comparison/);
     await checksDetails.locator('summary').click();
+    assert.equal(await checksDetails.locator('.git-context-heading').first().textContent(), 'Checks reported by agent');
+    assert.equal(await checksDetails.getByText('The Inbox does not run or verify these commands.', { exact: true }).count(), 1);
     assert.ok((await checksDetails.innerText()).includes('npm test — passed'), `${viewport.name}: the exact automated command must be available in the expanded details`);
     assert.ok((await checksDetails.innerText()).includes('a1b2c3d4e5f6 → f6e5d4c3b2a1'), `${viewport.name}: committed Git changes must show their base-to-HEAD range`);
     assert.ok((await checksDetails.innerText()).includes('src/profile-card.css'), `${viewport.name}: committed changed paths must be available with the handoff`);
