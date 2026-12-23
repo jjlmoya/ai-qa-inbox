@@ -8,6 +8,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 - Let agents share one replaceable live progress line per agent without adding review rows; statuses expire after 30 minutes and can be cleared at handoff.
 
+### Improved
+
+- Keep long agent progress names inside narrow Inbox layouts.
+
 ## [0.32.0] - 2026-12-23
 
 ### Improved
