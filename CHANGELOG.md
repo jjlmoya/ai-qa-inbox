@@ -9,6 +9,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Keep change titles readable on narrow phone screens by placing Compare and More below the title and shortening the search hint.
 - Mark check statuses as agent-reported in the Inbox so a reported pass cannot look like an Inbox-verified result.
 - Preserve that distinction in exported Markdown reports and bundles.
+- Make the agent-reported check provenance explicit in CLI help, the installed skill, and both command references.
 
 ## [0.30.1] - 2026-12-22
 

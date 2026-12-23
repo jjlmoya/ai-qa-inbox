@@ -66,9 +66,9 @@ Options:
 --details <text>       Test notes (up to 1,000 characters)
 --details-file <path>  Read test notes from a file instead
 --preview-start-command <command>  Exact one-line command to copy if the preview server stops
---checks-status <state> Outcome of automated checks: passed, mixed, failed, or not-run
---checks <text>         Exact commands run and their outcomes (up to 1,000 characters)
---checks-file <path>    Read automated check results from a file instead
+--checks-status <state> Agent-reported automated check outcome: passed, mixed, failed, or not-run
+--checks <text>         Exact commands run by the agent and their outcomes (up to 1,000 characters)
+--checks-file <path>    Read agent-reported check results from a file instead
 --image <path>         Final PNG, JPEG, or WebP screenshot (up to 3 MB)
 --before-image <path>  Baseline of the same changed area (pair with --image; up to 3 MB)
 --visuals-file <path>  JSON manifest with labelled before/after captures, such as desktop and mobile
@@ -90,9 +90,9 @@ Options:
 --details <text>       Replace its test notes (an empty string clears them)
 --details-file <path>  Read replacement test notes from a file instead
 --preview-start-command <command>  Set or replace its one-line preview restart command (empty clears it)
---checks-status <state> Outcome of automated checks: passed, mixed, failed, or not-run
---checks <text>         Exact commands run and their outcomes (up to 1,000 characters)
---checks-file <path>    Read automated check results from a file instead
+--checks-status <state> Agent-reported automated check outcome: passed, mixed, failed, or not-run
+--checks <text>         Exact commands run by the agent and their outcomes (up to 1,000 characters)
+--checks-file <path>    Read agent-reported check results from a file instead
 --json                 Print the update result and structured warnings for agents
 
 Provide at least one of --url or --details. Local preview URLs get a brief reachability check;

@@ -163,6 +163,10 @@ test('English and Spanish support guides keep their CLI coverage aligned', () =>
   assert.equal(troubleshootingSections(spanishTroubleshooting), troubleshootingSections(englishTroubleshooting));
   assert.match(englishCommands, /This is a queue-wide check, so a stopped server from an older handoff can make the command exit nonzero/);
   assert.match(spanishCommands, /Es una comprobación de toda la cola, por lo que un servidor detenido de una entrega antigua/);
+  assert.match(englishCommands, /Agent-reported automated check result/);
+  assert.match(englishCommands, /AI QA Inbox does not run or verify the reported checks/);
+  assert.match(spanishCommands, /Resultado de pruebas automáticas informado por el agente/);
+  assert.match(spanishCommands, /AI QA Inbox no ejecuta ni verifica esas pruebas/);
   assert.match(englishCommands, /`add` or `update` checks only the supplied local URL/);
   assert.match(spanishCommands, /`add` o `update` comprueba únicamente la URL local indicada/);
   assert.match(englishTroubleshooting, /If that handoff already has a preview badge, select it to check just its URL\. For a first check, choose \*\*Check previews\*\*/);
@@ -219,6 +223,7 @@ test('Spanish README uses the dashboard labels shown in Spanish', () => {
 
 test('Agent Skill documents the add and update JSON fields', () => {
   const skill = readFileSync(join(root, 'skills/ai-qa-inbox/SKILL.md'), 'utf8');
+  assert.match(skill, /AI QA Inbox records the agent's report; it does not run or verify those commands/);
   assert.match(skill, /Read the stable `result`, `id`, `commit`, and `commitUrl` fields/);
   assert.match(skill, /For duplicate adds, `commitUrl` is the link already saved on that entry/);
   assert.match(skill, /Omit `--commit` for new uncommitted work when `HEAD` is still the same as an earlier handoff/);
@@ -423,7 +428,7 @@ test('init refreshes the bundled skill only when explicitly requested', () => {
   assert.match(bundledSkill, /## Check the preview link/);
   assert.match(bundledSkill, /## Attach before and after captures/);
   assert.match(bundledSkill, /Do not wait for a checkbox/);
-  assert.match(bundledSkill, /Report automated checks with `--checks-status passed\|mixed\|failed --checks/);
+  assert.match(bundledSkill, /Report checks the agent actually ran with `--checks-status passed\|mixed\|failed --checks/);
   assert.match(runInit(), /Installed agent skill/);
   assert.match(readFileSync(join(initProject, '.gitignore'), 'utf8'), /\.ai-qa-inbox\//);
   assert.equal(existsSync(join(initProject, '.ai-qa-inbox')), false);
@@ -490,6 +495,8 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /Usage: ai-qa-inbox add/);
   assert.match(output, /--details-file <path>/);
   assert.match(output, /--checks-status <state>/);
+  assert.match(output, /Agent-reported automated check outcome/);
+  assert.match(output, /commands run by the agent and their outcomes/);
   assert.match(output, /--checks-file <path>/);
   assert.match(output, /--image <path>/);
   assert.match(output, /--before-image <path>/);
@@ -503,6 +510,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   const updateHelp = execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(updateHelp, /Usage: ai-qa-inbox update --commit <sha>/);
   assert.match(updateHelp, /without replacing its screenshots or review state/);
+  assert.match(updateHelp, /Agent-reported automated check outcome/);
   assert.match(updateHelp, /--json\s+Print the update result and structured warnings for agents/);
   const emptyFeedbackProject = join(project, 'empty-feedback-project');
   mkdirSync(emptyFeedbackProject);
