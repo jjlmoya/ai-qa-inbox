@@ -162,6 +162,11 @@ try {
     await page.addInitScript(() => {
       window.__copiedPreviewCommands = [];
       window.__failPreviewCopy = true;
+      window.__inboxEventListeners = new Map();
+      window.EventSource = class {
+        constructor(url) { this.url = url; }
+        addEventListener(name, callback) { window.__inboxEventListeners.set(name, callback); }
+      };
       Object.defineProperty(navigator, 'clipboard', {
         configurable: true,
         value: { writeText: async value => {
@@ -870,9 +875,19 @@ try {
     assert.equal(await page.locator('.comparison-wipe-label.before').textContent(), 'ANTES');
     assert.equal(await page.locator('.comparison-wipe-label.after').textContent(), 'DESPUÉS');
 
+    const previousSummary = fixture[0].summary;
+    fixture[0].summary = 'Latest handoff after reconnect';
+    await page.evaluate(() => window.__inboxEventListeners.get('error')());
+    assert.equal(await page.locator('#status').isVisible(), true, `${viewport.name}: show the live connection issue without adding permanent Inbox chrome`);
+    assert.equal(await page.locator('#status').textContent(), 'Se han interrumpido las actualizaciones en vivo; esperando a que se restablezca la conexión.', `${viewport.name}: localize the reconnect notice`);
+    await page.evaluate(() => window.__inboxEventListeners.get('open')());
+    await page.getByText('Latest handoff after reconnect', { exact: true }).waitFor({ timeout: 3_000 });
+    assert.equal(await page.locator('#status').textContent(), 'Conexión restablecida; se han cargado los últimos cambios.', `${viewport.name}: load and announce the latest queue after reconnecting`);
+    fixture[0].summary = previousSummary;
+
     assert.deepEqual(pageErrors, [], `${viewport.name}: browser reported page errors`);
 
-    console.log(`Inbox, Settings, comparison, and empty-Inbox onboarding passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
+    console.log(`Inbox, Settings, comparison, onboarding, and live reconnect passed at ${viewport.name} (${viewport.width}×${viewport.height}).`);
     await context.close();
   }
 

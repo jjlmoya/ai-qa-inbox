@@ -751,6 +751,7 @@
       'Details & screenshot': 'Detalles y captura', 'Details': 'Detalles', 'Before / after': 'Antes y después', 'Screenshot': 'Captura',
       'Reopen for review': 'Reabrir para revisión', 'Checking…': 'Comprobando…', 'Saving…': 'Guardando…',
       'Loading your inbox…': 'Cargando la bandeja…', 'Inbox connection restored; the latest changes are loaded.': 'Conexión restablecida; se han cargado los últimos cambios.',
+      'Live updates disconnected; waiting to reconnect.': 'Se han interrumpido las actualizaciones en vivo; esperando a que se restablezca la conexión.',
       'Calculating pixel differences…': 'Calculando diferencias de píxeles…',
       'Could not calculate pixel differences. Switch to Before, After, or Reveal to inspect the saved screenshots.': 'No se pudieron calcular las diferencias. Cambia a Antes, Después o Deslizar para inspeccionar las capturas.',
       'Preview responded successfully.': 'La vista previa respondió correctamente.',
@@ -987,6 +988,8 @@
     let visibleLimit = PAGE_SIZE;
     let hasLoaded = false;
     let inboxLoadFailed = false;
+    let inboxEventsReconnecting = false;
+    let inboxEventsRecovered = false;
     let pendingConfirmation = null;
     let focusAfterClose = null;
     let editingId = null;
@@ -1896,8 +1899,9 @@
         if (mutationVersion !== startMutationVersion) return;
         const addedEntries = newlyAddedEntries(entries, knownEntryIds);
         if (hasLoaded && addedEntries.length) announceNewEntries(addedEntries);
-        const recovered = inboxLoadFailed;
+        const recovered = inboxLoadFailed || inboxEventsRecovered;
         inboxLoadFailed = false;
+        inboxEventsRecovered = false;
         hasLoaded = true;
         const updatedAt = new Date();
         lastUpdated.textContent = `Updated at ${updatedAt.toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' })}`;
@@ -2024,6 +2028,19 @@
     if (!isSettingsPage && typeof EventSource === 'function') {
       const inboxEvents = new EventSource('/events');
       inboxEvents.addEventListener('inbox-change', handleInboxChange);
+      inboxEvents.addEventListener('error', () => {
+        inboxEventsReconnecting = true;
+        if (!inboxLoadFailed) {
+          status.classList.remove('error');
+          status.textContent = 'Live updates disconnected; waiting to reconnect.';
+        }
+      });
+      inboxEvents.addEventListener('open', () => {
+        if (!inboxEventsReconnecting) return;
+        inboxEventsReconnecting = false;
+        inboxEventsRecovered = true;
+        void load({ silent: true });
+      });
     }
     scheduleRefresh();
 
