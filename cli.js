@@ -602,7 +602,11 @@ async function captureScreenshot(options) {
     }
     const screenshotOptions = { type: 'png', animations: 'disabled', timeout: options.timeout };
     if (options.mask) {
-      screenshotOptions.mask = [page.locator(options.mask)];
+      const mask = page.locator(options.mask);
+      if (await mask.count() === 0) {
+        throw new Error(`The --mask selector “${terminalText(options.mask)}” matched no elements. Check the CSS selector or use --mask only when the target is present.`);
+      }
+      screenshotOptions.mask = [mask];
       screenshotOptions.maskColor = '#ff00ff';
     }
     let screenshot;

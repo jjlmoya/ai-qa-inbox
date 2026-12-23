@@ -160,7 +160,7 @@ npx playwright install chromium
 | `--output` | Yes | PNG path; parent folders are created as needed and files larger than 3 MB are rejected |
 | `--selector` | No | Capture the visible element matching this CSS selector; it must match exactly one element. Without it, capture the viewport |
 | `--wait-for` | No | Wait for a CSS selector to become visible before capturing |
-| `--mask` | No | Cover matching elements with a visible magenta overlay in the PNG |
+| `--mask` | No | Cover matching elements with a visible magenta overlay in the PNG; capture fails if nothing matches |
 | `--viewport` | No | `WIDTHxHEIGHT` in pixels, from 200 to 8192; defaults to `1280x800` |
 | `--scroll` | No | Set the viewport page scroll as non-negative `X,Y` CSS pixels, for example `0,640`; use only without `--selector`, which scrolls its target into view |
 | `--storage-state` | No | Playwright JSON storage state for a signed-in preview; keep the file out of version control |

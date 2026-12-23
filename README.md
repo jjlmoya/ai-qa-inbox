@@ -344,7 +344,7 @@ npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --outp
 npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-after.png --selector '[data-qa="profile-card"]' --viewport 1280x900
 ```
 
-Pass `--storage-state ./playwright/.auth/state.json` for an authenticated preview and `--wait-for '[data-qa="profile-ready"]'` when the area needs to finish loading. Use `--mask '[data-volatile]'` with the same selector before and after to cover a clock, blinking cursor, or other irrelevant motion in magenta. Masks deliberately hide pixels from review, so keep important content outside them. Keep storage-state files out of version control.
+Pass `--storage-state ./playwright/.auth/state.json` for an authenticated preview and `--wait-for '[data-qa="profile-ready"]'` when the area needs to finish loading. Use `--mask '[data-volatile]'` with the same selector before and after to cover a clock, blinking cursor, or other irrelevant motion in magenta. Capture stops with a clear error if the mask selector matches nothing; masks deliberately hide pixels from review, so keep important content outside them. Keep storage-state files out of version control.
 
 For a full viewport lower down a long page, use the same `--scroll X,Y` position for both captures instead of `--selector`:
 
