@@ -186,6 +186,11 @@ test('README CLI map makes clear that reported checks are not run by the Inbox',
   const markdown = readFileSync(join(root, 'README.md'), 'utf8');
   assert.match(markdown, /Add a change with automated check results reported by the agent \(AI QA Inbox does not run or verify them\)/);
   assert.match(markdown, /agent-reported automated check result without replacing screenshots or review state; AI QA Inbox does not run or verify the reported commands/);
+  assert.match(markdown, /<strong><code>progress<\/code><\/strong> — Share or replace a one-line live status/);
+  assert.match(readFileSync(join(root, 'README.es.md'), 'utf8'), /El CLI incluye <code>init<\/code>, <code>doctor<\/code>, <code>progress<\/code>/);
+  assert.match(readFileSync(join(root, 'README.es.md'), 'utf8'), /progress --agent Codex --message/);
+  assert.match(readFileSync(join(root, 'docs/commands.md'), 'utf8'), /append `--help` \(or `-h`\) to `init`, `doctor`, `add`, `update`, `progress`/);
+  assert.match(readFileSync(join(root, 'docs/commands.es.md'), 'utf8'), /Añade `--help` \(o `-h`\) a `init`, `doctor`, `add`, `update`, `progress`/);
 });
 
 test('visual handoff guidance explains the identical-capture warning in English and Spanish', () => {
@@ -801,6 +806,7 @@ test('doctor checks project setup without creating or changing files', () => {
   assert.match(missingSetup, /Agent Skill is not installed/);
   assert.match(missingSetup, /Optional screenshot capture is not set up/);
   assert.match(missingSetup, /database will be created/);
+  assert.match(missingSetup, /`add`, `progress`, or `serve`/);
   assert.equal(existsSync(database), false);
   const missingSetupJson = JSON.parse(execFileSync(process.execPath, [cli, 'doctor', '--json'], { cwd: doctorProject, encoding: 'utf8' }));
   assert.equal(missingSetupJson.status, 'warning');

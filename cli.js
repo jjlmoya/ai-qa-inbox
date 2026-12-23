@@ -1199,7 +1199,7 @@ async function diagnoseProject(serverUrl = null, checkPreviews = false, asJson =
 
   const databasePath = '.ai-qa-inbox/queue.sqlite';
   if (!existsSync(databasePath)) {
-    report('INFO', 'The queue database will be created when you run `add` or `serve`.', 'queue.not_created');
+    report('INFO', 'The queue database will be created when you run `add`, `progress`, or `serve`.', 'queue.not_created');
   } else {
     let db;
     try {
