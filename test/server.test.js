@@ -845,7 +845,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
             evaluate: async (_fn, position) => note('scroll', position),
             locator: selector => ({
               selector,
-              count: async () => Number(process.env.QA_CAPTURE_MATCHES || 1),
+              count: async () => selector === process.env.QA_CAPTURE_MISSING_MASK ? 0 : Number(process.env.QA_CAPTURE_MATCHES || 1),
               waitFor: async options => {
                 if (process.env.QA_CAPTURE_WAIT_FAILURE) throw Object.assign(new Error('Timeout 8000ms exceeded.'), { name: 'TimeoutError' });
                 note('waitFor', { selector, options });
@@ -920,6 +920,13 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath } }), error => {
     assert.equal(error.status, 1);
     assert.match(error.stderr.toString(), /non-empty CSS selector with --mask/);
+    return true;
+  });
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', 'missing-mask.png', '--mask', '.missing-mask',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath, QA_CAPTURE_MISSING_MASK: '.missing-mask' } }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /--mask selector “\.missing-mask” matched no elements/);
     return true;
   });
   assert.throws(() => execFileSync(process.execPath, [

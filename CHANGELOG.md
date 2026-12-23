@@ -4,6 +4,12 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.30.1] - 2026-12-22
+
+### Fixed
+
+- Stop `capture` with a clear error when a `--mask` selector matches no elements, instead of silently saving an unmasked screenshot.
+
 ## [0.30.0] - 2026-12-22
 
 ### Added

@@ -160,7 +160,7 @@ npx playwright install chromium
 | `--output` | Sí | Ruta de salida PNG; crea las carpetas necesarias y rechaza archivos de más de 3 MB |
 | `--selector` | No | Captura el elemento visible que coincida con este selector CSS; debe coincidir con uno solo. Si se omite, captura la ventana |
 | `--wait-for` | No | Espera a que un selector CSS sea visible antes de capturar |
-| `--mask` | No | Cubre los elementos coincidentes con una máscara magenta visible en el PNG |
+| `--mask` | No | Cubre con magenta visible los elementos coincidentes en el PNG; la captura falla si no hay coincidencias |
 | `--viewport` | No | `ANCHOxALTO` en píxeles, de 200 a 8192; predeterminado `1280x800` |
 | `--scroll` | No | Fija el desplazamiento de la página como coordenadas CSS no negativas `X,Y`, por ejemplo `0,640`; úsalo sin `--selector`, que desplaza automáticamente el elemento al área visible |
 | `--storage-state` | No | Estado JSON de Playwright para una vista autenticada; mantén el archivo fuera del control de versiones |
