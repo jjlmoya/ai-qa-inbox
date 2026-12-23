@@ -4,6 +4,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+### Added
+
+- Let agents share one replaceable live progress line per agent without adding review rows; statuses expire after 30 minutes and can be cleared at handoff.
+
 ## [0.32.0] - 2026-12-23
 
 ### Improved

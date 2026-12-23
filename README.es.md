@@ -194,6 +194,18 @@ La insignia indica qué resultado comunica el agente: pruebas correctas, resulta
   <tr><th align="left">LÍMITES SEGUROS</th><td>Se omiten los enlaces externos, las URL locales repetidas se comprueban una sola vez y la comprobación nunca modifica una entrega.</td></tr>
 </table>
 
+<details>
+  <summary><strong>Mientras trabaja el agente</strong> · consulta el progreso sin crear otra entrega</summary>
+
+  <p>En tareas largas, el agente puede reemplazar su estado de una línea en cada hito. Aparece al instante sobre la lista, no cuenta como entrega pendiente y desaparece tras 30 minutos sin actualizarse.</p>
+
+```sh
+npx --no-install ai-qa-inbox progress --agent Codex --message "Ejecutando las comprobaciones en móvil"
+# Actualiza el mismo estado durante el trabajo y bórralo tras la entrega final.
+npx --no-install ai-qa-inbox progress --agent Codex --clear
+```
+</details>
+
 ### B — Tú revisas a tu ritmo
 
 <table>

@@ -444,11 +444,76 @@ test('serve pushes inbox changes from the CLI to connected dashboards', async ()
   }
 });
 
+test('agent progress updates live without creating review rows and can be cleared', async () => {
+  const beforeEntries = await (await fetch(`${origin}/entries`)).json();
+  const controller = new AbortController();
+  const eventResponse = await fetch(`${origin}/events`, { signal: controller.signal });
+  const reader = eventResponse.body.getReader();
+  const decoder = new TextDecoder();
+  try {
+    await reader.read();
+    const updated = JSON.parse(execFileSync(process.execPath, [cli, 'progress', '--agent', 'Codex', '--message', 'Checking desktop and mobile layouts', '--json'], { cwd: project, encoding: 'utf8' }));
+    assert.equal(updated.result, 'updated');
+    assert.equal(updated.agent, 'Codex');
+    assert.equal(updated.message, 'Checking desktop and mobile layouts');
+    assert.ok(Number.isFinite(updated.updated_at));
+    let timeout;
+    const change = await Promise.race([
+      reader.read(),
+      new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('Progress change event was not delivered.')), 3_000); }),
+    ]).finally(() => clearTimeout(timeout));
+    assert.match(decoder.decode(change.value), /event: inbox-change/);
+    const active = await (await fetch(`${origin}/progress`)).json();
+    assert.deepEqual(active, [{ agent: updated.agent, message: updated.message, updated_at: updated.updated_at }]);
+    assert.equal((await (await fetch(`${origin}/entries`)).json()).length, beforeEntries.length, 'progress must stay outside the review queue');
+
+    const replaced = JSON.parse(execFileSync(process.execPath, [cli, 'progress', '--agent', 'Codex', '--message', 'Running the final checks', '--json'], { cwd: project, encoding: 'utf8' }));
+    assert.equal(replaced.message, 'Running the final checks');
+    assert.equal((await (await fetch(`${origin}/progress`)).json()).length, 1, 'each agent has one replaceable status');
+
+    const cleared = JSON.parse(execFileSync(process.execPath, [cli, 'progress', '--agent', 'Codex', '--clear', '--json'], { cwd: project, encoding: 'utf8' }));
+    assert.deepEqual(cleared, { result: 'cleared', agent: 'Codex' });
+    assert.deepEqual(await (await fetch(`${origin}/progress`)).json(), []);
+
+    const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
+    database.prepare('INSERT INTO agent_progress (agent, message, updated_at) VALUES (?, ?, ?)')
+      .run('Stale agent', 'This should expire', Date.now() - 30 * 60_000 - 1);
+    database.close();
+    assert.deepEqual(await (await fetch(`${origin}/progress`)).json(), [], 'expired statuses should not be returned');
+    const verify = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'), { readOnly: true });
+    assert.equal(verify.prepare('SELECT count(*) AS count FROM agent_progress').get().count, 0, 'expired statuses should be purged');
+    verify.close();
+  } finally {
+    controller.abort();
+    await reader.cancel().catch(() => {});
+  }
+});
+
+test('progress validation rejects empty, oversized, or conflicting updates', () => {
+  for (const args of [
+    ['--message', ''],
+    ['--message', 'x'.repeat(281)],
+    ['--clear', '--message', 'not allowed'],
+    [],
+  ]) {
+    assert.throws(() => execFileSync(process.execPath, [cli, 'progress', ...args], { cwd: project, stdio: 'pipe' }), error => {
+      assert.equal(error.status, 1);
+      assert.match(error.stderr.toString(), /progress message|exactly one/);
+      return true;
+    });
+  }
+  assert.throws(() => execFileSync(process.execPath, [cli, 'progress', '--agent', 'x'.repeat(41), '--message', 'Working'], { cwd: project, stdio: 'pipe' }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /agent name/);
+    return true;
+  });
+});
+
 afterEach(() => {
   if (!origin) return;
   const database = new DatabaseSync(join(project, '.ai-qa-inbox', 'queue.sqlite'));
   database.exec('PRAGMA busy_timeout = 5000');
-  database.exec('DELETE FROM entry_visuals; DELETE FROM undo_visuals; DELETE FROM entries; DELETE FROM undo_entry;');
+  database.exec('DELETE FROM entry_visuals; DELETE FROM undo_visuals; DELETE FROM entries; DELETE FROM undo_entry; DELETE FROM agent_progress;');
   database.close();
 });
 
@@ -543,6 +608,9 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /If you omit --details and --details-file.*no test steps but still saves the handoff/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /--commit <sha>/);
+  const progressHelp = execFileSync(process.execPath, [cli, 'progress', '--help'], { cwd: project, encoding: 'utf8' });
+  assert.match(progressHelp, /one replaceable status/);
+  assert.match(progressHelp, /30 minutes/);
   const updateHelp = execFileSync(process.execPath, [cli, 'update', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(updateHelp, /Usage: ai-qa-inbox update --commit <sha>/);
   assert.match(updateHelp, /without replacing its screenshots or review state/);
@@ -1835,7 +1903,7 @@ test('failed inbox refresh preserves loaded entries and points to Refresh', asyn
     INBOX_REQUEST_TIMEOUT_MS: 15_000,
     AbortController,
     window: { setTimeout: () => 1, clearTimeout() {} },
-    fetch: async () => responses.shift(),
+    fetch: async url => url === '/progress' ? { ok: true, json: async () => [] } : responses.shift(),
     lastUpdated: { textContent: '', title: '' },
     dateLocale: 'en-US',
     knownEntryIds: new Set(),

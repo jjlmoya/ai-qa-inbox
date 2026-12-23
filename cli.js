@@ -13,6 +13,7 @@ const help = `AI QA Inbox
   ai-qa-inbox doctor [--url <local-inbox-url>] [--previews] [--json]
   ai-qa-inbox add --summary "What changed" --url http://localhost:4321/ [--details "What to test" | --details-file steps.md] [--preview-start-command <command>] [--checks-status passed|mixed|failed|not-run --checks "Command and result"] [--before-image before.png --image after.png | --visuals-file captures.json] [--commit abc123] [--commit-url https://github.com/...] [--git-context] [--json]
   ai-qa-inbox update --commit <sha> [--url <http(s)://…>] [--commit-url <http(s)://…>] [--details <text> | --details-file <path>] [--preview-start-command <command>] [--checks-status passed|mixed|failed|not-run --checks <text>] [--json]
+  ai-qa-inbox progress [--agent <name>] (--message <text> | --clear) [--json]
   ai-qa-inbox feedback [--commit <sha>] [--json]
   ai-qa-inbox capture --url http://localhost:4321/ --output ./artifacts/after.png [--selector <css> | --scroll <x,y>] [--mask <css>] [--viewport 1280x800]
   ai-qa-inbox demo [--port <port>]
@@ -104,6 +105,14 @@ Read reviewer feedback on pending inbox changes in this project.
 --commit <sha>  Show notes for one exact commit reference instead of every change.
 --json  Print the feedback as JSON for scripts and coding agents.
 This command is read-only. Mark a change reviewed in the Inbox when its feedback has been addressed.`,
+  progress: `Usage: ai-qa-inbox progress [--agent <name>] (--message <text> | --clear) [--json]
+
+Share a temporary status in the Inbox without adding a review row. Each agent name has one replaceable status.
+--agent <name>      Name shown beside the status (default: Agent, up to 40 characters)
+--message <text>    Set or replace a concise one-line update (up to 280 characters)
+--clear             Remove this agent's status after the work is handed off or stopped
+--json              Print a stable result object for scripts
+Statuses disappear after 30 minutes without an update.`,
   capture: `Usage: ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]
        ai-qa-inbox capture --visuals-file <manifest.json> --side before|after [--url <fallback-url>]
 
@@ -190,6 +199,7 @@ async function main() {
     doctor: { url: { type: 'string' }, previews: { type: 'boolean' }, json: { type: 'boolean' } },
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
     update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
+    progress: { agent: { type: 'string', default: 'Agent' }, message: { type: 'string' }, clear: { type: 'boolean' }, json: { type: 'boolean' } },
     feedback: { commit: { type: 'string' }, json: { type: 'boolean' } },
     capture: { url: { type: 'string' }, output: { type: 'string' }, 'visuals-file': { type: 'string' }, side: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, mask: { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, scroll: { type: 'string' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     demo: { port: { type: 'string', default: '0' } },
@@ -207,12 +217,25 @@ async function main() {
   let port;
   let screenshotOptions;
   let doctorUrl;
+  let progressUpdate;
   try {
     entry = command === 'add' ? parseAdd(values) : null;
     update = command === 'update' ? parseUpdate(values) : null;
     port = command === 'serve' || command === 'demo' ? parsePort(values.port) : null;
     screenshotOptions = command === 'capture' ? parseCapture(values) : null;
     doctorUrl = command === 'doctor' && values.url ? parseDoctorUrl(values.url) : null;
+    if (command === 'progress') {
+      const agent = values.agent.trim();
+      if (!agent || agent.length > 40 || /[\u0000-\u001f\u007f-\u009f]/.test(agent)) throw new Error('Use an agent name from 1 to 40 printable characters.');
+      const hasClear = values.clear === true;
+      const hasMessage = values.message !== undefined;
+      if (hasClear === hasMessage) throw new Error('Pass exactly one of --message or --clear.');
+      if (values.message !== undefined) {
+        const message = values.message.trim();
+        if (!message || message.length > 280 || /[\u0000-\u001f\u007f-\u009f]/.test(message)) throw new Error('Use a progress message from 1 to 280 printable characters on one line.');
+        progressUpdate = { agent, message, clear: false };
+      } else progressUpdate = { agent, message: '', clear: true };
+    }
   } catch (error) { throw new CliError(error.message, 'input.invalid'); }
   if (command === 'init') return initializeProject({ updateSkill: values['update-skill'], updateAllSkills: values['update-all-skills'], agent: values.agent });
   if (command === 'doctor') return diagnoseProject(doctorUrl, values.previews, values.json);
@@ -263,6 +286,9 @@ async function main() {
       image_mime TEXT NOT NULL, image_data BLOB NOT NULL,
       PRIMARY KEY(slot, visual_id)
     );
+    CREATE TABLE IF NOT EXISTS agent_progress (
+      agent TEXT PRIMARY KEY, message TEXT NOT NULL, updated_at INTEGER NOT NULL
+    );
   `);
   let columns = db.prepare('PRAGMA table_info(entries)').all().map(column => column.name);
   if (!columns.includes('details')) {
@@ -295,6 +321,23 @@ async function main() {
   if (!columns.includes('preview_status')) db.exec("ALTER TABLE undo_entry ADD COLUMN preview_status TEXT NOT NULL DEFAULT ''");
   if (!columns.includes('preview_checked_at')) db.exec('ALTER TABLE undo_entry ADD COLUMN preview_checked_at INTEGER NOT NULL DEFAULT 0');
   migrateLegacyPreviewStartCommands(db);
+
+  if (command === 'progress') {
+    const updatedAt = Date.now();
+    if (progressUpdate.clear) db.prepare('DELETE FROM agent_progress WHERE agent = ?').run(progressUpdate.agent);
+    else db.prepare(`INSERT INTO agent_progress (agent, message, updated_at) VALUES (?, ?, ?)
+      ON CONFLICT(agent) DO UPDATE SET message = excluded.message, updated_at = excluded.updated_at`)
+      .run(progressUpdate.agent, progressUpdate.message, updatedAt);
+    const result = progressUpdate.clear
+      ? { result: 'cleared', agent: progressUpdate.agent }
+      : { result: 'updated', agent: progressUpdate.agent, message: progressUpdate.message, updated_at: updatedAt };
+    if (values.json) console.log(JSON.stringify(result));
+    else console.log(progressUpdate.clear
+      ? `Cleared progress for ${terminalText(progressUpdate.agent)}.`
+      : `Progress updated for ${terminalText(progressUpdate.agent)}: ${terminalText(progressUpdate.message)}`);
+    db.close();
+    return;
+  }
 
   if (command === 'update') {
     try {
@@ -1565,6 +1608,12 @@ function serve(db, port, { fallback = false, DatabaseSync, queuePath = resolve('
           visuals: visualsByEntry.get(entry.id) || [],
         }));
         return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(entries));
+      }
+      if (request.method === 'GET' && request.url === '/progress') {
+        const activeAfter = Date.now() - 30 * 60_000;
+        db.prepare('DELETE FROM agent_progress WHERE updated_at < ?').run(activeAfter);
+        const updates = db.prepare('SELECT agent, message, updated_at FROM agent_progress ORDER BY updated_at DESC, agent COLLATE NOCASE').all();
+        return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(updates));
       }
       const visualImage = /^\/entries\/([a-f0-9-]{36})\/visuals\/([a-f0-9-]{36})\/(image|before-image)$/.exec(request.url);
       if (request.method === 'GET' && visualImage) {

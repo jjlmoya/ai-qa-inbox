@@ -224,6 +224,16 @@ La búsqueda encuentra resúmenes, notas de prueba, nombres de ramas Git, rutas 
 | **Elegir cómo borrar** | **Ajustes** permite pedir confirmación (predeterminado), borrar al instante o eliminar una fila automáticamente al marcarla como revisada. **Restablecer valores predeterminados** restaura las preferencias del navegador y borra la búsqueda guardada. Las filas eliminadas automáticamente conservan la marca de revisión si se restauran. |
 | **Deshacer o limpiar** | **Deshacer eliminación** restaura durante 30 segundos la última fila eliminada, incluso si se quitó al marcarla como revisada, junto con sus capturas y marca de revisión; la opción para deshacer sobrevive a una recarga. **Limpiar revisadas** siempre pide confirmación antes de borrar definitivamente las filas marcadas; esta acción en lote no se puede deshacer. |
 
+## `progress`
+
+```sh
+npx --no-install ai-qa-inbox progress --agent Codex --message "Ejecutando las comprobaciones en móvil"
+npx --no-install ai-qa-inbox progress --agent Codex --clear
+npx --no-install ai-qa-inbox progress --agent Codex --message "Comprobaciones terminadas" --json
+```
+
+Muestra sobre la lista de entregas un estado de una línea por agente, que se puede reemplazar. Se guarda en la cola SQLite local del proyecto y aparece en la bandeja mediante su conexión en vivo; no crea entregas de revisión ni cambia el contador de pendientes. `--agent` usa `Agent` de forma predeterminada y admite de 1 a 40 caracteres imprimibles. El mensaje admite de 1 a 280 caracteres imprimibles en una línea. Usa `--clear` al entregar el trabajo o detenerlo. El estado caduca tras 30 minutos sin actualizarse. `--json` devuelve un objeto de resultado estable para automatización.
+
 ## `feedback`
 
 ```sh
