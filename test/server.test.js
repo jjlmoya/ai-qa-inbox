@@ -1152,12 +1152,14 @@ test('Settings offer English, Spanish, or browser language and localize interfac
   const end = dashboard.indexOf('    function translateTree(', start);
   assert.ok(start >= 0 && end > start);
   const localization = dashboard.slice(start, end);
-  const result = runInNewContext(`${localization}; ({ settings: translateLabel('Settings'), review: translateLabel('12 to review'), summary: translateLabel('1 pending · 1 total'), matches: translateLabel('2 pending · 5 total · 1 match'), page: translateLabel('3 pending · 120 total · 8 matching · showing 50 of 120'), english: translateLabel('Settings') })`, { locale: 'es' });
+  const result = runInNewContext(`${localization}; ({ settings: translateLabel('Settings'), review: translateLabel('12 to review'), summary: translateLabel('1 pending · 1 total'), matches: translateLabel('2 pending · 5 total · 1 match'), page: translateLabel('3 pending · 120 total · 8 matching · showing 50 of 120'), exampleSummary: translateLabel('Review a page'), exampleDetails: translateLabel('Open the page and check the change.'), english: translateLabel('Settings') })`, { locale: 'es' });
   assert.equal(result.settings, 'Ajustes');
   assert.equal(result.review, '12 por revisar');
   assert.equal(result.summary, '1 pendiente · 1 cambio');
   assert.equal(result.matches, '2 pendientes · 5 cambios · 1 coincidencia');
   assert.equal(result.page, '3 pendientes · 120 cambios · 8 coincidencias · mostrando 50 de 120');
+  assert.equal(result.exampleSummary, 'Revisa una página');
+  assert.equal(result.exampleDetails, 'Abre la página y comprueba el cambio.');
   assert.equal(result.english, 'Ajustes');
   const english = runInNewContext(`${localization}; translateLabel('Settings')`, { locale: 'en' });
   assert.equal(english, 'Settings');
@@ -2063,11 +2065,15 @@ test('Inbox tab title shows pending count only while the Inbox is in the backgro
 
 test('empty filtered Inbox offers direct ways to recover the list', async () => {
   const dashboard = readDashboard();
+  const localizationStart = dashboard.indexOf('const spanishText = new Map(');
+  const localizationEnd = dashboard.indexOf('    function translateTree(', localizationStart);
+  assert.ok(localizationStart >= 0 && localizationEnd > localizationStart);
+  const localization = dashboard.slice(localizationStart, localizationEnd);
   const start = dashboard.indexOf('function renderEmpty(');
   const end = dashboard.indexOf('\n    function updateSummary(', start);
   assert.ok(start >= 0 && end > start);
   const source = dashboard.slice(start, end);
-  const createInbox = ({ search, filter, filtered = true }) => {
+  const createInbox = ({ search, filter, filtered = true, locale = 'en' }) => {
     const created = [];
     const nodes = [];
     const searchControl = {
@@ -2107,6 +2113,7 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
       searchControl,
       filterControl,
       status,
+      translateLabel: runInNewContext(`${localization}; translateLabel`, { locale }),
       navigator: { clipboard: { async writeText() { throw new Error('Clipboard unavailable'); } } },
       Event: class { constructor(type) { this.type = type; } },
     });
@@ -2160,6 +2167,7 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   const commandCode = emptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Example command to add a handoff');
   const copyCommand = emptyInbox.nodes.find(node => node.textContent === 'Copy example command');
   assert.match(commandCode.value, /ai-qa-inbox add --summary .*--url http:\/\/localhost:3000\/ .*--details/);
+  assert.match(commandCode.value, /--summary "Review a page"/);
   assert.match(emptyInbox.nodes.find(node => node.textContent?.includes('Start your app’s preview server')).textContent, /press Refresh/);
   await copyCommand.listeners.click();
   assert.equal(commandDetails.open, true);
@@ -2167,6 +2175,11 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
   assert.equal(commandCode.focusCount, 1);
   assert.equal(commandCode.selectCount, 1);
   assert.equal(emptyInbox.status.textContent, 'Command selected. Copy it now.');
+
+  const spanishInbox = createInbox({ search: '', filter: 'all', filtered: false, locale: 'es' });
+  const spanishCommand = spanishInbox.nodes.find(node => node.attributes['aria-label'] === 'Example command to add a handoff');
+  assert.match(spanishCommand.value, /--summary "Revisa una página"/);
+  assert.match(spanishCommand.value, /--details "Abre la página y comprueba el cambio\."/);
 });
 
 test('Markdown export matches the filtered order and safely fences test notes', () => {
