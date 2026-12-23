@@ -2149,8 +2149,9 @@ test('Markdown export matches the filtered order and safely fences test notes', 
   assert.match(report, /^# QA review: example-app/m);
   assert.match(report, /Changes in this view: 2/);
   assert.match(report, /Order: Oldest first/);
-  assert.match(report, /- Automated checks: mixed results/);
-  assert.match(report, /- Check commands: npm test — passed; npm run visual — failed/);
+  assert.match(report, /- Checks \(reported by agent; not run or verified by Inbox\): mixed results/);
+  assert.match(report, /- Commands reported by agent: npm test — passed; npm run visual — failed/);
+  assert.doesNotMatch(report, /- Automated checks:/);
   assert.match(report, /- Preview restart command: `npm run dev -- --host 127\.0\.0\.1`/);
   assert.match(report, /- Added: 1970-01-01T00:00:01\.000Z/);
   assert.match(report, /Filter: To review/);

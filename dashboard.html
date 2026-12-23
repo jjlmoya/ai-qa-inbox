@@ -1393,8 +1393,8 @@
           for (const file of git.files) lines.push(`  - \`${markdownText(file.status)}\` \`${markdownText(file.path)}\``);
         }
         if (entry.checks_status) {
-          lines.push(`- Automated checks: ${({ passed: 'passed', mixed: 'mixed results', failed: 'failed', 'not-run': 'not run' })[entry.checks_status] || 'not reported'}`);
-          if (entry.checks) lines.push(`- Check commands: ${markdownText(entry.checks)}`);
+          lines.push(`- Checks (reported by agent; not run or verified by Inbox): ${({ passed: 'passed', mixed: 'mixed results', failed: 'failed', 'not-run': 'not run' })[entry.checks_status] || 'not reported'}`);
+          if (entry.checks) lines.push(`- Commands reported by agent: ${markdownText(entry.checks)}`);
         }
         const captures = comparisonCaptures(entry);
         const evidence = evidenceByEntry?.get(entry.id);
