@@ -201,6 +201,17 @@ test('visual handoff guidance explains the identical-capture warning in English 
   assert.match(skill, /If `add` reports `visual_images_identical`, confirm that \*\*Before\*\* was captured before editing/);
 });
 
+test('English and Spanish guides separate live Inbox updates from periodic auto-refresh', () => {
+  const englishReadme = readFileSync(join(root, 'README.md'), 'utf8');
+  const spanishReadme = readFileSync(join(root, 'README.es.md'), 'utf8');
+  const englishCommands = readFileSync(join(root, 'docs/commands.md'), 'utf8');
+  const spanishCommands = readFileSync(join(root, 'docs/commands.es.md'), 'utf8');
+  assert.match(englishReadme, /Turning auto refresh off stops periodic polling, but live updates still arrive while the Inbox is open/);
+  assert.match(spanishReadme, /Desactivar la actualización automática detiene las consultas periódicas, pero los cambios en vivo siguen llegando/);
+  assert.match(englishCommands, /new handoffs appear as soon as the local queue changes, even when periodic auto-refresh is off/);
+  assert.match(spanishCommands, /Las entregas en vivo siguen apareciendo mientras la bandeja está abierta y conectada/);
+});
+
 test('README navigation anchors resolve to an actual section', () => {
   for (const relativePath of ['README.md', 'README.es.md']) {
     const markdown = readFileSync(join(root, relativePath), 'utf8');
@@ -1267,6 +1278,30 @@ test('auto refresh polls hidden Inbox tabs only for granted desktop alerts', () 
   assert.equal(run(true, 'default'), 0);
   assert.equal(run(true, 'granted'), 1);
   assert.equal(run(true, 'granted', '0'), 0);
+});
+
+test('live handoff events refresh the visible Inbox even when periodic auto-refresh is off', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function handleInboxVisibilityChange()');
+  const end = dashboard.indexOf("\n    document.addEventListener('visibilitychange'", start);
+  assert.ok(start >= 0 && end > start);
+  const handlers = dashboard.slice(start, end);
+  const run = ({ visibility, interval = '0', isSettingsPage = false, handler }) => {
+    let loads = 0;
+    const ui = {
+      isSettingsPage,
+      document: { visibilityState: visibility },
+      autoRefreshControl: { value: interval },
+      load: () => { loads++; },
+    };
+    runInNewContext(`${handlers}; ${handler}()`, ui);
+    return loads;
+  };
+  assert.equal(run({ visibility: 'visible', handler: 'handleInboxChange' }), 1);
+  assert.equal(run({ visibility: 'hidden', handler: 'handleInboxChange' }), 0, 'disabled polling must keep hidden tabs quiet');
+  assert.equal(run({ visibility: 'hidden', interval: '30', handler: 'handleInboxChange' }), 1, 'enabled background refresh may handle live events');
+  assert.equal(run({ visibility: 'visible', handler: 'handleInboxVisibilityChange' }), 1, 'returning to the Inbox refreshes missed changes');
+  assert.equal(run({ visibility: 'visible', isSettingsPage: true, handler: 'handleInboxVisibilityChange' }), 0, 'Settings does not load the Inbox queue');
 });
 
 test('auto refresh rechecks a local preview when its saved health result expires', async () => {
