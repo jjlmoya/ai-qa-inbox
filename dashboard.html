@@ -724,6 +724,7 @@
       'Reveal zoom and pan': 'Zoom y desplazamiento', 'Zoom out': 'Alejar', 'Zoom in': 'Acercar', 'Pan image': 'Desplazar imagen', 'Reset view': 'Restablecer vista',
       'Reveal the before screenshot': 'Mostrar la captura anterior', 'Copy agent setup prompt': 'Copiar instrucciones para el agente',
       'Try a handoff without an agent': 'Probar una entrega sin agente', 'Preview prompt': 'Ver instrucciones', 'Copy example command': 'Copiar comando de ejemplo',
+      'Review a page': 'Revisa una página', 'Open the page and check the change.': 'Abre la página y comprueba el cambio.',
       'You’re all caught up.': 'Todo al día.', 'Connect your coding agent once, then finished changes and test steps will show up here.': 'Configura tu agente una vez y aquí aparecerán los cambios terminados con sus pasos de prueba.',
       'No changes match this view.': 'Ningún cambio coincide con esta vista.', 'Adjust your search or review filter to see other changes.': 'Cambia la búsqueda o el filtro para ver otros cambios.',
       'Choose “All changes” to see the rest of your inbox.': 'Elige «Todos los cambios» para ver el resto de la bandeja.',
@@ -2019,7 +2020,7 @@
         const promptSummary = document.createElement('summary'); promptSummary.textContent = 'Preview prompt';
         const promptCode = document.createElement('textarea'); promptCode.readOnly = true; promptCode.setAttribute('aria-label', 'Agent setup prompt'); promptCode.value = prompt;
         promptDetails.append(promptSummary, promptCode);
-        const command = 'npx ai-qa-inbox add --summary "Review a page" --url http://localhost:3000/ --details "Open the page and check the change."';
+        const command = `npx ai-qa-inbox add --summary "${translateLabel('Review a page')}" --url http://localhost:3000/ --details "${translateLabel('Open the page and check the change.')}"`;
         const commandDetails = document.createElement('details'); commandDetails.className = 'empty-prompt empty-command';
         const commandSummary = document.createElement('summary'); commandSummary.textContent = 'Try a handoff without an agent';
         const commandHint = document.createElement('p'); commandHint.textContent = 'Start your app’s preview server, then run this from your project root in another terminal. Change the URL and test steps to match your app, then return here and press Refresh.';
