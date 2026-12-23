@@ -32,13 +32,13 @@ function sharedServerFailureDiagnostics(child, stdout, stderr) {
 
 async function retryTransientRequest(request, { shouldStop = () => false, wait = delay => new Promise(resolve => setTimeout(resolve, delay)) } = {}) {
   let lastError;
-  for (let attempt = 0; attempt < 6; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     try {
       return await request();
     } catch (error) {
       lastError = error;
-      if (attempt === 5 || shouldStop()) break;
-      await wait(Math.min(50 * 2 ** attempt, 400));
+      if (attempt === 7 || shouldStop()) break;
+      await wait(Math.min(100 * 2 ** attempt, 800));
     }
   }
   throw lastError;
@@ -49,12 +49,12 @@ test('transient local HTTP failures get a bounded retry window', async () => {
   const waits = [];
   const response = await retryTransientRequest(async () => {
     attempts++;
-    if (attempts < 4) throw new Error('fetch failed');
+    if (attempts < 8) throw new Error('fetch failed');
     return { ok: true };
   }, { wait: async delay => waits.push(delay) });
   assert.equal(response.ok, true);
-  assert.equal(attempts, 4);
-  assert.deepEqual(waits, [50, 100, 200]);
+  assert.equal(attempts, 8);
+  assert.deepEqual(waits, [100, 200, 400, 800, 800, 800, 800]);
 
   attempts = 0;
   waits.length = 0;
@@ -62,8 +62,8 @@ test('transient local HTTP failures get a bounded retry window', async () => {
     attempts++;
     throw new Error('fetch failed');
   }, { wait: async delay => waits.push(delay) }), /fetch failed/);
-  assert.equal(attempts, 6);
-  assert.deepEqual(waits, [50, 100, 200, 400, 400]);
+  assert.equal(attempts, 8);
+  assert.deepEqual(waits, [100, 200, 400, 800, 800, 800, 800]);
 
   attempts = 0;
   await assert.rejects(retryTransientRequest(async () => {

@@ -19,6 +19,10 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Run visual CI from the version-matched Playwright image, avoiding repeated Chromium system dependency installs.
 - Keep long agent progress names inside narrow Inbox layouts.
 
+### Reliability
+
+- Give transient local HTTP failures in the Windows server tests a longer bounded retry window, while still stopping immediately if the shared server exits.
+
 ## [0.32.0] - 2026-12-23
 
 ### Improved
