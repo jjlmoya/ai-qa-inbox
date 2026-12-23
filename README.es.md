@@ -420,7 +420,7 @@ npm install --save-dev ai-qa-inbox@latest
 npx ai-qa-inbox init --update-skill
 ```
 
-El botón **Copiar instrucciones para el agente** de la bandeja vacía también copia la configuración completa; si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente. Para probar el flujo en tu proyecto, despliega **Probar una entrega sin agente** y copia el comando `add` para tu vista previa. La entrega aparece al instante en las bandejas conectadas; pulsa **Actualizar** si se corta la conexión. Para explorar AI QA Inbox sin arrancar tu app, ejecuta `npx ai-qa-inbox demo` desde cualquier carpeta; crea una cola temporal y la elimina al cerrar con **Ctrl+C**.
+El botón **Copiar instrucciones para el agente** de la bandeja vacía copia una guía breve en el idioma de la interfaz; incluye el flujo de revisión, las capturas visuales y cómo elegir la carpeta nativa del agente. Si el portapapeles no está disponible, selecciona el texto para copiarlo manualmente. Para probar el flujo en tu proyecto, despliega **Probar una entrega sin agente** y copia el comando `add` para tu vista previa. La entrega aparece al instante en las bandejas conectadas; pulsa **Actualizar** si se corta la conexión. Para explorar AI QA Inbox sin arrancar tu app, ejecuta `npx ai-qa-inbox demo` desde cualquier carpeta; crea una cola temporal y la elimina al cerrar con **Ctrl+C**.
 
 Si el proyecto tiene copias para varios agentes, ejecuta `npx ai-qa-inbox init --update-all-skills` para actualizarlas de una vez. Este comando reemplaza las personalizaciones locales dentro de esos archivos; revísalas antes.
 
