@@ -30,6 +30,49 @@ function sharedServerFailureDiagnostics(child, stdout, stderr) {
   return `\nShared test server diagnostics (exit=${child.exitCode}, signal=${child.signalCode ?? 'none'}):\nstdout:\n${stdout.slice(-2_000)}\nstderr:\n${stderr.slice(-2_000)}`;
 }
 
+async function retryTransientRequest(request, { shouldStop = () => false, wait = delay => new Promise(resolve => setTimeout(resolve, delay)) } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      return await request();
+    } catch (error) {
+      lastError = error;
+      if (attempt === 5 || shouldStop()) break;
+      await wait(Math.min(50 * 2 ** attempt, 400));
+    }
+  }
+  throw lastError;
+}
+
+test('transient local HTTP failures get a bounded retry window', async () => {
+  let attempts = 0;
+  const waits = [];
+  const response = await retryTransientRequest(async () => {
+    attempts++;
+    if (attempts < 4) throw new Error('fetch failed');
+    return { ok: true };
+  }, { wait: async delay => waits.push(delay) });
+  assert.equal(response.ok, true);
+  assert.equal(attempts, 4);
+  assert.deepEqual(waits, [50, 100, 200]);
+
+  attempts = 0;
+  waits.length = 0;
+  await assert.rejects(retryTransientRequest(async () => {
+    attempts++;
+    throw new Error('fetch failed');
+  }, { wait: async delay => waits.push(delay) }), /fetch failed/);
+  assert.equal(attempts, 6);
+  assert.deepEqual(waits, [50, 100, 200, 400, 400]);
+
+  attempts = 0;
+  await assert.rejects(retryTransientRequest(async () => {
+    attempts++;
+    throw new Error('fetch failed');
+  }, { shouldStop: () => attempts === 1, wait: async () => assert.fail('must stop after the shared server exits') }), /fetch failed/);
+  assert.equal(attempts, 1);
+});
+
 test('shared server failure diagnostics include process state and bounded output', () => {
   const diagnostics = sharedServerFailureDiagnostics(
     { exitCode: 1, signalCode: null },
@@ -310,19 +353,15 @@ async function fetchWithContext(...args) {
   const [input, init] = args;
   const headers = new Headers(init?.headers);
   headers.set('connection', 'close');
-  let lastError;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      return await fetch(input, { ...init, headers });
-    } catch (error) {
-      lastError = error;
-      if (attempt === 2 || server?.exitCode !== null) break;
-      await new Promise(resolveRetry => setTimeout(resolveRetry, 25));
-    }
+  try {
+    return await retryTransientRequest(() => fetch(input, { ...init, headers }), {
+      shouldStop: () => Boolean(server && server.exitCode !== null),
+    });
+  } catch (error) {
+    const diagnostics = sharedServerFailureDiagnostics(server, serverStdout, serverStderr);
+    error.message = `${error.message} [${String(input)}]${diagnostics}`;
+    throw error;
   }
-  const diagnostics = sharedServerFailureDiagnostics(server, serverStdout, serverStderr);
-  lastError.message = `${lastError.message} [${String(input)}]${diagnostics}`;
-  throw lastError;
 }
 
 before(async () => {
