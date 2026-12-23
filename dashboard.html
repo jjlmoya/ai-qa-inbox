@@ -1677,7 +1677,10 @@
         return row;
       }));
       const expiresAt = Math.min(...active.map(item => item.updated_at + 30 * 60_000));
-      progressExpiryTimer = window.setTimeout(() => { void load({ silent: true }); }, Math.max(100, expiresAt - Date.now() + 1));
+      progressExpiryTimer = window.setTimeout(() => {
+        renderAgentProgress(active);
+        void load({ silent: true });
+      }, Math.max(100, expiresAt - Date.now() + 1));
     }
 
     function isLocalPreviewUrl(value) {
