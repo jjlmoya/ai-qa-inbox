@@ -188,6 +188,19 @@ test('README CLI map makes clear that reported checks are not run by the Inbox',
   assert.match(markdown, /agent-reported automated check result without replacing screenshots or review state; AI QA Inbox does not run or verify the reported commands/);
 });
 
+test('visual handoff guidance explains the identical-capture warning in English and Spanish', () => {
+  const englishReadme = readFileSync(join(root, 'README.md'), 'utf8');
+  const spanishReadme = readFileSync(join(root, 'README.es.md'), 'utf8');
+  const englishCommands = readFileSync(join(root, 'docs/commands.md'), 'utf8');
+  const spanishCommands = readFileSync(join(root, 'docs/commands.es.md'), 'utf8');
+  const skill = readFileSync(join(root, 'skills/ai-qa-inbox/SKILL.md'), 'utf8');
+  assert.match(englishReadme, /`visual_images_identical` if both files contain the same bytes/);
+  assert.match(spanishReadme, /`visual_images_identical` si ambos archivos contienen los mismos bytes/);
+  assert.match(englishCommands, /`visual_images_identical` warning when the before and after files contain the same bytes/);
+  assert.match(spanishCommands, /aviso `visual_images_identical` si los archivos anterior y posterior contienen los mismos bytes/);
+  assert.match(skill, /If `add` reports `visual_images_identical`, confirm that \*\*Before\*\* was captured before editing/);
+});
+
 test('README navigation anchors resolve to an actual section', () => {
   for (const relativePath of ['README.md', 'README.es.md']) {
     const markdown = readFileSync(join(root, relativePath), 'utf8');
@@ -510,6 +523,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(output, /--commit-url <url>/);
   assert.match(output, /--json\s+Print the result and structured warnings with recovery steps/);
   assert.match(output, /Local preview URLs get a brief reachability check/);
+  assert.match(output, /Screenshot pairs warn when dimensions differ or the before and after files are byte-identical/);
   assert.match(output, /If you omit --details and --details-file.*no test steps but still saves the handoff/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /read-only/);
   assert.match(execFileSync(process.execPath, [cli, 'feedback', '--help'], { cwd: project, encoding: 'utf8' }), /--commit <sha>/);
@@ -2540,6 +2554,39 @@ test('add warns about mismatched screenshot dimensions for PNG, JPEG, all WebP v
   ], { cwd: fixture, encoding: 'utf8' });
   assert.match(manifest, /WARN Screenshot dimensions differ: Mobile \[31m \[31m: before 40 × 24, after 48 × 24/);
   assert.doesNotMatch(manifest, /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/);
+});
+
+test('add warns when before and after screenshot files are byte-identical, including labelled captures and JSON remediation', () => {
+  const fixture = join(project, 'identical-visual-fixture');
+  mkdirSync(fixture);
+  const before = join(fixture, 'before.png');
+  const after = join(fixture, 'after.png');
+  const identicalCapture = imageFixture('png', 40, 24);
+  writeFileSync(before, identicalCapture);
+  writeFileSync(after, identicalCapture);
+
+  const output = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Compare identical captures', '--url', 'https://example.test/preview',
+    '--before-image', before, '--image', after,
+  ], { cwd: fixture, encoding: 'utf8' });
+  assert.match(output, /WARN Before and after screenshot files are byte-identical for Before \/ after/);
+
+  const structured = JSON.parse(execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Compare identical captures as JSON', '--url', 'https://example.test/preview',
+    '--before-image', before, '--image', after, '--json',
+  ], { cwd: fixture, encoding: 'utf8' }));
+  assert.deepEqual(structured.warnings.filter(({ code }) => code === 'visual_images_identical').map(({ message, remediation }) => ({ message, remediation })), [{
+    message: 'Before and after screenshot files are byte-identical for Before / after.',
+    remediation: 'Confirm Before was captured before editing. If no reliable baseline is available, attach only the final screenshot.',
+  }]);
+
+  const manifestPath = join(fixture, 'identical-captures.json');
+  writeFileSync(manifestPath, JSON.stringify({ captures: [{ label: 'Mobile', before: 'before.png', after: 'after.png' }] }));
+  const manifest = execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Compare identical mobile captures', '--url', 'https://example.test/preview',
+    '--visuals-file', manifestPath,
+  ], { cwd: fixture, encoding: 'utf8' });
+  assert.match(manifest, /WARN Before and after screenshot files are byte-identical for Mobile/);
 });
 
 test('add reminds the agent to include test steps without blocking the handoff', () => {

@@ -100,7 +100,7 @@ Manifest shape:
 
 Labels must be unique and each image must be PNG, JPEG, or WebP under 3 MB. In the inbox, each viewport pair has its own thumbnails and **Compare** opens a viewer with a quick viewport switch. Reveal supports zoom, pan, and size-mismatch feedback for the selected pair. If aspect ratios differ, it keeps the before layer opaque so after pixels do not bleed through its empty margins.
 
-When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a non-blocking warning for each pair with different sizes. Capture the same component at the same viewport and state to make the comparison easier to align; intentionally different sizes are still accepted.
+When you add a pair, the CLI reads PNG, JPEG, and WebP dimensions and prints a non-blocking warning for each pair with different sizes. It also reports the `visual_images_identical` warning when the before and after files contain the same bytes. Check that the baseline was captured before editing; if no reliable baseline is available, attach only the final screenshot. Capture the same component at the same viewport and state to make the comparison easier to align; intentionally different sizes are still accepted.
 
 ## `update`
 

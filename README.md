@@ -321,7 +321,7 @@ AI QA Inbox stores both screenshots locally and places them under **Before / aft
 
 > **A faithful comparison starts with a faithful baseline.** The `add` command warns about mismatched PNG, JPEG, or WebP sizes before the reviewer opens the entry. Each side shows only its saved capture, fitted to the viewer without stretching; if a changed element is visible in **Before**, it is already in the baseline image. When sizes differ, empty margins on the before side stay neutral so the after image does not show through.
 >
-> Capture the same route, viewport, scroll position, and UI state before and after; inspect the saved baseline before attaching it. A focused crop keeps attention on the changed area. For responsive work, compare up to four labelled viewports in one entry. If a trustworthy baseline is unavailable, send the finished screenshot alone.
+> Capture the same route, viewport, scroll position, and UI state before and after; inspect the saved baseline before attaching it. `add` warns with `visual_images_identical` if both files contain the same bytes, so confirm that **Before** predates the edit. A focused crop keeps attention on the changed area. For responsive work, compare up to four labelled viewports in one entry. If a trustworthy baseline is unavailable, send the finished screenshot alone.
 
 </details>
 
