@@ -1830,6 +1830,80 @@ test('Before and After modes load only their selected screenshot', () => {
   assert.equal(ui.comparisonRevealButton.pressed, 'true');
 });
 
+test('agent progress expires in the browser even when the Inbox refresh cannot update it', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf('function renderAgentProgress(');
+  const end = dashboard.indexOf('\n    function isLocalPreviewUrl(', start);
+  assert.ok(start >= 0 && end > start);
+  const render = dashboard.slice(start, end);
+  let now = 1_000_000;
+  const timers = [];
+  const rows = [];
+  const agentProgress = {
+    hidden: true,
+    attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+    replaceChildren(...children) { rows.splice(0, rows.length, ...children); },
+  };
+  let refreshAttempts = 0;
+  class FakeDate extends Date {
+    static now() { return now; }
+  }
+  const document = {
+    createElement() {
+      return {
+        children: [],
+        append(...children) { this.children.push(...children); },
+        className: '',
+        textContent: '',
+        dateTime: '',
+        title: '',
+      };
+    },
+  };
+  const ui = {
+    agentProgress,
+    progressSignature: null,
+    progressExpiryTimer: null,
+    dateLocale: 'en-US',
+    translateLabel: value => value,
+    Date: FakeDate,
+    document,
+    window: {
+      clearTimeout() {},
+      setTimeout(callback, delay) {
+        timers.push({ callback, delay });
+        return timers.length;
+      },
+    },
+    load() { refreshAttempts++; },
+  };
+  const updates = [
+    { agent: 'Codex', message: 'Finishing checks', updated_at: now - 20 * 60_000 },
+    { agent: 'Claude', message: 'Reviewing the mobile layout', updated_at: now },
+  ];
+
+  runInNewContext(`${render}; renderAgentProgress(updates)`, { ...ui, updates });
+  assert.equal(agentProgress.hidden, false);
+  assert.equal(rows.length, 2);
+  assert.equal(timers.length, 1);
+
+  now += 10 * 60_000 + 1;
+  timers[0].callback();
+
+  assert.equal(agentProgress.hidden, false, 'a newer agent status should stay visible');
+  assert.equal(rows.length, 1, 'only the expired status should disappear');
+  assert.equal(rows[0].children[0].textContent, 'Claude');
+  assert.equal(refreshAttempts, 1, 'a silent refresh should still discover newer agent progress');
+
+  now += 20 * 60_000 + 1;
+  timers[1].callback();
+
+  assert.equal(agentProgress.hidden, true, 'the remaining status must expire without waiting for /progress to succeed');
+  assert.equal(rows.length, 0);
+  assert.equal(refreshAttempts, 2);
+});
+
 test('late comparison image loads cannot update another viewport or side view', () => {
   const dashboard = readDashboard();
   const aspectStart = dashboard.indexOf('function updateComparisonAspect(');
