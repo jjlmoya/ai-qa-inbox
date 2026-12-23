@@ -6,6 +6,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Capture labelled before/after viewport sets from one manifest so routes, selectors, masks, and dimensions stay aligned across desktop and mobile.
 - Localize the copyable first-run handoff command in the Spanish Inbox.
 - Refresh English and Spanish README screenshots to show the 0.31.0 review flow.
 

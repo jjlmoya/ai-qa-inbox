@@ -47,6 +47,26 @@ npx --no-install ai-qa-inbox capture --url http://localhost:4321/profiles/ --out
 # After editing, repeat the same URL, selector, and viewport with profiles-after.png.
 ```
 
+For responsive work, prefer one `--visuals-file` manifest for both capture runs. Keep each label, route, selector, viewport, mask, and before/after output path together so the settings cannot drift between desktop and mobile. Capture only the before paths before editing, then only the after paths afterward; pass the same file to `add --visuals-file`:
+
+```json
+{
+  "captures": [
+    { "label": "Desktop", "url": "http://localhost:4321/profiles/", "before": "artifacts/profiles-desktop-before.png", "after": "artifacts/profiles-desktop-after.png", "selector": "[data-qa=profile-list]", "viewport": "1280x900" },
+    { "label": "Mobile", "url": "http://localhost:4321/profiles/", "before": "artifacts/profiles-mobile-before.png", "after": "artifacts/profiles-mobile-after.png", "selector": "[data-qa=profile-list]", "viewport": "390x844" }
+  ]
+}
+```
+
+```sh
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-captures.json --side before
+# Make the change, then run the same manifest for the after screenshots.
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-captures.json --side after
+npx --no-install ai-qa-inbox add --summary "Improve profile responsiveness" --url http://localhost:4321/profiles/ --details "Check card spacing at desktop and mobile widths." --visuals-file ./qa-captures.json
+```
+
+Manifest image paths are relative to the manifest and must be unique PNG paths. The optional per-capture fields are `url`, `selector`, `waitFor`, `mask`, `viewport`, `scroll`, `storageState`, `browser`, and `timeout`; `--url` is a fallback. Only the chosen side is written. Capture stops on an invalid selector or unavailable route; inspect the saved before image before attaching it.
+
 Example responsive manifest (`qa-captures.json`), with paths relative to that file:
 
 ```json
