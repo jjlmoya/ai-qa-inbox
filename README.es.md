@@ -20,13 +20,15 @@
 
 </div>
 
+<blockquote><strong>Un requisito:</strong> Node.js 22.13 o posterior para la demo y la bandeja local.</blockquote>
+
 <blockquote><strong>Prueba el flujo antes de añadirlo a tu proyecto.</strong> Ejecuta una muestra completa desde cualquier carpeta. Pulsa <strong>Ctrl+C</strong> para cerrar la demo y eliminar su cola temporal; no se modifican archivos del proyecto.</blockquote>
 
 ```sh
 npx ai-qa-inbox demo
 ```
 
-<blockquote><strong>¿Listo para usarlo en tu proyecto?</strong> Node.js 22.13 o posterior. Desde la carpeta de tu proyecto, copia este recorrido completo:</blockquote>
+<blockquote><strong>¿Listo para usarlo en tu proyecto?</strong> Desde la carpeta de tu proyecto, copia este recorrido completo:</blockquote>
 
 ```sh
 npm install --save-dev ai-qa-inbox

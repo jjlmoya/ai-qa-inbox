@@ -175,6 +175,18 @@ test('English and Spanish support guides keep their CLI coverage aligned', () =>
   assert.match(spanishTroubleshooting, /revisa toda la cola, así que también puede señalar un servidor detenido/);
 });
 
+test('English and Spanish README quick starts show the Node requirement before the demo', () => {
+  const packageJson = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const english = readFileSync(join(root, 'README.md'), 'utf8');
+  const spanish = readFileSync(join(root, 'README.es.md'), 'utf8');
+
+  assert.equal(packageJson.engines.node, '>=22.13');
+  assert.match(english, /One requirement:<\/strong> Node\.js 22\.13 or newer for both the demo and your local inbox/);
+  assert.match(spanish, /Un requisito:<\/strong> Node\.js 22\.13 o posterior para la demo y la bandeja local/);
+  assert.ok(english.indexOf('One requirement:') < english.indexOf('npx ai-qa-inbox demo'));
+  assert.ok(spanish.indexOf('Un requisito:') < spanish.indexOf('npx ai-qa-inbox demo'));
+});
+
 test('English and Spanish READMEs label the workflow badge as CI', () => {
   for (const [relativePath, label] of [['README.md', 'CI%20checks'], ['README.es.md', 'CI']]) {
     const markdown = readFileSync(join(root, relativePath), 'utf8');

@@ -10,6 +10,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Put the Node.js 22.13 prerequisite before the README demo command in English and Spanish.
 - Expire live agent statuses in the open dashboard even if an Inbox refresh fails.
 - Refresh the README Inbox screenshots to show live agent progress in English and Spanish.
 - Run visual CI from the version-matched Playwright image, avoiding repeated Chromium system dependency installs.
