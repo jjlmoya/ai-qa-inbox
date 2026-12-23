@@ -10,6 +10,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Show a quiet Inbox notice when live updates disconnect, then load the current queue automatically after they reconnect.
 - Make the README's first screen define AI QA Inbox as a local review inbox for coding-agent changes.
 - Put the Node.js 22.13 prerequisite before the README demo command in English and Spanish.
 - Expire live agent statuses in the open dashboard even if an Inbox refresh fails.

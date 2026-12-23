@@ -1342,7 +1342,7 @@ test('background handoff alerts notify only once for entries added after the ini
   const ui = {
     loading: false, updates: 0, refresh: { disabled: false },
     status: { classList: { add() {}, remove() {} }, textContent: '' },
-    mutationVersion: 0, hasLoaded: false, inboxLoadFailed: false,
+    mutationVersion: 0, hasLoaded: false, inboxLoadFailed: false, inboxEventsRecovered: false,
     INBOX_REQUEST_TIMEOUT_MS: 15_000, AbortController,
     window: { setTimeout: () => 1, clearTimeout() {} },
     fetch: async () => responses.shift(),
@@ -2002,6 +2002,7 @@ test('failed inbox refresh preserves loaded entries and points to Refresh', asyn
     mutationVersion: 0,
     hasLoaded: false,
     inboxLoadFailed: false,
+    inboxEventsRecovered: false,
     INBOX_REQUEST_TIMEOUT_MS: 15_000,
     AbortController,
     window: { setTimeout: () => 1, clearTimeout() {} },
@@ -2045,6 +2046,50 @@ test('failed inbox refresh preserves loaded entries and points to Refresh', asyn
   assert.equal(ui.status.textContent, 'Inbox connection restored; the latest changes are loaded.');
 });
 
+test('live Inbox updates announce a reconnect and load the latest changes when the event stream returns', () => {
+  const dashboard = readDashboard();
+  const start = dashboard.indexOf("if (!isSettingsPage && typeof EventSource === 'function') {");
+  const end = dashboard.indexOf('\n    scheduleRefresh();', start);
+  assert.ok(start >= 0 && end > start);
+  const connectEvents = dashboard.slice(start, end);
+  const listeners = new Map();
+  let loadCalls = 0;
+  const statusClasses = new Set(['error']);
+  const ui = {
+    isSettingsPage: false,
+    EventSource: class {
+      constructor(url) { this.url = url; }
+      addEventListener(name, callback) { listeners.set(name, callback); }
+    },
+    handleInboxChange() {},
+    status: {
+      classList: {
+        add: value => statusClasses.add(value),
+        remove: value => statusClasses.delete(value),
+      },
+      textContent: '',
+    },
+    inboxLoadFailed: false,
+    inboxEventsReconnecting: false,
+    inboxEventsRecovered: false,
+    load: () => { loadCalls++; },
+  };
+
+  runInNewContext(connectEvents, ui);
+  assert.equal(listeners.has('inbox-change'), true);
+  listeners.get('error')();
+  assert.equal(ui.status.textContent, 'Live updates disconnected; waiting to reconnect.');
+  assert.equal(statusClasses.has('error'), false, 'a dropped live connection is recoverable and should not look like a failed Inbox load');
+  assert.equal(ui.inboxEventsReconnecting, true);
+
+  listeners.get('open')();
+  assert.equal(loadCalls, 1, 'reconnecting should fetch the current queue even when periodic auto refresh is off');
+  assert.equal(ui.inboxEventsReconnecting, false);
+  assert.equal(ui.inboxEventsRecovered, true);
+  listeners.get('open')();
+  assert.equal(loadCalls, 1, 'initial opens and duplicate open events should not trigger extra refreshes');
+});
+
 test('a timed-out Inbox request reports the timeout and releases Refresh', async () => {
   const dashboard = readDashboard();
   const start = dashboard.indexOf('async function load(');
@@ -2061,6 +2106,7 @@ test('a timed-out Inbox request reports the timeout and releases Refresh', async
     mutationVersion: 0,
     hasLoaded: true,
     inboxLoadFailed: false,
+    inboxEventsRecovered: false,
     INBOX_REQUEST_TIMEOUT_MS: 15_000,
     AbortController: class {
       constructor() { this.signal = {}; }
