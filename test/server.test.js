@@ -199,6 +199,11 @@ test('visual handoff guidance explains the identical-capture warning in English 
   assert.match(englishCommands, /`visual_images_identical` warning when the before and after files contain the same bytes/);
   assert.match(spanishCommands, /aviso `visual_images_identical` si los archivos anterior y posterior contienen los mismos bytes/);
   assert.match(skill, /If `add` reports `visual_images_identical`, confirm that \*\*Before\*\* was captured before editing/);
+  assert.match(englishCommands, /capture --visuals-file \.\/qa-captures\.json --side before[\s\S]*capture --visuals-file \.\/qa-captures\.json --side after/);
+  assert.match(spanishCommands, /capture --visuals-file \.\/qa-capturas\.json --side before[\s\S]*capture --visuals-file \.\/qa-capturas\.json --side after/);
+  assert.match(skill, /For responsive work, prefer one `--visuals-file` manifest for both capture runs/);
+  assert.match(englishReadme, /Capture \*\*Before\*\* before editing, \*\*After\*\* when the change is finished/);
+  assert.match(spanishReadme, /Captura \*\*Antes\*\* antes de editar, \*\*Después\*\* al terminar/);
 });
 
 test('English and Spanish guides separate live Inbox updates from periodic auto-refresh', () => {
@@ -579,6 +584,7 @@ test('CLI subcommand help shows relevant options without parsing them as argumen
   assert.match(updateHelp, /empty clears it/);
   const captureHelp = execFileSync(process.execPath, [cli, 'capture', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(captureHelp, /--mask <css>\s+Cover volatile elements with a visible magenta overlay/);
+  assert.match(captureHelp, /--visuals-file <manifest\.json> --side before\|after/);
   assert.match(doctorHelp, /--json\s+Include stable check codes and optional recovery steps in the JSON output/);
   const demoHelp = execFileSync(process.execPath, [cli, 'demo', '--help'], { cwd: project, encoding: 'utf8' });
   assert.match(demoHelp, /temporary, prefilled Inbox with a working sample preview and screenshot comparison/);
@@ -908,6 +914,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
       let log = {};
       try { log = JSON.parse(fs.readFileSync(process.env.QA_CAPTURE_LOG, 'utf8')); } catch {}
       log[key] = value;
+      log.history = [...(log.history || []), { key, value }];
       fs.writeFileSync(process.env.QA_CAPTURE_LOG, JSON.stringify(log));
     };
     exports.chromium = { launch: async options => {
@@ -915,7 +922,7 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
       return {
         newContext: async options => {
           note('context', options);
-          return { newPage: async () => ({
+          return { close: async () => note('contextClosed', true), newPage: async () => ({
             goto: async (url, options) => {
               if (process.env.QA_CAPTURE_NAV_FAILURE) throw new Error('page.goto: net::ERR_CONNECTION_REFUSED at ' + url);
               note('goto', { url, options });
@@ -985,6 +992,65 @@ test('capture uses the project Playwright package and writes a bounded PNG', () 
   });
   assert.deepEqual(readFileSync(viewportOutput), screenshot);
   assert.match(viewportResult, /Captured viewport at scroll 0,640/);
+
+  const manifestPath = join(captureProject, 'qa-captures.json');
+  writeFileSync(manifestPath, JSON.stringify({ captures: [
+    { label: 'Desktop', url: 'http://localhost:3000/profile/', before: 'artifacts/desktop-before.png', after: 'artifacts/desktop-after.png', selector: '[data-qa="profile-card"]', waitFor: '#profile-ready', viewport: '1280x900', mask: '.timestamp' },
+    { label: 'Mobile', before: 'artifacts/mobile-before.png', after: 'artifacts/mobile-after.png', selector: '[data-qa="profile-card"]', viewport: '390x844' },
+  ] }));
+  const historyStart = JSON.parse(readFileSync(logPath, 'utf8')).history.length;
+  const manifestResult = execFileSync(process.execPath, [
+    cli, 'capture', '--visuals-file', 'qa-captures.json', '--side', 'before', '--url', 'http://localhost:3000/profile/',
+  ], { cwd: captureProject, encoding: 'utf8', env: { ...process.env, QA_CAPTURE_LOG: logPath } });
+  const manifestLog = JSON.parse(readFileSync(logPath, 'utf8'));
+  const manifestHistory = manifestLog.history.slice(historyStart);
+  assert.equal(manifestHistory.filter(item => item.key === 'launch').length, 1, 'A set of viewport captures reuses one browser process.');
+  assert.deepEqual(manifestHistory.filter(item => item.key === 'goto').map(item => item.value.url), [
+    'http://localhost:3000/profile/', 'http://localhost:3000/profile/',
+  ]);
+  assert.deepEqual(manifestHistory.filter(item => item.key === 'context').map(item => item.value.viewport), [
+    { width: 1280, height: 900 }, { width: 390, height: 844 },
+  ]);
+  assert.deepEqual(readFileSync(join(captureProject, 'artifacts', 'desktop-before.png')), screenshot);
+  assert.deepEqual(readFileSync(join(captureProject, 'artifacts', 'mobile-before.png')), screenshot);
+  const savedBefore = readFileSync(join(captureProject, 'artifacts', 'desktop-before.png'));
+  assert.match(manifestResult, /Desktop \(before\): element/);
+  assert.match(manifestResult, /Mobile \(before\): element/);
+
+  const afterResult = execFileSync(process.execPath, [
+    cli, 'capture', '--visuals-file', 'qa-captures.json', '--side', 'after', '--url', 'http://localhost:3000/profile/',
+  ], { cwd: captureProject, encoding: 'utf8', env: { ...process.env, QA_CAPTURE_LOG: logPath } });
+  assert.deepEqual(readFileSync(join(captureProject, 'artifacts', 'desktop-after.png')), screenshot);
+  assert.deepEqual(readFileSync(join(captureProject, 'artifacts', 'mobile-after.png')), screenshot);
+  assert.deepEqual(readFileSync(join(captureProject, 'artifacts', 'desktop-before.png')), savedBefore, 'Capturing after leaves the saved baseline untouched.');
+  assert.match(afterResult, /Desktop \(after\): element/);
+  const addedFromManifest = JSON.parse(execFileSync(process.execPath, [
+    cli, 'add', '--summary', 'Compare profile layouts', '--url', 'https://example.test/profile/',
+    '--details', 'Check desktop and mobile spacing.', '--visuals-file', 'qa-captures.json', '--json',
+  ], { cwd: captureProject, encoding: 'utf8' }));
+  assert.equal(addedFromManifest.result, 'added', 'The capture manifest can be attached directly after both sides are captured.');
+  assert.equal(addedFromManifest.warnings.filter(({ code }) => code === 'visual_images_identical').length, 2);
+
+  const duplicateManifest = join(captureProject, 'duplicate-paths.json');
+  writeFileSync(duplicateManifest, JSON.stringify({ captures: [
+    { label: 'Desktop', before: 'artifacts/desktop.png', after: 'artifacts/desktop-after.png' },
+    { label: 'Mobile', before: 'artifacts/mobile-before.png', after: 'artifacts/desktop-after.png' },
+  ] }));
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--visuals-file', 'duplicate-paths.json', '--side', 'after', '--url', 'https://example.test/profile/',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath } }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /all before and after image paths.*must be unique/i);
+    return true;
+  });
+
+  assert.throws(() => execFileSync(process.execPath, [
+    cli, 'capture', '--visuals-file', 'qa-captures.json', '--side', 'baseline',
+  ], { cwd: captureProject, stdio: 'pipe', env: { ...process.env, QA_CAPTURE_LOG: logPath } }), error => {
+    assert.equal(error.status, 1);
+    assert.match(error.stderr.toString(), /Choose --side before or after/);
+    return true;
+  });
 
   assert.throws(() => execFileSync(process.execPath, [
     cli, 'capture', '--url', 'http://localhost:3000/profile/', '--output', 'bad-scroll.png', '--scroll', '0,-640',

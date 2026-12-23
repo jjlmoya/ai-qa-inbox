@@ -145,6 +145,7 @@ If the command fails, it exits with code 1 and prints a JSON error object instea
 
 ```sh
 npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-after.png [options]
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-captures.json --side before
 ```
 
 `capture` launches Playwright from the current project's `node_modules`; AI QA Inbox does not install or bundle a browser. Install Playwright in the project and its Chromium browser once:
@@ -156,8 +157,10 @@ npx playwright install chromium
 
 | Option | Required | Details |
 | --- | --- | --- |
-| `--url` | Yes | Absolute HTTP or HTTPS preview URL; embedded usernames and passwords are rejected |
-| `--output` | Yes | PNG path; parent folders are created as needed and files larger than 3 MB are rejected |
+| `--url` | Yes for a single capture; optional fallback with a manifest | Absolute HTTP or HTTPS preview URL; embedded usernames and passwords are rejected |
+| `--output` | Yes for a single capture | PNG path; parent folders are created as needed and files larger than 3 MB are rejected |
+| `--visuals-file` | Yes with `--side` for a capture set | Manifest with 1 to 4 labelled pairs; each pair keeps the same route, output paths, and capture settings for both runs |
+| `--side` | Yes with `--visuals-file` | Capture only `before` or `after`; the other side's files are not changed |
 | `--selector` | No | Capture the visible element matching this CSS selector; it must match exactly one element. Without it, capture the viewport |
 | `--wait-for` | No | Wait for a CSS selector to become visible before capturing |
 | `--mask` | No | Cover matching elements with a visible magenta overlay in the PNG; capture fails if nothing matches |
@@ -168,6 +171,26 @@ npx playwright install chromium
 | `--timeout` | No | Navigation and selector timeout in milliseconds, from 500 to 120000; defaults to `10000` |
 
 Capture the same route, selector or scroll position, viewport, and UI state before and after editing. Use `--scroll 0,640` when capturing a full viewport section below the top of a page; use the same coordinates for both captures. Use the same `--mask` CSS selector before and after to cover volatile elements such as a clock or blinking cursor with a visible magenta block. This excludes the matched pixels from review, so do not mask content whose changes matter. Use `--storage-state` when authentication is required. If the project already has Google Chrome, `--browser chrome` avoids installing a separate browser. Save the two PNG files and pass them to `add` with `--before-image` and `--image`, or include them in a labelled `--visuals-file` manifest.
+
+For desktop and mobile, keep routes and capture settings in the same manifest you will later attach with `add`. Paths are relative to the manifest; each pair needs unique PNG paths. Capture the before side before editing and the after side once editing is complete:
+
+```json
+{
+  "captures": [
+    { "label": "Desktop", "url": "http://localhost:3000/profile/", "before": "artifacts/profile-desktop-before.png", "after": "artifacts/profile-desktop-after.png", "selector": "[data-qa=profile-card]", "waitFor": "[data-qa=profile-ready]", "viewport": "1280x900", "mask": ".clock" },
+    { "label": "Mobile", "url": "http://localhost:3000/profile/", "before": "artifacts/profile-mobile-before.png", "after": "artifacts/profile-mobile-after.png", "selector": "[data-qa=profile-card]", "viewport": "390x844", "mask": ".clock" }
+  ]
+}
+```
+
+```sh
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-captures.json --side before
+# Make the change, then run the same manifest for the after side.
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-captures.json --side after
+npx --no-install ai-qa-inbox add --summary "Improve profile responsiveness" --url http://localhost:3000/profile/ --details "Check card spacing at desktop and mobile widths." --visuals-file ./qa-captures.json
+```
+
+Manifest entries can set `url`, `selector`, `waitFor`, `mask`, `viewport`, `scroll`, `storageState`, `browser`, and `timeout`; `--url` supplies a fallback route. Keep storage-state files out of version control. `capture` reuses one browser process for the set and writes only the selected side. The output must be PNG, and all before and after paths must be unique.
 
 ## `serve`
 

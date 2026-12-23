@@ -105,6 +105,7 @@ Read reviewer feedback on pending inbox changes in this project.
 --json  Print the feedback as JSON for scripts and coding agents.
 This command is read-only. Mark a change reviewed in the Inbox when its feedback has been addressed.`,
   capture: `Usage: ai-qa-inbox capture --url <http(s)://…> --output <file.png> [options]
+       ai-qa-inbox capture --visuals-file <manifest.json> --side before|after [--url <fallback-url>]
 
 Capture a preview using Playwright installed in the current project.
 --selector <css>       Capture only the matching element
@@ -115,6 +116,10 @@ Capture a preview using Playwright installed in the current project.
 --storage-state <file> Playwright storage state for an authenticated preview
 --browser <name>       chromium (default) or chrome (installed Google Chrome)
 --timeout <ms>         Navigation and selector timeout (default 10000)
+
+For repeatable responsive comparisons, keep capture settings in one visuals manifest.
+Capture its before and after sides separately; the same manifest can later be passed to
+add --visuals-file. Set a URL per capture or provide --url as a fallback.
 
 Playwright is optional. Install it in this project with npm install --save-dev playwright;
 install its browser with npx playwright install chromium, or use --browser chrome.`,
@@ -186,7 +191,7 @@ async function main() {
     add: { summary: { type: 'string' }, url: { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, image: { type: 'string' }, 'before-image': { type: 'string' }, 'visuals-file': { type: 'string' }, commit: { type: 'string' }, 'commit-url': { type: 'string' }, 'git-context': { type: 'boolean' }, json: { type: 'boolean' } },
     update: { commit: { type: 'string' }, url: { type: 'string' }, 'commit-url': { type: 'string' }, details: { type: 'string' }, 'details-file': { type: 'string' }, 'preview-start-command': { type: 'string' }, 'checks-status': { type: 'string' }, checks: { type: 'string' }, 'checks-file': { type: 'string' }, json: { type: 'boolean' } },
     feedback: { commit: { type: 'string' }, json: { type: 'boolean' } },
-    capture: { url: { type: 'string' }, output: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, mask: { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, scroll: { type: 'string' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
+    capture: { url: { type: 'string' }, output: { type: 'string' }, 'visuals-file': { type: 'string' }, side: { type: 'string' }, selector: { type: 'string' }, 'wait-for': { type: 'string' }, mask: { type: 'string' }, viewport: { type: 'string', default: '1280x800' }, scroll: { type: 'string' }, 'storage-state': { type: 'string' }, browser: { type: 'string', default: 'chromium' }, timeout: { type: 'string', default: '10000' } },
     demo: { port: { type: 'string', default: '0' } },
     serve: { port: { type: 'string', default: '4317' } },
     clear: { 'dry-run': { type: 'boolean' } },
@@ -514,6 +519,64 @@ function parseCheckResult(values) {
 }
 
 function parseCapture(values) {
+  if (values['visuals-file'] !== undefined) {
+    if (values.output !== undefined) throw new Error('Use --visuals-file with --side instead of --output.');
+    const side = values.side?.trim().toLowerCase();
+    if (!['before', 'after'].includes(side)) throw new Error('Choose --side before or after with --visuals-file.');
+    const manifestPath = resolve(values['visuals-file']);
+    let manifest;
+    try {
+      if (statSync(manifestPath).size > 64 * 1024) throw new Error('large');
+      manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    } catch (error) {
+      if (error.message === 'large') throw new Error('Keep the visuals manifest under 64 KB.');
+      throw new Error('The visuals manifest must contain valid JSON.');
+    }
+    const captures = manifest?.captures;
+    if (!Array.isArray(captures) || captures.length < 1 || captures.length > 4) throw new Error('The visuals manifest must contain 1 to 4 captures.');
+    const labels = new Set();
+    const imagePaths = new Set();
+    return captures.map(capture => {
+      if (!capture || typeof capture !== 'object' || Array.isArray(capture)) throw new Error('Every capture in the visuals manifest must be an object.');
+      const label = typeof capture?.label === 'string' ? capture.label.trim() : '';
+      if (!label || label.length > 80) throw new Error('Give every capture a label of 1 to 80 characters.');
+      const key = label.toLocaleLowerCase();
+      if (labels.has(key)) throw new Error('Capture labels must be unique.');
+      labels.add(key);
+      let output = '';
+      for (const imageSide of ['before', 'after']) {
+        if (typeof capture?.[imageSide] !== 'string' || !capture[imageSide].trim()) throw new Error(`Capture “${label}” must provide before and after image paths.`);
+        const imagePath = resolve(dirname(manifestPath), capture[imageSide]);
+        if (extname(imagePath).toLowerCase() !== '.png') throw new Error(`Capture “${label}” must use PNG before and after image paths.`);
+        const imageKey = imagePath.toLowerCase();
+        if (imagePaths.has(imageKey)) throw new Error('All before and after image paths in the visuals manifest must be unique.');
+        imagePaths.add(imageKey);
+        if (imageSide === side) output = imagePath;
+      }
+      for (const field of ['url', 'selector', 'waitFor', 'mask', 'viewport', 'scroll', 'storageState', 'browser']) {
+        if (capture[field] !== undefined && typeof capture[field] !== 'string') throw new Error(`Capture “${label}” must set ${field} as text.`);
+      }
+      if (capture.timeout !== undefined && !['string', 'number'].includes(typeof capture.timeout)) throw new Error(`Capture “${label}” must set timeout as milliseconds.`);
+      const config = {
+        url: capture.url ?? values.url,
+        output,
+        selector: capture.selector ?? values.selector,
+        'wait-for': capture.waitFor ?? values['wait-for'],
+        mask: capture.mask ?? values.mask,
+        viewport: capture.viewport ?? values.viewport,
+        scroll: capture.scroll ?? values.scroll,
+        'storage-state': capture.storageState ?? values['storage-state'],
+        browser: capture.browser ?? values.browser,
+        timeout: capture.timeout === undefined ? values.timeout : String(capture.timeout),
+      };
+      return parseCaptureOptions(config, dirname(manifestPath), `${label} (${side})`);
+    });
+  }
+  if (values.side !== undefined) throw new Error('Use --side only with --visuals-file.');
+  return parseCaptureOptions(values, process.cwd(), '');
+}
+
+function parseCaptureOptions(values, pathBase, label) {
   let url;
   try { url = new URL(values.url ?? ''); }
   catch { throw new Error('Provide an absolute HTTP or HTTPS preview URL with --url.'); }
@@ -544,9 +607,9 @@ function parseCapture(values) {
     if (selector) throw new Error('Use --scroll only for a viewport capture; --selector scrolls the target into view automatically.');
     scroll = { x: Number(position[1]), y: Number(position[2]) };
   }
-  const storageState = values['storage-state'] ? resolve(values['storage-state']) : null;
+  const storageState = values['storage-state'] ? resolve(pathBase, values['storage-state']) : null;
   if (storageState && !existsSync(storageState)) throw new Error(`Storage state file not found: ${values['storage-state']}`);
-  return { url: url.href, output: resolve(output), width, height, selector, waitFor, mask, scroll, storageState, browser, timeout };
+  return { url: url.href, output: resolve(output), width, height, selector, waitFor, mask, scroll, storageState, browser, timeout, label };
 }
 
 function loadProjectPlaywright() {
@@ -563,74 +626,89 @@ function loadProjectPlaywright() {
 }
 
 async function captureScreenshot(options) {
+  const captures = Array.isArray(options) ? options : [options];
   const playwright = loadProjectPlaywright();
-  let browser;
+  const browsers = new Map();
   try {
-    try {
-      browser = await playwright.chromium.launch({
-        headless: true,
-        ...(options.browser === 'chrome' ? { channel: 'chrome' } : {}),
+    for (const options of captures) {
+      let browser = browsers.get(options.browser);
+      if (!browser) {
+        try {
+          browser = await playwright.chromium.launch({
+            headless: true,
+            ...(options.browser === 'chrome' ? { channel: 'chrome' } : {}),
+          });
+        } catch (error) {
+          const installHint = options.browser === 'chrome'
+            ? 'Install Google Chrome or run with --browser chromium.'
+            : 'Install the Playwright browser with `npx playwright install chromium`, or run with --browser chrome if Google Chrome is installed.';
+          throw new Error(`Could not launch ${options.browser}. ${installHint}\n${error.message}`);
+        }
+        browsers.set(options.browser, browser);
+      }
+      const context = await browser.newContext({
+        viewport: { width: options.width, height: options.height },
+        ...(options.storageState ? { storageState: options.storageState } : {}),
       });
-    } catch (error) {
-      const installHint = options.browser === 'chrome'
-        ? 'Install Google Chrome or run with --browser chromium.'
-        : 'Install the Playwright browser with `npx playwright install chromium`, or run with --browser chrome if Google Chrome is installed.';
-      throw new Error(`Could not launch ${options.browser}. ${installHint}\n${error.message}`);
-    }
-    const context = await browser.newContext({
-      viewport: { width: options.width, height: options.height },
-      ...(options.storageState ? { storageState: options.storageState } : {}),
-    });
-    const page = await context.newPage();
-    try {
-      await page.goto(options.url, { waitUntil: 'domcontentloaded', timeout: options.timeout });
-    } catch (error) {
-      const networkError = /net::(?:ERR_)?([A-Z_]+)/.exec(error.message)?.[1]?.toLowerCase().replaceAll('_', ' ');
-      const reason = error.name === 'TimeoutError' ? `timed out after ${options.timeout} ms`
-        : error.cause?.code || networkError || 'navigation failed';
-      throw new Error(`Could not open preview ${displayPreviewAddress(options.url)} (${reason}). Check the preview URL and server, or increase --timeout.`);
-    }
-    if (options.waitFor) {
       try {
-        await page.locator(options.waitFor).waitFor({ state: 'visible', timeout: options.timeout });
-      } catch (error) {
-        const reason = error.name === 'TimeoutError' ? `was not visible within ${options.timeout} ms` : 'could not be used';
-        throw new Error(`The --wait-for selector “${options.waitFor}” ${reason}. Check the CSS selector or increase --timeout.`);
+        await captureOne(context, options);
+      } finally {
+        await context.close();
       }
     }
-    if (options.scroll) {
-      await page.evaluate(({ x, y }) => new Promise(resolve => {
-        window.scrollTo({ left: x, top: y, behavior: 'instant' });
-        requestAnimationFrame(() => requestAnimationFrame(resolve));
-      }), options.scroll);
-    }
-    const screenshotOptions = { type: 'png', animations: 'disabled', timeout: options.timeout };
-    if (options.mask) {
-      const mask = page.locator(options.mask);
-      if (await mask.count() === 0) {
-        throw new Error(`The --mask selector “${terminalText(options.mask)}” matched no elements. Check the CSS selector or use --mask only when the target is present.`);
-      }
-      screenshotOptions.mask = [mask];
-      screenshotOptions.maskColor = '#ff00ff';
-    }
-    let screenshot;
-    if (options.selector) {
-      const target = page.locator(options.selector);
-      const matches = await target.count();
-      if (matches !== 1) throw new Error(`The --selector must match exactly one element; it matched ${matches}. Use a more specific CSS selector.`);
-      screenshot = await target.screenshot(screenshotOptions);
-    } else {
-      screenshot = await page.screenshot(screenshotOptions);
-    }
-    if (screenshot.length > 3 * 1024 * 1024) throw new Error('The screenshot exceeds 3 MB. Capture a smaller area with --selector or reduce --viewport.');
-    mkdirSync(dirname(options.output), { recursive: true });
-    writeFileSync(options.output, screenshot);
-    const captureTarget = options.selector ? `element “${terminalText(options.selector)}”`
-      : options.scroll ? `viewport at scroll ${options.scroll.x},${options.scroll.y}` : 'viewport';
-    console.log(`Captured ${captureTarget} to ${terminalText(options.output)} (${options.width}×${options.height}).`);
   } finally {
-    await browser?.close();
+    await Promise.all([...browsers.values()].map(browser => browser.close()));
   }
+}
+
+async function captureOne(context, options) {
+  const page = await context.newPage();
+  try {
+    await page.goto(options.url, { waitUntil: 'domcontentloaded', timeout: options.timeout });
+  } catch (error) {
+    const networkError = /net::(?:ERR_)?([A-Z_]+)/.exec(error.message)?.[1]?.toLowerCase().replaceAll('_', ' ');
+    const reason = error.name === 'TimeoutError' ? `timed out after ${options.timeout} ms`
+      : error.cause?.code || networkError || 'navigation failed';
+    throw new Error(`Could not open preview ${displayPreviewAddress(options.url)} (${reason}). Check the preview URL and server, or increase --timeout.`);
+  }
+  if (options.waitFor) {
+    try {
+      await page.locator(options.waitFor).waitFor({ state: 'visible', timeout: options.timeout });
+    } catch (error) {
+      const reason = error.name === 'TimeoutError' ? `was not visible within ${options.timeout} ms` : 'could not be used';
+      throw new Error(`The --wait-for selector “${options.waitFor}” ${reason}. Check the CSS selector or increase --timeout.`);
+    }
+  }
+  if (options.scroll) {
+    await page.evaluate(({ x, y }) => new Promise(resolve => {
+      window.scrollTo({ left: x, top: y, behavior: 'instant' });
+      requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }), options.scroll);
+  }
+  const screenshotOptions = { type: 'png', animations: 'disabled', timeout: options.timeout };
+  if (options.mask) {
+    const mask = page.locator(options.mask);
+    if (await mask.count() === 0) {
+      throw new Error(`The --mask selector “${terminalText(options.mask)}” matched no elements. Check the CSS selector or use --mask only when the target is present.`);
+    }
+    screenshotOptions.mask = [mask];
+    screenshotOptions.maskColor = '#ff00ff';
+  }
+  let screenshot;
+  if (options.selector) {
+    const target = page.locator(options.selector);
+    const matches = await target.count();
+    if (matches !== 1) throw new Error(`The --selector must match exactly one element; it matched ${matches}. Use a more specific CSS selector.`);
+    screenshot = await target.screenshot(screenshotOptions);
+  } else {
+    screenshot = await page.screenshot(screenshotOptions);
+  }
+  if (screenshot.length > 3 * 1024 * 1024) throw new Error('The screenshot exceeds 3 MB. Capture a smaller area with --selector or reduce --viewport.');
+  mkdirSync(dirname(options.output), { recursive: true });
+  writeFileSync(options.output, screenshot);
+  const captureTarget = options.selector ? `element “${terminalText(options.selector)}”`
+    : options.scroll ? `viewport at scroll ${options.scroll.x},${options.scroll.y}` : 'viewport';
+  console.log(`Captured ${options.label ? `${terminalText(options.label)}: ` : ''}${captureTarget} to ${terminalText(options.output)} (${options.width}×${options.height}).`);
 }
 
 function parseAdd(values) {

@@ -348,20 +348,25 @@ npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --outp
 
 Si ya tienes Google Chrome instalado, `--browser chrome` lo usa sin descargar un navegador Playwright. `capture` es opcional y no añade dependencias a AI QA Inbox. Después adjunta ambos archivos con `--before-image` y `--image`, o crea pares etiquetados de escritorio y móvil con `--visuals-file`.
 
-Para trabajo responsive, un manifiesto JSON mantiene juntas las capturas. Guarda rutas relativas al archivo de manifiesto:
+Para trabajo responsive, conserva en el manifiesto la misma ruta, selector, vista y máscara para ambos lados. Captura **Antes** antes de editar, **Después** al terminar y luego adjunta ese mismo archivo con `add`:
 
 ```json
 {
   "captures": [
-    { "label": "Escritorio", "before": "artifacts/profile-desktop-before.png", "after": "artifacts/profile-desktop-after.png" },
-    { "label": "Móvil", "before": "artifacts/profile-mobile-before.png", "after": "artifacts/profile-mobile-after.png" }
+    { "label": "Escritorio", "url": "http://localhost:3000/profile/", "before": "artifacts/profile-desktop-before.png", "after": "artifacts/profile-desktop-after.png", "selector": "[data-qa=profile-card]", "waitFor": "[data-qa=profile-ready]", "viewport": "1280x900", "mask": ".clock" },
+    { "label": "Móvil", "url": "http://localhost:3000/profile/", "before": "artifacts/profile-mobile-before.png", "after": "artifacts/profile-mobile-after.png", "selector": "[data-qa=profile-card]", "viewport": "390x844", "mask": ".clock" }
   ]
 }
 ```
 
 ```sh
-npx ai-qa-inbox add --summary "Mejorar el responsive del perfil" --url http://localhost:3000/profile/ --details "Revisa el espaciado en escritorio y móvil." --visuals-file ./qa-captures.json
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-capturas.json --side before
+# Haz el cambio; la ruta, el selector, la vista y la máscara guardados se mantienen.
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-capturas.json --side after
+npx ai-qa-inbox add --summary "Mejorar el responsive del perfil" --url http://localhost:3000/profile/ --details "Revisa el espaciado en escritorio y móvil." --visuals-file ./qa-capturas.json
 ```
+
+Las rutas del manifiesto son relativas a ese archivo. Cada captura también puede definir `scroll`, `storageState`, `browser` o `timeout`; `--url` sirve como alternativa si una entrada no incluye ruta. Solo se escribe el lado seleccionado y todas las rutas de imágenes antes/después deben ser PNG y únicas. El proceso de navegador se reutiliza para todo el conjunto.
 
 </details>
 

@@ -145,6 +145,7 @@ Si el comando falla, termina con código 1 e imprime un objeto JSON de error. Lo
 
 ```sh
 npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --output ./artifacts/profile-after.png [options]
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-capturas.json --side before
 ```
 
 `capture` inicia Playwright desde `node_modules` del proyecto actual; AI QA Inbox no instala ni incluye un navegador. Instala Playwright y Chromium una vez en el proyecto:
@@ -156,8 +157,10 @@ npx playwright install chromium
 
 | Opción | Obligatoria | Detalles |
 | --- | --- | --- |
-| `--url` | Sí | URL absoluta HTTP o HTTPS de la vista previa; se rechazan usuarios y contraseñas incrustados |
-| `--output` | Sí | Ruta de salida PNG; crea las carpetas necesarias y rechaza archivos de más de 3 MB |
+| `--url` | Sí para una captura; opcional como URL alternativa con manifiesto | URL absoluta HTTP o HTTPS de la vista previa; se rechazan usuarios y contraseñas incrustados |
+| `--output` | Sí para una captura | Ruta de salida PNG; crea las carpetas necesarias y rechaza archivos de más de 3 MB |
+| `--visuals-file` | Sí junto con `--side` para capturar un conjunto | Manifiesto de 1 a 4 parejas etiquetadas; cada pareja conserva la ruta, los destinos y los ajustes de captura en ambas ejecuciones |
+| `--side` | Sí junto con `--visuals-file` | Captura solo `before` o `after`; los archivos del otro lado no se modifican |
 | `--selector` | No | Captura el elemento visible que coincida con este selector CSS; debe coincidir con uno solo. Si se omite, captura la ventana |
 | `--wait-for` | No | Espera a que un selector CSS sea visible antes de capturar |
 | `--mask` | No | Cubre con magenta visible los elementos coincidentes en el PNG; la captura falla si no hay coincidencias |
@@ -168,6 +171,26 @@ npx playwright install chromium
 | `--timeout` | No | Tiempo límite de navegación y del selector, en milisegundos, de 500 a 120000; predeterminado `10000` |
 
 Antes y después del cambio, captura la misma ruta, selector o posición de desplazamiento, vista y estado de interfaz. Usa `--scroll 0,640` para capturar una sección de la ventana completa situada más abajo en la página, y repite las mismas coordenadas en ambas capturas. Usa el mismo selector CSS con `--mask` antes y después para cubrir elementos variables, como un reloj o un cursor parpadeante, con un bloque magenta visible. Esto excluye esos píxeles de la revisión: no enmascares contenido cuyos cambios importen. Usa `--storage-state` si se requiere autenticación. Si el proyecto ya tiene Google Chrome, `--browser chrome` evita instalar otro navegador. Guarda ambos PNG y pásalos a `add` con `--before-image` y `--image`, o inclúyelos en un manifiesto `--visuals-file` etiquetado.
+
+Para escritorio y móvil, conserva las rutas y opciones en el mismo manifiesto que luego adjuntarás con `add`. Las rutas son relativas al manifiesto y cada pareja necesita destinos PNG únicos. Captura el lado anterior antes de editar y el posterior al terminar:
+
+```json
+{
+  "captures": [
+    { "label": "Escritorio", "url": "http://localhost:3000/profile/", "before": "artifacts/profile-escritorio-antes.png", "after": "artifacts/profile-escritorio-despues.png", "selector": "[data-qa=profile-card]", "waitFor": "[data-qa=profile-ready]", "viewport": "1280x900", "mask": ".clock" },
+    { "label": "Móvil", "url": "http://localhost:3000/profile/", "before": "artifacts/profile-movil-antes.png", "after": "artifacts/profile-movil-despues.png", "selector": "[data-qa=profile-card]", "viewport": "390x844", "mask": ".clock" }
+  ]
+}
+```
+
+```sh
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-capturas.json --side before
+# Haz el cambio y ejecuta el mismo manifiesto para capturar Después.
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-capturas.json --side after
+npx --no-install ai-qa-inbox add --summary "Mejorar el diseño adaptable del perfil" --url http://localhost:3000/profile/ --details "Revisa el espacio de las tarjetas en escritorio y móvil." --visuals-file ./qa-capturas.json
+```
+
+Cada entrada del manifiesto puede definir `url`, `selector`, `waitFor`, `mask`, `viewport`, `scroll`, `storageState`, `browser` y `timeout`; `--url` aporta una ruta alternativa. Mantén fuera del control de versiones los archivos de estado de sesión. `capture` reutiliza un proceso de navegador para todo el conjunto y escribe solo el lado elegido. Las salidas deben ser PNG y todas las rutas de imágenes antes/después deben ser únicas.
 
 ## `serve`
 

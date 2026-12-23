@@ -356,20 +356,25 @@ npx --no-install ai-qa-inbox capture --url http://localhost:3000/profile/ --outp
 
 If Google Chrome is already installed, `--browser chrome` uses it without downloading a Playwright browser. `capture` is optional and does not add a dependency to AI QA Inbox. Then attach both files with `--before-image` and `--image`, or create labelled desktop and mobile pairs with `--visuals-file`.
 
-For responsive work, a JSON manifest keeps desktop and mobile captures together. Save paths relative to the manifest file:
+For responsive work, keep the same route, selector, viewport, and mask settings in the manifest for both sides. Capture **Before** before editing, **After** when the change is finished, then pass that exact file to `add`:
 
 ```json
 {
   "captures": [
-    { "label": "Desktop", "before": "artifacts/profile-desktop-before.png", "after": "artifacts/profile-desktop-after.png" },
-    { "label": "Mobile", "before": "artifacts/profile-mobile-before.png", "after": "artifacts/profile-mobile-after.png" }
+    { "label": "Desktop", "url": "http://localhost:3000/profile/", "before": "artifacts/profile-desktop-before.png", "after": "artifacts/profile-desktop-after.png", "selector": "[data-qa=profile-card]", "waitFor": "[data-qa=profile-ready]", "viewport": "1280x900", "mask": ".clock" },
+    { "label": "Mobile", "url": "http://localhost:3000/profile/", "before": "artifacts/profile-mobile-before.png", "after": "artifacts/profile-mobile-after.png", "selector": "[data-qa=profile-card]", "viewport": "390x844", "mask": ".clock" }
   ]
 }
 ```
 
 ```sh
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-captures.json --side before
+# Make the change; the saved route, selector, viewport, and mask stay the same.
+npx --no-install ai-qa-inbox capture --visuals-file ./qa-captures.json --side after
 npx ai-qa-inbox add --summary "Improve profile responsiveness" --url http://localhost:3000/profile/ --details "Check card spacing at desktop and mobile widths." --visuals-file ./qa-captures.json
 ```
+
+Paths in the manifest are relative to that file. Each capture can also set `scroll`, `storageState`, `browser`, or `timeout`; `--url` is a fallback when a capture does not define its own route. Only the selected side is written, and all before/after paths must be unique PNG files. The browser process is reused for the whole set.
 
 </details>
 
@@ -425,7 +430,7 @@ For projects with several agent integrations, `npx ai-qa-inbox init --update-all
   <li><strong><code>feedback</code></strong> — Read reviewer notes on pending changes; scope them to one handoff with <code>--commit &lt;sha&gt;</code> when needed.<br><code>--commit &lt;sha&gt;</code> · <code>--json</code></li>
   <li><strong><code>add</code></strong> — Add a change with automated check results reported by the agent (AI QA Inbox does not run or verify them), manual review steps, screenshot or labelled before/after comparisons for up to four viewports, and clickable commit. JSON returns the result, entry ID, commit, and structured warnings.<br><code>--summary &lt;text&gt;</code> · <code>--url &lt;http(s)://…&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--checks-status passed|mixed|failed|not-run</code> + <code>--checks</code> or <code>--checks-file</code> · <code>--before-image &lt;path&gt;</code> + <code>--image &lt;path&gt;</code> or <code>--visuals-file &lt;path&gt;</code> · <code>--commit &lt;sha&gt;</code> + <code>--commit-url &lt;url&gt;</code> · <code>--git-context</code> · <code>--json</code></li>
   <li><strong><code>update</code></strong> — Correct an existing entry's preview URL, test notes, or agent-reported automated check result without replacing screenshots or review state; AI QA Inbox does not run or verify the reported commands. JSON returns changed fields, structured warnings, and error codes.<br><code>--commit &lt;sha&gt;</code> · <code>--url &lt;url&gt;</code> · <code>--details &lt;text&gt;</code> or <code>--details-file &lt;path&gt;</code> · <code>--checks-status</code> + <code>--checks</code> or <code>--checks-file</code> · <code>--json</code></li>
-  <li><strong><code>capture</code></strong> — Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG; set <code>--scroll &lt;x,y&gt;</code> for a repeatable lower-page viewport capture and <code>--mask &lt;css&gt;</code> to cover volatile pixels before comparison.<br><code>--url &lt;http(s)://…&gt;</code> · <code>--output &lt;file.png&gt;</code> · <code>--selector &lt;css&gt;</code> · <code>--wait-for &lt;css&gt;</code> · <code>--mask &lt;css&gt;</code> · <code>--viewport &lt;WxH&gt;</code> · <code>--scroll &lt;x,y&gt;</code> · <code>--storage-state &lt;file&gt;</code> · <code>--browser chromium|chrome</code> · <code>--timeout &lt;ms&gt;</code></li>
+  <li><strong><code>capture</code></strong> — Use project-installed Playwright to capture a viewport or CSS-selected element as a PNG; a visuals manifest keeps the same route, selector, viewport, and mask for the before and after runs.<br><code>--url &lt;http(s)://…&gt;</code> · <code>--output &lt;file.png&gt;</code> · <code>--visuals-file &lt;manifest&gt;</code> + <code>--side before|after</code> · <code>--selector &lt;css&gt;</code> · <code>--wait-for &lt;css&gt;</code> · <code>--mask &lt;css&gt;</code> · <code>--viewport &lt;WxH&gt;</code> · <code>--scroll &lt;x,y&gt;</code> · <code>--storage-state &lt;file&gt;</code> · <code>--browser chromium|chrome</code> · <code>--timeout &lt;ms&gt;</code></li>
   <li><strong><code>demo</code></strong> — Explore a prefilled Inbox, sample preview, and before/after comparison in a temporary queue; stop with <code>Ctrl+C</code> to remove it.<br><code>--port &lt;port&gt;</code></li>
   <li><strong><code>serve</code></strong> — Open the local dashboard; if the default port is busy, use the next available one.<br><code>--port &lt;port&gt;</code></li>
   <li><strong><code>clear --dry-run</code></strong> — Count reviewed rows that would be removed.</li>
