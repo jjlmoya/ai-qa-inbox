@@ -66,7 +66,7 @@ npx ai-qa-inbox serve
 
 <details>
   <summary><strong>See the Inbox on a phone</strong> · Responsive review, without the desktop chrome</summary>
-  <p align="center"><a href="docs/images/dashboard-mobile.png"><img src="docs/images/dashboard-mobile.png" alt="AI QA Inbox on a narrow phone screen, with review actions beside each change and no horizontal scrolling" width="34%"></a></p>
+  <p align="center"><a href="docs/images/dashboard-mobile.png"><img src="docs/images/dashboard-mobile.png" alt="AI QA Inbox on a narrow phone screen, with each change title above its review actions and no horizontal scrolling" width="34%"></a></p>
   <p align="center"><em>Tap the image to open it full size.</em></p>
 </details>
 

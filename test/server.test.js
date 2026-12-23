@@ -2322,8 +2322,8 @@ test('delete and reviewed cleanup require same-origin action headers', async () 
   assert.match(html, /id="confirm-dialog"/);
   assert.match(html, /id="undo-delete"/);
   assert.match(html, /id="export-view"/);
-  assert.match(html, /placeholder="Summary, notes, paths, commit or URL"/);
-  assert.match(html, /'Summary, notes, paths, commit or URL': 'Resumen, notas, rutas, commit o URL'/);
+  assert.match(html, /placeholder="Search inbox"/);
+  assert.match(html, /'Search inbox': 'Buscar en bandeja'/);
   assert.match(html, /'This local preview did not respond\. Start its app server and recheck; if the port or route changed, update the URL\.': 'La vista previa local no respondió\. Inicia el servidor de la app y vuelve a comprobarla; si cambió el puerto o la ruta, actualiza la URL\.'/);
   assert.match(html, /'Preview start command': 'Comando para iniciar la vista previa'/);
   assert.match(html, /'Copy start command': 'Copiar comando de inicio'/);
