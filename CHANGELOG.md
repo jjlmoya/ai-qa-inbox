@@ -4,6 +4,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.32.0] - 2026-12-23
+
 ### Improved
 
 - Capture labelled before/after viewport sets from one manifest so routes, selectors, masks, and dimensions stay aligned across desktop and mobile.
