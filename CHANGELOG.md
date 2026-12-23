@@ -4,6 +4,8 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ## Unreleased
 
+## [0.31.0] - 2026-12-23
+
 ### Improved
 
 - Keep change titles readable on narrow phone screens by placing Compare and More below the title and shortening the search hint.
