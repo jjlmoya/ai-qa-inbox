@@ -868,6 +868,7 @@ try {
   await liveReloadPage.close();
 
   const liveInboxPage = await browser.newPage();
+  await liveInboxPage.addInitScript(() => localStorage.setItem('ai-qa-inbox.auto-refresh', '0'));
   let liveEntries = [];
   await liveInboxPage.route('http://qa-inbox.test/dashboard-revision', route => route.fulfill({
     status: 200,
@@ -885,7 +886,7 @@ try {
   await liveInboxPage.getByText('You’re all caught up.', { exact: true }).waitFor();
   liveEntries = [{ ...fixture[0], summary: 'Arrived live from the agent', url: 'https://example.com/profile/' }];
   await liveInboxPage.getByText('Arrived live from the agent', { exact: true }).waitFor({ timeout: 3_000 });
-  console.log('A connected Inbox rendered a handoff immediately after its live queue event.');
+  console.log('A connected Inbox rendered a handoff immediately with periodic auto-refresh disabled.');
   await liveInboxPage.close();
 } finally {
   await browser.close();

@@ -1955,14 +1955,16 @@
     document.addEventListener('pointerdown', event => {
       if (toolbarActions.open && !toolbarActions.contains(event.target)) toolbarActions.open = false;
     });
-    document.addEventListener('visibilitychange', () => {
-      if (!isSettingsPage && document.visibilityState === 'visible' && Number(autoRefreshControl.value) > 0) load({ silent: true });
-    });
+    function handleInboxVisibilityChange() {
+      if (!isSettingsPage && document.visibilityState === 'visible') void load({ silent: true });
+    }
+    function handleInboxChange() {
+      if (document.visibilityState === 'visible' || Number(autoRefreshControl.value) > 0) void load({ silent: true });
+    }
+    document.addEventListener('visibilitychange', handleInboxVisibilityChange);
     if (!isSettingsPage && typeof EventSource === 'function') {
       const inboxEvents = new EventSource('/events');
-      inboxEvents.addEventListener('inbox-change', () => {
-        if (Number(autoRefreshControl.value) > 0) void load({ silent: true });
-      });
+      inboxEvents.addEventListener('inbox-change', handleInboxChange);
     }
     scheduleRefresh();
 

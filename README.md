@@ -173,7 +173,7 @@ npx ai-qa-inbox add --summary "Try the new profile filter" --url http://localhos
 
 > **Attach the right commit.** Use `--commit` for the committed change represented by this handoff. If you have new uncommitted work at a `HEAD` that already has an inbox row, omit `--commit` and keep `--git-context`; otherwise the retry guard will return the older handoff.
 
-Keep `serve` open while you review: new handoffs appear in the Inbox as soon as the local queue changes, without waiting for the refresh interval. If the connection drops, the selected interval remains a fallback. While developing AI QA Inbox itself, the dashboard also reloads automatically when `dashboard.html` changes.
+Keep `serve` open while you review: new handoffs appear in the Inbox as soon as the local queue changes, without waiting for the refresh interval. Turning auto refresh off stops periodic polling, but live updates still arrive while the Inbox is open; the selected interval is the fallback if the live connection drops. While developing AI QA Inbox itself, the dashboard also reloads automatically when `dashboard.html` changes.
 
 </details>
 
