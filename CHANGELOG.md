@@ -10,6 +10,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Run visual CI from the version-matched Playwright image, avoiding repeated Chromium system dependency installs.
 - Keep long agent progress names inside narrow Inbox layouts.
 
 ## [0.32.0] - 2026-12-23
