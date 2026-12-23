@@ -15,6 +15,7 @@ const execFileAsync = promisify(execFile);
 const entryId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
 const nextEntryId = '381d504b-4d92-4ad7-85d8-25d38104c972';
 let emptyFixture = false;
+let progressFixture = [];
 const fixture = [{
   id: entryId,
   summary: 'Check profile colors <img src="x" onerror="window.__qaInboxXss = true">',
@@ -180,6 +181,9 @@ try {
       if (pathname === '/entries') {
         return route.fulfill({ contentType: 'application/json', body: JSON.stringify(emptyFixture ? [] : fixture) });
       }
+      if (pathname === '/progress') {
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify(progressFixture) });
+      }
       const reviewMatch = /^\/entries\/([a-f0-9-]{36})\/([01])$/.exec(pathname);
       if (request.method() === 'POST' && reviewMatch) {
         const entry = fixture.find(item => item.id === reviewMatch[1]);
@@ -279,6 +283,19 @@ try {
         details: bounds('.details summary'),
       };
     });
+    if (viewport.name === 'desktop') {
+      assert.equal(await page.locator('#agent-progress').isVisible(), false, 'the Inbox should not reserve space for progress when no agent has reported it');
+      progressFixture = [{ agent: 'Codex', message: 'Running the mobile regression suite', updated_at: Date.now() }];
+      await page.reload();
+      const progress = page.locator('#agent-progress');
+      await progress.waitFor({ state: 'visible' });
+      assert.equal((await progress.locator('.agent-progress-item').allInnerTexts()).join(' · '), 'Codex\nRunning the mobile regression suite\n' + new Date(progressFixture[0].updated_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }));
+      assert.equal(await page.locator('.row').count(), fixture.length, 'progress updates must not add review rows');
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'progress text must not create horizontal scrolling');
+      progressFixture = [];
+      await page.reload();
+      await progress.waitFor({ state: 'hidden' });
+    }
     const search = page.locator('#search');
     assert.equal(await search.getAttribute('placeholder'), 'Search inbox', `${viewport.name}: use a search hint that fits narrow screens`);
     if (viewport.width <= 360) {

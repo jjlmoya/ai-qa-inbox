@@ -211,6 +211,12 @@
     .button.danger { border-color: #a4372e; background: #a4372e; color: white; }
     .button.danger:hover:not(:disabled) { border-color: #872a23; background: #872a23; }
     .inbox-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; padding: 0 18px 11px; border-bottom: 1px solid var(--line); }
+    .agent-progress { display: grid; gap: 4px; padding: 9px 18px; border-bottom: 1px solid var(--line); background: #f5faf6; color: var(--muted); font-size: .78rem; }
+    .agent-progress[hidden] { display: none; }
+    .agent-progress-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 4px 10px; }
+    .agent-progress-agent { color: var(--green); font-weight: 720; }
+    .agent-progress-message { min-width: 0; overflow-wrap: anywhere; color: var(--ink); }
+    .agent-progress-item time { color: var(--muted); font-size: .7rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .list { margin: 0; padding: 0; list-style: none; border-radius: 0 0 13px 13px; overflow: hidden; background: var(--paper); }
     .list.has-more { border-radius: 0; }
     .row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 21px 22px; border-bottom: 1px solid var(--line); }
@@ -326,6 +332,9 @@
       .summary { font-size: .92rem; }
       .meta { font-size: .75rem; }
       .inbox-meta { padding: 0 14px 10px; }
+      .agent-progress { padding-inline: 14px; }
+      .agent-progress-item { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+      .agent-progress-item time { grid-column: 2; }
       .settings-page { padding-top: 30px; }
       .settings-grid { grid-template-columns: 1fr; }
       .settings-card { padding: 18px 16px; }
@@ -397,6 +406,7 @@
         <p class="last-updated" id="last-updated">Waiting for the first update…</p>
         <p class="state" id="status" role="status" aria-live="polite">Loading your inbox…</p>
       </div>
+      <section class="agent-progress" id="agent-progress" aria-label="Agent progress" aria-live="polite" hidden></section>
       <ul class="list" id="entries" aria-label="QA changes"><li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li></ul>
       <div class="load-more-wrap" id="load-more-wrap" hidden><button type="button" class="button" id="load-more">Show more changes</button></div>
       </section>
@@ -563,6 +573,7 @@
   </dialog>
   <script>
     const list = document.querySelector('#entries');
+    const agentProgress = document.querySelector('#agent-progress');
     const status = document.querySelector('#status');
     const refresh = document.querySelector('#refresh');
     const toolbarActions = document.querySelector('#toolbar-actions');
@@ -663,6 +674,7 @@
       'Settings': 'Ajustes', 'Check previews': 'Comprobar vistas previas', 'Refresh': 'Actualizar',
       'Waiting for the first update…': 'Esperando la primera actualización…', 'Loading your inbox…': 'Cargando la bandeja…',
       'QA changes': 'Cambios de QA', 'Show more changes': 'Mostrar más cambios', '← Back to inbox': '← Volver a la bandeja',
+      'Agent progress': 'Progreso del agente',
       'Choose how changes appear and what happens when you review or remove them. Preferences stay in this browser unless you export a backup.': 'Elige cómo se muestran los cambios y qué ocurre al revisarlos o borrarlos. Los ajustes se guardan en este navegador, salvo que exportes una copia.',
       'Review behavior': 'Comportamiento de revisión', 'Choose what happens when you delete a change or mark it reviewed.': 'Elige qué ocurre al borrar un cambio o marcarlo como revisado.',
       'Single row behavior': 'Al borrar una fila', 'Ask before deleting': 'Preguntar antes de borrar',
@@ -967,6 +979,8 @@
     let mutationVersion = 0;
     let loading = false;
     let refreshTimer;
+    let progressExpiryTimer;
+    let progressSignature = null;
     let currentEntries = [];
     const knownEntryIds = new Set();
     let visibleLimit = PAGE_SIZE;
@@ -1629,6 +1643,42 @@
       updateComparisonNavigation();
     }
 
+    function renderAgentProgress(updates) {
+      const active = (Array.isArray(updates) ? updates : [])
+        .filter(item => item && typeof item.agent === 'string' && typeof item.message === 'string'
+          && Number.isFinite(item.updated_at) && Date.now() - item.updated_at < 30 * 60_000)
+        .sort((left, right) => right.updated_at - left.updated_at || left.agent.localeCompare(right.agent));
+      const nextSignature = JSON.stringify(active.map(({ agent, message, updated_at }) => [agent, message, updated_at]));
+      if (nextSignature === progressSignature) return;
+      progressSignature = nextSignature;
+      window.clearTimeout(progressExpiryTimer);
+      if (!active.length) {
+        agentProgress.hidden = true;
+        agentProgress.replaceChildren();
+        return;
+      }
+      agentProgress.hidden = false;
+      agentProgress.setAttribute('aria-label', translateLabel('Agent progress'));
+      agentProgress.replaceChildren(...active.map(item => {
+        const row = document.createElement('div');
+        row.className = 'agent-progress-item';
+        const agent = document.createElement('span');
+        agent.className = 'agent-progress-agent';
+        agent.textContent = item.agent;
+        const message = document.createElement('span');
+        message.className = 'agent-progress-message';
+        message.textContent = item.message;
+        const updated = document.createElement('time');
+        updated.dateTime = new Date(item.updated_at).toISOString();
+        updated.textContent = new Date(item.updated_at).toLocaleTimeString(dateLocale, { hour: '2-digit', minute: '2-digit' });
+        updated.title = new Date(item.updated_at).toLocaleString(dateLocale);
+        row.append(agent, message, updated);
+        return row;
+      }));
+      const expiresAt = Math.min(...active.map(item => item.updated_at + 30 * 60_000));
+      progressExpiryTimer = window.setTimeout(() => { void load({ silent: true }); }, Math.max(100, expiresAt - Date.now() + 1));
+    }
+
     function isLocalPreviewUrl(value) {
       try {
         const url = new URL(value);
@@ -1835,6 +1885,10 @@
         const response = await fetch('/entries', { signal: requestController.signal });
         if (!response.ok) throw new Error('Inbox request failed');
         const entries = await response.json();
+        try {
+          const progressResponse = await fetch('/progress', { signal: requestController.signal });
+          if (progressResponse.ok) renderAgentProgress(await progressResponse.json());
+        } catch {}
         if (mutationVersion !== startMutationVersion) return;
         const addedEntries = newlyAddedEntries(entries, knownEntryIds);
         if (hasLoaded && addedEntries.length) announceNewEntries(addedEntries);

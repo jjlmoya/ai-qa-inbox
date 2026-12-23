@@ -224,6 +224,16 @@ Search matches summaries, test notes, Git branch names, changed file paths, labe
 | **Choose deletion behavior** | **Settings** offers ask before deleting (default), delete immediately, or auto-remove a row when it is marked reviewed. **Reset to defaults** restores all browser preferences and clears the saved search. Auto-removed rows keep their review mark if restored. |
 | **Undo or clear** | **Undo delete** restores the latest single-row removal for 30 seconds, including a row auto-removed when marked reviewed, its screenshots, and its review mark; undo availability survives reloading the page. **Clear reviewed** always asks before permanently deleting checked rows; this bulk action cannot be undone. |
 
+## `progress`
+
+```sh
+npx --no-install ai-qa-inbox progress --agent Codex --message "Running the mobile checks"
+npx --no-install ai-qa-inbox progress --agent Codex --clear
+npx --no-install ai-qa-inbox progress --agent Codex --message "Checks complete" --json
+```
+
+Show one replaceable, one-line status per agent above the Inbox handoff list. Status updates are stored in the project's local SQLite queue and appear through the live Inbox connection; they do not create review entries or change the pending count. `--agent` defaults to `Agent` and accepts 1–40 printable characters. Messages accept 1–280 printable characters on one line. Use `--clear` when work is handed off or stopped. A status expires after 30 minutes without an update. `--json` returns a stable result object for automation.
+
 ## `feedback`
 
 ```sh

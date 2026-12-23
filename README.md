@@ -217,6 +217,18 @@ Keep `serve` open while you review: new handoffs appear in the Inbox as soon as 
   <tr><th align="left">SAFE BOUNDARY</th><td>External links are skipped; identical local URLs are checked once; the check never edits a handoff.</td></tr>
 </table>
 
+<details>
+  <summary><strong>While the agent is working</strong> · see progress without adding a review card</summary>
+
+  <p>For longer tasks, an agent can replace its one-line status in the Inbox at each milestone. It appears live above the handoff list, stays out of review counts, and expires after 30 minutes without an update.</p>
+
+```sh
+npx --no-install ai-qa-inbox progress --agent Codex --message "Running the mobile checks"
+# Update the same status as work moves on; clear it after the final handoff.
+npx --no-install ai-qa-inbox progress --agent Codex --clear
+```
+</details>
+
 ### B — You review on your time
 
 #### Find the handoff
