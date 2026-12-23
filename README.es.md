@@ -313,7 +313,7 @@ Cada pareja tiene una acción **Comparar**, aunque los detalles estén cerrados.
 
 > **Una comparación fiel empieza por una línea base fiel.** `add` avisa si las imágenes PNG, JPEG o WebP tienen medidas distintas. Cada lado muestra solo su captura, ajustada al visor sin deformarla: si el elemento cambiado ya aparece en **Antes**, forma parte de la línea base. En el lado anterior, los márgenes vacíos se mantienen neutros para que la captura posterior no se transparente.
 >
-> Captura la misma ruta, tamaño, posición de scroll y estado de interfaz antes y después. Revisa la línea base antes de adjuntarla; un recorte centrado ayuda. Puedes incluir hasta cuatro pares con nombre para distintos tamaños de pantalla. Si no tienes una línea base fiable, adjunta solo la captura final.
+> Captura la misma ruta, tamaño, posición de scroll y estado de interfaz antes y después. Revisa la línea base antes de adjuntarla; `add` avisa con `visual_images_identical` si ambos archivos contienen los mismos bytes, así que confirma que **Antes** sea anterior a la edición. Un recorte centrado ayuda. Puedes incluir hasta cuatro pares con nombre para distintos tamaños de pantalla. Si no tienes una línea base fiable, adjunta solo la captura final.
 
 </details>
 

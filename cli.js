@@ -77,7 +77,7 @@ Options:
 --git-context          Snapshot the branch, base-to-HEAD paths, and line counts (never source code)
 --json                 Print the result and structured warnings with recovery steps
 
-Local preview URLs get a brief reachability check; if HEAD is unsupported, the CLI retries with a one-byte-range GET. Warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
+Local preview URLs get a brief reachability check; if HEAD is unsupported, the CLI retries with a one-byte-range GET. Screenshot pairs warn when dimensions differ or the before and after files are byte-identical. Warnings do not block saving. If you omit --details and --details-file, the CLI warns that the reviewer has no test steps but still saves the handoff.`,
   update: `Usage: ai-qa-inbox update --commit <sha> [options]
 
 Update an existing inbox change without replacing its screenshots or review state.
@@ -380,7 +380,11 @@ async function main() {
       if (entry.gitContextWarning) warnings.push({ code: 'git_context_unavailable', message: entry.gitContextWarning });
       if (!hasReviewerSteps(entry.details)) warnings.push({ code: 'missing_test_steps', message: 'No test steps were provided. Add --details or --details-file so the reviewer knows what to check.' });
       if (entry.checksStatus === 'not-run') warnings.push({ code: 'checks_not_run', severity: 'INFO', message: 'Automated checks were marked as not run.' });
-      entry.visualWarnings.forEach(warning => warnings.push({ code: 'visual_dimensions_differ', message: `Screenshot dimensions differ: ${terminalText(warning)}` }));
+      entry.visualWarnings.forEach(warning => warnings.push({
+        code: warning.code,
+        message: terminalText(warning.message),
+        ...(warning.remediation ? { remediation: warning.remediation } : {}),
+      }));
       const previewWarning = await checkLocalPreview(entry.url);
       if (previewWarning.severity !== 'PASS') warnings.push({
         code: previewWarning.severity === 'FAIL' ? 'preview_unavailable' : 'preview_needs_review',
@@ -677,8 +681,7 @@ function parseAdd(values) {
       }
       const beforeImage = readImage(resolve(dirname(manifestPath), capture.before));
       const afterImage = readImage(resolve(dirname(manifestPath), capture.after));
-      const dimensionWarning = screenshotDimensionWarning(label, beforeImage.dimensions, afterImage.dimensions);
-      if (dimensionWarning) visualWarnings.push(dimensionWarning);
+      visualWarnings.push(...screenshotPairWarnings(label, beforeImage, afterImage));
       return { label, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data, imageMime: afterImage.mime, imageData: afterImage.data };
     });
     return {
@@ -691,11 +694,11 @@ function parseAdd(values) {
   if (values['before-image'] && !values.image) throw new Error('Provide --image with --before-image to complete the visual comparison.');
   const image = readImage(values.image);
   const beforeImage = readImage(values['before-image']);
-  const dimensionWarning = screenshotDimensionWarning('Before / after', beforeImage.dimensions, image.dimensions);
+  const visualWarnings = screenshotPairWarnings('Before / after', beforeImage, image);
   return {
     id: randomUUID(), summary, url: url.href, details, previewStartCommand, commit, commitUrl, imageLabel: 'Before / after',
     imageMime: image.mime, imageData: image.data, beforeImageMime: beforeImage.mime, beforeImageData: beforeImage.data,
-    additionalVisuals: [], visualWarnings: dimensionWarning ? [dimensionWarning] : [], gitContext: null, checksStatus: checkResult.status || '', checks: checkResult.checks,
+    additionalVisuals: [], visualWarnings, gitContext: null, checksStatus: checkResult.status || '', checks: checkResult.checks,
   };
 }
 
@@ -915,9 +918,24 @@ function getImageDimensions(data, mime) {
   return null;
 }
 
-function screenshotDimensionWarning(label, before, after) {
-  if (!before || !after || (before.width === after.width && before.height === after.height)) return '';
-  return `${label}: before ${before.width} × ${before.height}, after ${after.width} × ${after.height}. Capture the same route, viewport, and scroll position for a clearer comparison.`;
+function screenshotPairWarnings(label, beforeImage, afterImage) {
+  const warnings = [];
+  const before = beforeImage.dimensions;
+  const after = afterImage.dimensions;
+  if (before && after && (before.width !== after.width || before.height !== after.height)) {
+    warnings.push({
+      code: 'visual_dimensions_differ',
+      message: `Screenshot dimensions differ: ${label}: before ${before.width} × ${before.height}, after ${after.width} × ${after.height}. Capture the same route, viewport, and scroll position for a clearer comparison.`,
+    });
+  }
+  if (beforeImage.data && afterImage.data && beforeImage.data.equals(afterImage.data)) {
+    warnings.push({
+      code: 'visual_images_identical',
+      message: `Before and after screenshot files are byte-identical for ${terminalText(label)}.`,
+      remediation: 'Confirm Before was captured before editing. If no reliable baseline is available, attach only the final screenshot.',
+    });
+  }
+  return warnings;
 }
 
 const skillAgentDirectories = {

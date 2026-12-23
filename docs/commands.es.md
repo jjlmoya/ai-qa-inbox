@@ -100,7 +100,7 @@ Formato del manifiesto:
 
 Las etiquetas deben ser únicas y cada imagen debe ser PNG, JPEG o WebP y pesar menos de 3 MB. En la bandeja, cada pareja de vistas tiene sus propias miniaturas y **Comparar** abre un visor con selector rápido de vista. **Revelar** permite ampliar, desplazar y consultar discrepancias de tamaño para la pareja seleccionada. Si las proporciones no coinciden, la capa **Antes** permanece opaca para evitar que píxeles de **Después** se filtren en los márgenes vacíos.
 
-Al añadir una pareja, el CLI lee sus dimensiones y avisa si no coinciden. El aviso es orientativo: la pareja se guarda porque también se admiten tamaños distintos intencionados.
+Al añadir una pareja, el CLI lee sus dimensiones y avisa si no coinciden. También devuelve el aviso `visual_images_identical` si los archivos anterior y posterior contienen los mismos bytes. Comprueba que la captura base se hizo antes de editar; si no hay una línea base fiable, adjunta solo la captura final. El aviso de medidas es orientativo: la pareja se guarda porque también se admiten tamaños distintos intencionados.
 
 ## `update`
 

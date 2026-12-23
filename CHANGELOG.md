@@ -11,6 +11,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 - Preserve that distinction in exported Markdown reports and bundles.
 - Make the agent-reported check provenance explicit in CLI help, the installed skill, and both command references.
 - Clarify in the README command map that AI QA Inbox records check results reported by the agent and does not run them.
+- Warn when before and after screenshots are byte-identical, with a recovery hint for agents and reviewers.
 
 ## [0.30.1] - 2026-12-22
 

@@ -36,7 +36,7 @@ When another tool needs to consume the result, pass `--json` to `add` or `update
 
 For a visual frontend change, capture the affected area before editing and capture the same area after editing. Keep the route, viewport, scroll position, and relevant UI state the same; crop to the changed area when possible.
 
-Inspect the saved **Before** capture on its own before attaching it. The comparison viewer displays each saved capture as-is; it cannot remove after-state pixels from a bad baseline. If the old state was not captured or cannot be reproduced reliably, attach only the finished screenshot. The CLI warns when pair dimensions differ, but intentionally different dimensions are supported.
+Inspect the saved **Before** capture on its own before attaching it. The comparison viewer displays each saved capture as-is; it cannot remove after-state pixels from a bad baseline. If `add` reports `visual_images_identical`, confirm that **Before** was captured before editing; if the old state was not captured or cannot be reproduced reliably, attach only the finished screenshot. The CLI warns when pair dimensions differ, but intentionally different dimensions are supported.
 
 For one pair, pass `--before-image` and `--image`. For responsive work, capture matching desktop and mobile views and label each pair in a `--visuals-file` manifest. The inbox supports up to four viewport pairs per entry. Each image must be PNG, JPEG, or WebP under 3 MB.
 
