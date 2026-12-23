@@ -182,6 +182,12 @@ test('English and Spanish READMEs label the workflow badge as CI', () => {
   }
 });
 
+test('README CLI map makes clear that reported checks are not run by the Inbox', () => {
+  const markdown = readFileSync(join(root, 'README.md'), 'utf8');
+  assert.match(markdown, /Add a change with automated check results reported by the agent \(AI QA Inbox does not run or verify them\)/);
+  assert.match(markdown, /agent-reported automated check result without replacing screenshots or review state; AI QA Inbox does not run or verify the reported commands/);
+});
+
 test('README navigation anchors resolve to an actual section', () => {
   for (const relativePath of ['README.md', 'README.es.md']) {
     const markdown = readFileSync(join(root, relativePath), 'utf8');
