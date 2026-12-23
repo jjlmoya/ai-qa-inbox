@@ -283,19 +283,29 @@ try {
         details: bounds('.details summary'),
       };
     });
-    if (viewport.name === 'desktop') {
-      assert.equal(await page.locator('#agent-progress').isVisible(), false, 'the Inbox should not reserve space for progress when no agent has reported it');
-      progressFixture = [{ agent: 'Codex', message: 'Running the mobile regression suite', updated_at: Date.now() }];
-      await page.reload();
-      const progress = page.locator('#agent-progress');
-      await progress.waitFor({ state: 'visible' });
-      assert.equal((await progress.locator('.agent-progress-item').allInnerTexts()).join(' · '), 'Codex\nRunning the mobile regression suite\n' + new Date(progressFixture[0].updated_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }));
-      assert.equal(await page.locator('.row').count(), fixture.length, 'progress updates must not add review rows');
-      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true, 'progress text must not create horizontal scrolling');
-      progressFixture = [];
-      await page.reload();
-      await progress.waitFor({ state: 'hidden' });
-    }
+    const progress = page.locator('#agent-progress');
+    assert.equal(await progress.isVisible(), false, `${viewport.name}: do not reserve space when no agent has reported progress`);
+    progressFixture = [{
+      agent: 'AgentNameWithoutSpaces123456789012345678',
+      message: 'Running a long responsive review step '.repeat(7).trim(),
+      updated_at: Date.now(),
+    }];
+    await page.reload();
+    await progress.waitFor({ state: 'visible' });
+    assert.equal(await progress.locator('.agent-progress-agent').textContent(), progressFixture[0].agent, `${viewport.name}: show the complete agent name`);
+    assert.equal(await progress.locator('.agent-progress-message').textContent(), progressFixture[0].message, `${viewport.name}: show the complete progress message`);
+    assert.equal(await page.locator('.row').count(), fixture.length, `${viewport.name}: progress must not add review rows`);
+    const progressLayout = await progress.evaluate(element => ({
+      scrollWidth: element.scrollWidth,
+      clientWidth: element.clientWidth,
+      documentWidth: document.documentElement.scrollWidth,
+      viewportWidth: document.documentElement.clientWidth,
+    }));
+    assert.ok(progressLayout.scrollWidth <= progressLayout.clientWidth, `${viewport.name}: progress content must fit its section (${JSON.stringify(progressLayout)})`);
+    assert.ok(progressLayout.documentWidth <= progressLayout.viewportWidth, `${viewport.name}: progress must not create horizontal page scrolling (${JSON.stringify(progressLayout)})`);
+    progressFixture = [];
+    await page.reload();
+    await progress.waitFor({ state: 'hidden' });
     const search = page.locator('#search');
     assert.equal(await search.getAttribute('placeholder'), 'Search inbox', `${viewport.name}: use a search hint that fits narrow screens`);
     if (viewport.width <= 360) {

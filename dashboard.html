@@ -333,7 +333,8 @@
       .meta { font-size: .75rem; }
       .inbox-meta { padding: 0 14px 10px; }
       .agent-progress { padding-inline: 14px; }
-      .agent-progress-item { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+      .agent-progress-item { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+      .agent-progress-agent { grid-column: 1 / -1; min-width: 0; overflow-wrap: anywhere; }
       .agent-progress-item time { grid-column: 2; }
       .settings-page { padding-top: 30px; }
       .settings-grid { grid-template-columns: 1fr; }
