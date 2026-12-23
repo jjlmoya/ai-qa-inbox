@@ -265,7 +265,7 @@ try {
       const bounds = selector => {
         const element = row.querySelector(selector);
         const rect = element.getBoundingClientRect();
-        return { top: rect.top, bottom: rect.bottom };
+        return { top: rect.top, bottom: rect.bottom, left: rect.left, width: rect.width };
       };
       return {
         summary: bounds('.summary'),
@@ -274,9 +274,27 @@ try {
         details: bounds('.details summary'),
       };
     });
+    const search = page.locator('#search');
+    assert.equal(await search.getAttribute('placeholder'), 'Search inbox', `${viewport.name}: use a search hint that fits narrow screens`);
+    if (viewport.width <= 360) {
+      const searchFits = await search.evaluate(input => {
+        const style = getComputedStyle(input);
+        const canvas = document.createElement('canvas');
+        const context = canvas.getContext('2d');
+        context.font = style.font;
+        const horizontalPadding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        return context.measureText(input.placeholder).width + horizontalPadding <= input.clientWidth;
+      });
+      assert.equal(searchFits, true, `${viewport.name}: show the full search hint without clipping`);
+    }
     const summaryCenter = (rowActionLayout.summary.top + rowActionLayout.summary.bottom) / 2;
     const inboxActionsCenter = (rowActionLayout.actions.top + rowActionLayout.actions.bottom) / 2;
-    assert.ok(Math.abs(summaryCenter - inboxActionsCenter) <= 2, `${viewport.name}: primary row actions should align with the summary, not sit between the summary and metadata (${JSON.stringify(rowActionLayout)})`);
+    if (viewport.width <= 360) {
+      assert.ok(rowActionLayout.summary.width > 180, `${viewport.name}: give the change summary the full row width (${JSON.stringify(rowActionLayout)})`);
+      assert.ok(rowActionLayout.actions.top >= rowActionLayout.summary.bottom + 5, `${viewport.name}: place Compare below the readable summary on narrow screens (${JSON.stringify(rowActionLayout)})`);
+    } else {
+      assert.ok(Math.abs(summaryCenter - inboxActionsCenter) <= 2, `${viewport.name}: primary row actions should align with the summary, not sit between the summary and metadata (${JSON.stringify(rowActionLayout)})`);
+    }
     assert.ok(rowActionLayout.details.top - Math.max(rowActionLayout.actions.bottom, rowActionLayout.meta.bottom) <= 24, `${viewport.name}: details should follow the primary actions without a detached blank row (${JSON.stringify(rowActionLayout)})`);
     const toolbarActions = page.locator('#toolbar-actions');
     const toolbarActionsTrigger = toolbarActions.locator(':scope > summary');
@@ -440,11 +458,15 @@ try {
     });
     assert.ok(!actionLayout.overflow, `${viewport.name}: row actions must not overflow their group`);
     assert.ok(actionLayout.left >= 0 && actionLayout.right <= viewport.width, `${viewport.name}: row actions must stay inside the viewport`);
-    assert.ok(actionLayout.summaryRight < actionLayout.left && actionLayout.metadataRight < actionLayout.left, `${viewport.name}: keep row text clear of the actions column`);
+    if (viewport.width <= 360) {
+      assert.ok(actionLayout.summaryBottom < actionLayout.top && actionLayout.metadataTop >= actionLayout.bottom, `${viewport.name}: stack row actions between the summary and its metadata`);
+    } else {
+      assert.ok(actionLayout.summaryRight < actionLayout.left && actionLayout.metadataRight < actionLayout.left, `${viewport.name}: keep row text clear of the actions column`);
+    }
     assert.ok(actionLayout.metadataTop >= actionLayout.summaryBottom, `${viewport.name}: place metadata below the summary`);
     const textCenter = (actionLayout.summaryTop + actionLayout.summaryBottom) / 2;
     const actionsCenter = (actionLayout.top + actionLayout.bottom) / 2;
-    assert.ok(Math.abs(actionsCenter - textCenter) <= 2, `${viewport.name}: center Compare and More on the summary line`);
+    if (viewport.width > 360) assert.ok(Math.abs(actionsCenter - textCenter) <= 2, `${viewport.name}: center Compare and More on the summary line`);
     if (viewport.isMobile) {
       assert.ok(actionLayout.buttonHeights.every(height => height >= 44), `${viewport.name}: row actions must keep touch targets at least 44px tall`);
     }

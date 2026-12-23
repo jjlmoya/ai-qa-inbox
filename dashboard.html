@@ -345,8 +345,10 @@
       .topbar-status { gap: 6px; }
       .topbar .brand { min-width: 0; }
       .topbar .project-name { max-width: 88px; }
-      .entry-heading { column-gap: 7px; }
-      .entry-heading .summary { flex-basis: 100%; }
+      .entry-heading { grid-template-columns: minmax(0, 1fr); column-gap: 0; row-gap: 7px; }
+      .entry-heading > .meta { grid-column: 1; grid-row: 3; }
+      .entry-heading > .entry-actions,
+      .entry-heading.has-secondary-actions > .entry-actions { grid-column: 1; grid-row: 2; justify-self: start; }
       .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .actions .button { width: 100%; }
     }
@@ -375,7 +377,7 @@
       <section class="inbox-surface" aria-label="Inbox changes">
       <div class="toolbar">
         <label class="field search-field" for="search">Search
-          <input id="search" class="search" type="search" placeholder="Summary, notes, paths, commit or URL" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Control+K Meta+K Escape">
+          <input id="search" class="search" type="search" placeholder="Search inbox" autocomplete="off" aria-label="Search inbox changes" aria-keyshortcuts="/ Control+K Meta+K Escape">
         </label>
         <div class="actions">
           <details class="toolbar-actions" id="toolbar-actions" hidden>
@@ -649,7 +651,7 @@
     const spanishText = new Map(Object.entries({
       'Skip to settings': 'Saltar a ajustes', 'Skip to inbox': 'Saltar a la bandeja',
       'Pending changes': 'Cambios pendientes', 'Inbox': 'Bandeja', 'Inbox changes': 'Cambios de la bandeja',
-      'Search': 'Buscar', 'Summary, notes, paths, commit or URL': 'Resumen, notas, rutas, commit o URL',
+      'Search': 'Buscar', 'Search inbox': 'Buscar en bandeja',
       'Preview recovery': 'Recuperar vista previa', 'This local preview did not respond. Start its app server and recheck; if the port or route changed, update the URL.': 'La vista previa local no respondió. Inicia el servidor de la app y vuelve a comprobarla; si cambió el puerto o la ruta, actualiza la URL.',
       'Start the app server with this command, then recheck the preview. If the route or port changed, update the URL.': 'Inicia el servidor de la app con este comando y vuelve a comprobar la vista previa. Si cambió la ruta o el puerto, actualiza la URL.',
       'Preview start command': 'Comando para iniciar la vista previa', 'Copy start command': 'Copiar comando de inicio',
