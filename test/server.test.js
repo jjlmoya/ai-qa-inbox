@@ -2395,6 +2395,7 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
       searchControl,
       filterControl,
       status,
+      locale,
       translateLabel: runInNewContext(`${localization}; translateLabel`, { locale }),
       navigator: { clipboard: { async writeText() { throw new Error('Clipboard unavailable'); } } },
       Event: class { constructor(type) { this.type = type; } },
@@ -2419,21 +2420,22 @@ test('empty filtered Inbox offers direct ways to recover the list', async () => 
 
   const emptyInbox = createInbox({ search: '', filter: 'all', filtered: false });
   const setupPrompt = emptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Agent setup prompt').value;
-  assert.match(setupPrompt, /init --agent codex.*Codex/);
-  assert.match(setupPrompt, /init --agent gemini.*Gemini CLI/);
-  assert.match(setupPrompt, /init --agent antigravity.*Google Antigravity/);
-  assert.match(setupPrompt, /init --agent roo.*Roo Code/);
-  assert.match(setupPrompt, /init --agent devin.*Devin Desktop.*formerly Windsurf/);
-  assert.match(setupPrompt, /init --agent opencode.*OpenCode/);
-  assert.match(setupPrompt, /init --agent claude.*Claude Code/);
-  assert.match(setupPrompt, /npx ai-qa-inbox init --agent copilot.*GitHub Copilot/);
-  assert.match(setupPrompt, /npx ai-qa-inbox init --agent cursor.*Cursor/);
-  assert.match(setupPrompt, /npx ai-qa-inbox init --agent cline.*Cline/);
-  assert.match(setupPrompt, /init` for other agents that support/);
-  assert.match(setupPrompt, /if this session has not loaded it, read its SKILL\.md from the project skill folder/);
-  assert.match(setupPrompt, /capture the same affected area before and after the edit with the same route, viewport, and UI state/);
-  assert.match(setupPrompt, /Inspect the Before image by itself; if there is no reliable baseline, attach only the after screenshot/);
-  assert.match(setupPrompt, /continue only with the next task already authorized by the user/);
+  assert.match(setupPrompt, /Follow the project’s `ai-qa-inbox` Agent Skill/);
+  assert.match(setupPrompt, /npx ai-qa-inbox init --agent <name>/);
+  assert.doesNotMatch(setupPrompt, /init --agent (?:codex|gemini|claude|cursor|cline)/);
+  assert.match(setupPrompt, /Report only checks you actually ran with `--checks-status` and `--checks`/);
+  assert.match(setupPrompt, /capture the same affected area before and after with the same route, viewport, and UI state/);
+  assert.match(setupPrompt, /Inspect Before alone; omit it if no reliable baseline exists/);
+  assert.match(setupPrompt, /continue only with work the user has authorized/);
+
+  const spanishEmptyInbox = createInbox({ search: '', filter: 'all', filtered: false, locale: 'es' });
+  const spanishPrompt = spanishEmptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Agent setup prompt').value;
+  assert.match(spanishPrompt, /Usa AI QA Inbox para entregar cada cambio terminado/);
+  assert.match(spanishPrompt, /consulta `npx ai-qa-inbox init --help`/);
+  assert.match(spanishPrompt, /Informa solo las comprobaciones que hayas ejecutado/);
+  assert.match(spanishPrompt, /captura la misma zona antes y después/);
+  assert.match(spanishPrompt, /continúa únicamente con tareas autorizadas por la persona/);
+  assert.doesNotMatch(spanishPrompt, /Set up AI QA Inbox in this project/);
   const promptCode = emptyInbox.nodes.find(node => node.attributes['aria-label'] === 'Agent setup prompt');
   const copyButton = emptyInbox.nodes.find(node => node.textContent === 'Copy agent setup prompt');
   await copyButton.listeners.click();

@@ -399,7 +399,7 @@ Paths in the manifest are relative to that file. Each capture can also set `scro
 <details>
 <summary><strong>Choose your agent folder and refresh the skill</strong> · all setup commands</summary>
 
-`init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`, shared by Codex and recognized by GitHub Copilot, Gemini CLI, Cursor, and OpenCode. The empty-inbox setup prompt includes the right command for each agent. You can also choose another native project skill folder:
+`init` installs the bundled [Agent Skill](skills/ai-qa-inbox/SKILL.md) into `.agents/skills/ai-qa-inbox/`, shared by Codex and recognized by GitHub Copilot, Gemini CLI, Cursor, and OpenCode. The empty-Inbox prompt tells your agent how to install the skill and choose a native folder without making you scan a list of integrations. You can also choose another native project skill folder:
 
 ```sh
 npx ai-qa-inbox init --agent claude  # .claude/skills/ai-qa-inbox/
