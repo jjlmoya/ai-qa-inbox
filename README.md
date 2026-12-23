@@ -4,7 +4,7 @@
 
 ### THE MISSING SCREEN BETWEEN “DONE” AND “APPROVED”
 
-<p><strong>Your coding agent can finish ten changes while you focus on one.</strong><br>AI QA Inbox catches every handoff, keeps the proof beside it, and lets you review when you’re ready.</p>
+<p><strong>A local inbox for reviewing changes from coding agents.</strong><br>Your agent can finish ten changes while you focus on one. Each handoff keeps its preview, test steps, screenshots, and your feedback together so you can review when you’re ready.</p>
 
 <a href="docs/images/cover-en.svg"><img src="docs/images/cover-en.svg" alt="Done is not reviewed: a coding agent hands over a change receipt with preview link, test steps and before and after evidence; the human chooses to approve or send notes" width="100%"></a>
 

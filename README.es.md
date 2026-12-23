@@ -4,7 +4,7 @@
 
 ### EL TRAMO QUE FALTA ENTRE «LISTO» Y «APROBADO»
 
-<p><strong>Tu agente puede terminar diez cambios mientras tú te concentras en uno.</strong><br>AI QA Inbox guarda cada entrega con sus pruebas y evidencias. Tú revisas cuando te venga bien.</p>
+<p><strong>Una bandeja local para revisar los cambios de tus agentes de código.</strong><br>Tu agente puede terminar diez cambios mientras tú te concentras en uno. Cada entrega conserva la vista previa, los pasos de prueba, las capturas y tus comentarios para que revises cuando quieras.</p>
 
 <a href="docs/images/cover-es.svg"><img src="docs/images/cover-es.svg" alt="Terminado no significa revisado: el agente deja un recibo con la vista previa, pruebas y capturas antes y después; la persona decide si aprueba o devuelve comentarios" width="100%"></a>
 

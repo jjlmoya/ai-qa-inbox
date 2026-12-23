@@ -187,6 +187,16 @@ test('English and Spanish README quick starts show the Node requirement before t
   assert.ok(spanish.indexOf('Un requisito:') < spanish.indexOf('npx ai-qa-inbox demo'));
 });
 
+test('English and Spanish README heroes name the coding-agent review workflow', () => {
+  const english = readFileSync(join(root, 'README.md'), 'utf8');
+  const spanish = readFileSync(join(root, 'README.es.md'), 'utf8');
+
+  assert.match(english, /A local inbox for reviewing changes from coding agents/);
+  assert.match(english, /Each handoff keeps its preview, test steps, screenshots, and your feedback together/);
+  assert.match(spanish, /Una bandeja local para revisar los cambios de tus agentes de código/);
+  assert.match(spanish, /Cada entrega conserva la vista previa, los pasos de prueba, las capturas y tus comentarios/);
+});
+
 test('English and Spanish READMEs label the workflow badge as CI', () => {
   for (const [relativePath, label] of [['README.md', 'CI%20checks'], ['README.es.md', 'CI']]) {
     const markdown = readFileSync(join(root, relativePath), 'utf8');
