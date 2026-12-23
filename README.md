@@ -42,8 +42,8 @@ npx ai-qa-inbox serve
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox with agent-reported check results, before and after screenshots, and a request changes action" width="100%"></a>
-      <p align="center"><strong>One queue for finished changes</strong><br>Open previews, follow test notes, compare screenshots, and track what still needs review.</p>
+      <a href="docs/images/dashboard.png"><img src="docs/images/dashboard.png" alt="AI QA Inbox with a live Codex progress update above the review queue, agent-reported checks, before and after screenshots, and reviewer feedback" width="100%"></a>
+      <p align="center"><strong>One queue for finished changes</strong><br>See the agent’s latest milestone without creating another review entry.</p>
     </td>
     <td width="50%" valign="top">
       <a href="docs/images/comparison.png"><img src="docs/images/comparison.png" alt="Visual comparison dialog with Before, After, Reveal, and pixel difference modes" width="100%"></a>

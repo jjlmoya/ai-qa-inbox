@@ -39,7 +39,7 @@ npx ai-qa-inbox serve
 
 <table>
   <tr>
-    <td width="50%"><a href="docs/images/dashboard-es.png"><img src="docs/images/dashboard-es.png" alt="Bandeja de AI QA Inbox en español con resultados de pruebas informados por el agente, evidencia visual y comentarios" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
+    <td width="50%"><a href="docs/images/dashboard-es.png"><img src="docs/images/dashboard-es.png" alt="Bandeja de AI QA Inbox con el progreso en vivo de Codex, pruebas informadas por el agente, capturas antes y después y comentarios" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Sigue el último hito del agente sin crear otra entrega pendiente.</p></td>
     <td width="50%"><a href="docs/images/comparison-es.png"><img src="docs/images/comparison-es.png" alt="Comparador visual en español con modos Antes, Después, Deslizar y Diferencias" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Alterna Antes y Después, arrastra Deslizar e inspecciona los píxeles que cambiaron.</p></td>
   </tr>
   <tr><td colspan="2" align="center"><a href="docs/images/settings-es.png"><img src="docs/images/settings-es.png" alt="Ajustes de AI QA Inbox en español para borrado, orden, idioma, avisos y copias" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
