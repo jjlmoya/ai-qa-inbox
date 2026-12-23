@@ -22,13 +22,15 @@ For developers using Codex, Claude Code, Cursor, Gemini CLI, Google Antigravity,
 
 </div>
 
+<blockquote><strong>One requirement:</strong> Node.js 22.13 or newer for both the demo and your local inbox.</blockquote>
+
 <blockquote><strong>Try the workflow before adding it to your project.</strong> Run a complete sample from any folder. Press <strong>Ctrl+C</strong> to close the demo and remove its temporary queue; your project files stay untouched.</blockquote>
 
 ```sh
 npx ai-qa-inbox demo
 ```
 
-<blockquote><strong>Ready to use it in your project?</strong> Node.js 22.13 or newer. From your project root, copy this whole first run:</blockquote>
+<blockquote><strong>Ready to use it in your project?</strong> From your project root, copy this whole first run:</blockquote>
 
 ```sh
 npm install --save-dev ai-qa-inbox
