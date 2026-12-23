@@ -39,7 +39,7 @@ npx ai-qa-inbox serve
 
 <table>
   <tr>
-    <td width="50%"><a href="docs/images/dashboard-es.png"><img src="docs/images/dashboard-es.png" alt="Bandeja de AI QA Inbox en español con una entrega pendiente, evidencia visual y comentarios" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
+    <td width="50%"><a href="docs/images/dashboard-es.png"><img src="docs/images/dashboard-es.png" alt="Bandeja de AI QA Inbox en español con resultados de pruebas informados por el agente, evidencia visual y comentarios" width="100%"></a><p align="center"><strong>Todo el trabajo terminado, en una cola</strong><br>Abre vistas previas, sigue los pasos y deja comentarios.</p></td>
     <td width="50%"><a href="docs/images/comparison-es.png"><img src="docs/images/comparison-es.png" alt="Comparador visual en español con modos Antes, Después, Deslizar y Diferencias" width="100%"></a><p align="center"><strong>Mira qué cambió de verdad</strong><br>Alterna Antes y Después, arrastra Deslizar e inspecciona los píxeles que cambiaron.</p></td>
   </tr>
   <tr><td colspan="2" align="center"><a href="docs/images/settings-es.png"><img src="docs/images/settings-es.png" alt="Ajustes de AI QA Inbox en español para borrado, orden, idioma, avisos y copias" width="62%"></a><br><strong>Haz tuyo el flujo de revisión</strong> · Ajusta la cola y vuelve al trabajo.</td></tr>
@@ -134,10 +134,10 @@ npx ai-qa-inbox add --summary "Probar el diseño del perfil" --url http://localh
 
 **Vista previa.** `add` guarda el enlace, pero no inicia el servidor de tu app. Déjalo funcionando mientras la entrega espera revisión y sustituye la URL del ejemplo por la dirección real.
 
-**Pruebas automáticas.** `--checks-status` guarda el resultado informado por el agente y `--checks` conserva los comandos exactos. AI QA Inbox no los ejecuta ni verifica. Usa `--checks-status not-run` cuando no hayas ejecutado pruebas. Escribe en `--details` los pasos cortos para la comprobación manual; si faltan, el CLI avisa y guarda la entrega igualmente.
+**Pruebas automáticas.** `--checks-status` guarda el resultado informado por el agente y `--checks` conserva los comandos exactos. La bandeja identifica el estado como información del agente; no ejecuta ni verifica esos comandos. Usa `--checks-status not-run` cuando no hayas ejecutado pruebas. Escribe en `--details` los pasos cortos para la comprobación manual; si faltan, el CLI avisa y guarda la entrega igualmente.
 
 **Contexto de Git.** `--git-context` añade al desplegable la rama, la base común, las rutas modificadas y las líneas añadidas o eliminadas. Incluye cambios confirmados de la rama y cambios locales. En GitHub, GitLab y Bitbucket, los detalles abiertos enlazan a la comparación confirmada entre la base y `HEAD`; los cambios locales aparecen en la bandeja, pero no forman parte del enlace. Si Git no encuentra una base, muestra los cambios del árbol de trabajo desde `HEAD`. Excluye la cola privada `.ai-qa-inbox` y no guarda código fuente ni contenido del diff. Si `--commit` es un SHA hexadecimal, el enlace se infiere del remoto `origin` de GitHub, GitLab o Bitbucket; `--commit-url` tiene prioridad.
-La insignia distingue pruebas correctas, resultados mixtos, fallos y pruebas no ejecutadas; al desplegar los detalles aparecen los comandos exactos.
+La insignia indica qué resultado comunica el agente: pruebas correctas, resultados mixtos, fallos o pruebas no ejecutadas. Al desplegar los detalles aparecen los comandos exactos.
 
 > **Adjunta el commit correcto.** Usa `--commit` para el cambio confirmado que representa esta entrega. Si tienes cambios nuevos sin confirmar y ese `HEAD` ya tiene una fila en la bandeja, omite `--commit` y conserva `--git-context`; si no, el control de reintentos devolverá la entrega anterior.
 

@@ -8,12 +8,15 @@ const packagePath = fileURLToPath(new URL('../package.json', import.meta.url));
 const screenshotDirectory = fileURLToPath(new URL('../docs/images/', import.meta.url));
 const beforeId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
 let showEmptyInbox = false;
+let spanishContent = false;
 const entries = [
   {
     id: beforeId,
     summary: 'Polish the profile card layout',
     url: 'http://localhost:3000/profile/',
     details: 'Open /profile and check the updated card spacing, team label, and edit action. Confirm it fits at mobile widths.',
+    checks_status: 'passed',
+    checks: 'npm test',
     review_feedback: 'The card still overflows on narrow phones. Please tighten the spacing below 390 px.',
     commit_ref: 'a1b2c3d',
     commit_url: 'https://github.com/example-app/web/commit/a1b2c3d',
@@ -105,7 +108,17 @@ try {
       return route.fulfill({ contentType: 'text/html', body: html });
     }
     if (pathname === '/entries') {
-      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(showEmptyInbox ? [] : entries) });
+      const localizedEntries = entries.map((entry, index) => index === 0 ? {
+        ...entry,
+        summary: 'Ajustar el diseño de la tarjeta de perfil',
+        details: 'Abre /profile y revisa el espaciado, la etiqueta del equipo y el botón de edición. Confirma que cabe en móvil.',
+        review_feedback: 'La tarjeta aún se desborda en móviles estrechos. Ajusta el espaciado por debajo de 390 px.',
+      } : {
+        ...entry,
+        summary: 'Facilitar la lectura de los filtros del proyecto',
+        details: 'Revisa las etiquetas de los filtros en escritorio y móvil.',
+      });
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(showEmptyInbox ? [] : spanishContent ? localizedEntries : entries) });
     }
     if (pathname === '/undo-delete') return route.fulfill({ status: 404 });
     if (pathname === `/entries/${beforeId}/before-image`) {
@@ -178,12 +191,15 @@ try {
   await page.screenshot({ path: `${screenshotDirectory}first-run.png`, fullPage: true, animations: 'disabled' });
 
   showEmptyInbox = false;
+  spanishContent = true;
   await page.evaluate(() => localStorage.setItem('ai-qa-inbox.language', 'es'));
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.waitForFunction(() => document.querySelector('h1')?.textContent?.trim() === 'Bandeja');
   try { await page.locator('.row').first().waitFor({ timeout: 5000 }); }
   catch (error) { console.error('Spanish Inbox diagnostics:', { url: page.url(), pageErrors, showEmptyInbox }); throw error; }
+  assert.equal(await page.locator('.checks-badge').first().textContent(), 'Agente: correctas', 'the Spanish screenshot should identify check results as agent-reported');
+  assert.equal(await page.locator('.checks-badge').first().getAttribute('aria-label'), 'Informadas por el agente: pruebas correctas');
   assert.equal(await page.locator('.brand').isVisible(), true, 'the Spanish mobile Inbox should keep its brand and home link visible');
   await page.locator('.review-feedback').first().evaluate(details => { details.open = false; });
   const spanishMobileRowLayout = await page.locator('.row').first().evaluate(row => {
@@ -201,6 +217,8 @@ try {
   await page.waitForFunction(() => document.querySelector('h1')?.textContent?.trim() === 'Bandeja');
   await page.locator('.row').first().waitFor();
   await page.locator('.row').first().locator('.details > summary').click();
+  assert.equal(await page.locator('.row').first().locator('.git-context-heading').first().textContent(), 'Pruebas informadas por el agente');
+  assert.equal(await page.getByText('La bandeja no ejecuta ni verifica estos comandos.', { exact: true }).count(), 1);
   await page.locator('.row').first().locator('.details-image').first().waitFor();
   await waitForVisualEvidence(page);
   await page.screenshot({ path: `${screenshotDirectory}dashboard-es.png`, fullPage: true, animations: 'disabled' });

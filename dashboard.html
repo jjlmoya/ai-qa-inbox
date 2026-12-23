@@ -704,17 +704,20 @@
       'Show pixel differences': 'Mostrar diferencias de píxeles', 'Diff': 'Diferencias', 'Mark reviewed': 'Marcar como revisado',
       'Details & code changes': 'Detalles y cambios de código', 'Code changes': 'Cambios de código',
       'Open committed changes ↗': 'Abrir cambios confirmados ↗',
-      'Checks & details': 'Pruebas y detalles', 'Automated checks': 'Pruebas automatizadas',
+      'Checks & details': 'Pruebas y detalles', 'Checks reported by agent': 'Pruebas informadas por el agente',
       'Checks & visual comparison': 'Pruebas y comparativa visual', 'Checks & screenshot': 'Pruebas y captura',
       'Checks & code changes': 'Pruebas y cambios de código',
       'Checks passed': 'Pruebas correctas', 'Some checks failed': 'Algunas pruebas fallaron',
       'Checks failed': 'Pruebas fallidas', 'Checks not run': 'Pruebas no ejecutadas',
       'Checks not reported': 'Resultado de pruebas sin indicar',
-      'Agent reported: Checks passed': 'El agente informa: pruebas correctas',
-      'Agent reported: Some checks failed': 'El agente informa: algunas pruebas fallaron',
-      'Agent reported: Checks failed': 'El agente informa: pruebas fallidas',
-      'Agent reported: Checks not run': 'El agente informa: pruebas no ejecutadas',
-      'Reported by the agent; the Inbox does not run automated checks.': 'Lo informa el agente; la bandeja no ejecuta las pruebas automáticamente.',
+      'Agent: passed': 'Agente: correctas', 'Agent: mixed': 'Agente: mixtas',
+      'Agent: failed': 'Agente: fallidas', 'Agent: not run': 'Agente: sin ejecutar',
+      'Reported by agent: Checks passed': 'Informadas por el agente: pruebas correctas',
+      'Reported by agent: Some checks failed': 'Informadas por el agente: algunas pruebas fallaron',
+      'Reported by agent: Checks failed': 'Informadas por el agente: pruebas fallidas',
+      'Reported by agent: Checks not run': 'Informadas por el agente: pruebas no ejecutadas',
+      'Reported by agent; the Inbox does not run or verify these commands.': 'Informado por el agente; la bandeja no ejecuta ni verifica estos comandos.',
+      'The Inbox does not run or verify these commands.': 'La bandeja no ejecuta ni verifica estos comandos.',
       'Only Git metadata and file names are stored; source code and diff contents are not.': 'Solo se guardan metadatos de Git y nombres de archivo; no se guarda código fuente ni el diff.',
       'Showing the first 50 changed paths.': 'Se muestran las primeras 50 rutas modificadas.',
       'Drag the handle or use ← / → to move the divider.': 'Arrastra el control o usa ← / → para mover el divisor.',
@@ -2440,9 +2443,10 @@
       const previewNeedsAttention = preview?.url === entry.url && preview.severity === 'FAIL';
       if (entry.checks_status) {
         const checks = document.createElement('span'); checks.className = 'checks-badge'; checks.dataset.state = entry.checks_status;
-        checks.textContent = ({ passed: 'Checks passed', mixed: 'Some checks failed', failed: 'Checks failed', 'not-run': 'Checks not run' })[entry.checks_status] || 'Checks not reported';
-        checks.setAttribute('aria-label', `Agent reported: ${checks.textContent}`);
-        checks.title = 'Reported by the agent; the Inbox does not run automated checks.';
+        checks.textContent = ({ passed: 'Agent: passed', mixed: 'Agent: mixed', failed: 'Agent: failed', 'not-run': 'Agent: not run' })[entry.checks_status] || 'Checks not reported';
+        const reportedStatus = ({ passed: 'Checks passed', mixed: 'Some checks failed', failed: 'Checks failed', 'not-run': 'Checks not run' })[entry.checks_status] || 'Checks not reported';
+        checks.setAttribute('aria-label', `Reported by agent: ${reportedStatus}`);
+        checks.title = 'Reported by agent; the Inbox does not run or verify these commands.';
         meta.append(checks);
       }
       if (entry.commit_ref) {
@@ -2512,9 +2516,10 @@
           : hasComparison ? captures.length > 1 ? `${captures.length} visual comparisons` : 'Before / after' : hasImage ? 'Screenshot' : hasGitContext ? 'Code changes' : previewNeedsAttention ? 'Preview recovery' : 'Details';
         details.append(toggle);
         if (hasChecks) {
-          const heading = document.createElement('p'); heading.className = 'git-context-heading'; heading.textContent = 'Automated checks';
+          const heading = document.createElement('p'); heading.className = 'git-context-heading'; heading.textContent = 'Checks reported by agent';
           const state = document.createElement('p'); state.textContent = ({ passed: 'Checks passed', mixed: 'Some checks failed', failed: 'Checks failed', 'not-run': 'Checks not run' })[entry.checks_status] || 'Checks not reported';
-          details.append(heading, state);
+          const provenance = document.createElement('p'); provenance.textContent = 'The Inbox does not run or verify these commands.';
+          details.append(heading, state, provenance);
           if (entry.checks?.trim()) { const commands = document.createElement('p'); commands.dataset.userContent = ''; commands.textContent = entry.checks; details.append(commands); }
         }
         if (visibleDetails?.trim()) {
