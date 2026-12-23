@@ -10,6 +10,7 @@ Notable changes are recorded here. Versions follow the matching npm package and 
 
 ### Improved
 
+- Refresh the README Inbox screenshots to show live agent progress in English and Spanish.
 - Run visual CI from the version-matched Playwright image, avoiding repeated Chromium system dependency installs.
 - Keep long agent progress names inside narrow Inbox layouts.
 

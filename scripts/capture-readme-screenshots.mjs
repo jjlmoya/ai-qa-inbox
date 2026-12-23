@@ -9,6 +9,7 @@ const screenshotDirectory = fileURLToPath(new URL('../docs/images/', import.meta
 const beforeId = 'c41b1bb3-b4d9-4bf8-a77a-c6a1a1ce3e17';
 let showEmptyInbox = false;
 let spanishContent = false;
+let liveProgress = true;
 const entries = [
   {
     id: beforeId,
@@ -120,6 +121,14 @@ try {
       });
       return route.fulfill({ contentType: 'application/json', body: JSON.stringify(showEmptyInbox ? [] : spanishContent ? localizedEntries : entries) });
     }
+    if (pathname === '/progress') {
+      const progress = liveProgress ? [{
+        agent: 'Codex',
+        message: spanishContent ? 'Comprobando la vista móvil' : 'Running the mobile checks',
+        updated_at: Date.UTC(2026, 11, 19, 20, 19),
+      }] : [];
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(progress) });
+    }
     if (pathname === '/undo-delete') return route.fulfill({ status: 404 });
     if (pathname === `/entries/${beforeId}/before-image`) {
       return route.fulfill({ contentType: 'image/svg+xml', body: profileImage(false) });
@@ -132,6 +141,8 @@ try {
 
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.row').first().waitFor();
+  await page.locator('.agent-progress-item').waitFor();
+  assert.equal(await page.locator('.agent-progress-message').first().textContent(), 'Running the mobile checks');
   assert.equal(await page.locator('.row').first().locator('.entry-time').textContent().then(value => value.startsWith('Added ')), true);
   assert.equal(await page.locator('.entry-time').filter({ hasText: 'Date unavailable' }).count(), 0);
   const desktopRowLayout = await page.locator('.row').first().evaluate(row => {
@@ -148,6 +159,7 @@ try {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.row').first().waitFor();
+  await page.locator('.agent-progress-item').waitFor();
   assert.equal(await page.locator('.brand').isVisible(), true, 'the mobile Inbox should keep its brand and home link visible');
   await page.locator('.review-feedback').first().evaluate(details => { details.open = false; });
   const mobileRowLayout = await page.locator('.row').first().evaluate(row => {
@@ -163,6 +175,7 @@ try {
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.row').first().waitFor();
+  await page.locator('.agent-progress-item').waitFor();
 
   await page.locator('.entry-compare').first().click();
   await page.locator('#comparison-before').waitFor();
@@ -183,6 +196,7 @@ try {
   await page.screenshot({ path: `${screenshotDirectory}settings.png`, fullPage: true, animations: 'disabled' });
 
   showEmptyInbox = true;
+  liveProgress = false;
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
   await page.locator('.empty-command').waitFor();
   await page.locator('.empty-command').evaluate(details => { details.open = true; });
@@ -192,6 +206,7 @@ try {
 
   showEmptyInbox = false;
   spanishContent = true;
+  liveProgress = true;
   await page.evaluate(() => localStorage.setItem('ai-qa-inbox.language', 'es'));
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('http://qa-inbox.test/', { waitUntil: 'load' });
@@ -201,6 +216,8 @@ try {
   assert.equal(await page.locator('.checks-badge').first().textContent(), 'Agente: correctas', 'the Spanish screenshot should identify check results as agent-reported');
   assert.equal(await page.locator('.checks-badge').first().getAttribute('aria-label'), 'Informadas por el agente: pruebas correctas');
   assert.equal(await page.locator('.brand').isVisible(), true, 'the Spanish mobile Inbox should keep its brand and home link visible');
+  await page.locator('.agent-progress-item').waitFor();
+  assert.equal(await page.locator('.agent-progress-message').first().textContent(), 'Comprobando la vista móvil');
   await page.locator('.review-feedback').first().evaluate(details => { details.open = false; });
   const spanishMobileRowLayout = await page.locator('.row').first().evaluate(row => {
     const summary = row.querySelector('.summary').getBoundingClientRect();
